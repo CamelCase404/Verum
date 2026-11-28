@@ -1,4 +1,5 @@
 from __future__ import annotations
+import httpx
 
 import os
 from typing import List, Dict
@@ -23,6 +24,7 @@ def _async_client() -> GigaChatAsyncClient:
         access_token=token,
         verify_ssl_certs=settings.GIGACHAT_VERIFY_SSL,
         model=settings.GIGACHAT_MODEL,
+        timeout=httpx.Timeout(120.0, connect=10.0),
     )
 
 async def ask_chat(system_prompt: str, history: List[Dict[str, str]], user_prompt: str, temperature: float = 0.3) -> str:
