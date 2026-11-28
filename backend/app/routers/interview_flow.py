@@ -189,6 +189,7 @@ async def answer(
     last_question = past_questions[-1] if past_questions else ""
 
     score = await _evaluate_answer(it.stage, it, last_question, req.answer, is_skip)
+    print(f"📊 score={score} stage={it.stage} is_skip={is_skip} answer_len={len(req.answer)}")
     it.turns.append(
         TurnData(
             role="user",
@@ -198,7 +199,7 @@ async def answer(
         )
     )
 
-    if not is_skip and score <= 5:
+    if not is_skip and score <= 15:
         it.finished, it.rejected, it.reject_reason = True, True, "Ответ не по теме."
         await save(it)
         return AnswerResponse(
