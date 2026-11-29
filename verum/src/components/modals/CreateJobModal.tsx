@@ -270,7 +270,7 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
                                   const active = languages.includes(lang.id);
                                   return (
                                       <button
-                                          key={lang}
+                                          key={lang.id}
                                           type="button"
                                           onClick={() => {
                                               if (active) setLanguages(l => l.filter(x => x !== lang.id));

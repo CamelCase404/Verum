@@ -15,7 +15,8 @@ def _async_client() -> GigaChatAsyncClient:
             scope=settings.GIGACHAT_SCOPE,
             verify_ssl_certs=settings.GIGACHAT_VERIFY_SSL,
             model=settings.GIGACHAT_MODEL,
-        )
+        
+        timeout=httpx.Timeout(120.0, connect=10.0),)
     token = os.getenv("GIGACHAT_ACCESS_TOKEN")
     if not token:
         raise ValueError("Для api.giga.chat нужен GIGACHAT_ACCESS_TOKEN")

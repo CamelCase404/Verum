@@ -33,6 +33,10 @@ export interface AnswerResponse {
     finished: boolean;
     rejected: boolean;
     reject_reason?: string | null;
+  skill_comments?: SkillComment[];
+  top_strengths?: string[];
+  top_gaps?: string[];
+  ai_resume?: string | null;
 }
 export interface StageScore {
     stage: number;
@@ -41,6 +45,13 @@ export interface StageScore {
     evidence: string[];
     gaps: string[];
 }
+export interface SkillComment {
+  skill: string;
+  score: number;
+  comment: string;
+  verdict: "strong" | "ok" | "weak";
+}
+
 export type Recommendation = "hire" | "no_hire" | "insufficient_evidence";
 export interface ReportResponse {
     library_id?: string | null;

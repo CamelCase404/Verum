@@ -68,7 +68,7 @@ class AnswerResponse(BaseModel):
     reject_reason: Optional[str] = None
 
     # ── Паутина навыков + ИИ-резюме (новая модель собеседования v2) ──
-    skill_comments: list[SkillComment] = Field(default_factory=list)
+    skill_comments: list[dict] = Field(default_factory=list)
     top_strengths: list[str] = Field(default_factory=list)
     top_gaps: list[str] = Field(default_factory=list)
     ai_resume: Optional[str] = None

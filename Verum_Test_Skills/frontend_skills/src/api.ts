@@ -96,7 +96,11 @@ export const api = {
                 competency_prompting: report.competency_prompting,
                 competency_adaptability: report.competency_adaptability,
                 competency_soft_skills: report.competency_soft_skills,
-                rejected: !!report.rejected,
+                skill_comments: report.skill_comments,
+             top_strengths: report.top_strengths,
+             top_gaps: report.top_gaps,
+             ai_resume: report.ai_resume,
+             rejected: !!report.rejected,
                 job_id: report.job_id || localStorage.getItem("verum_test_job_id") || null,
             }),
         });

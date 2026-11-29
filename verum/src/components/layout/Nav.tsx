@@ -61,7 +61,7 @@ export function Nav() {
         // Firefox заявляет поддержку startViewTransition, но не умеет в псевдоэлементы анимации.
         // Проверяем, поддерживает ли браузер новые селекторы переходов. Если нет — меняем тему мгновенно.
         const isViewTransitionSupported = 
-            document.startViewTransition && 
+            typeof document.startViewTransition === 'function' && 
             CSS.supports("selector(::view-transition-new(root))");
 
         if (!isViewTransitionSupported || !e) {

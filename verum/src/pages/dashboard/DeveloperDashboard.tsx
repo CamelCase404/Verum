@@ -39,6 +39,7 @@ import {
     Eye,
     Zap,
     ChevronRight,
+  Sparkles,
 } from "lucide-react";
 import { EditProfileModal } from "@/components/modals/EditProfileModal";
 import { AddProjectModal } from "@/components/modals/AddProjectModal";

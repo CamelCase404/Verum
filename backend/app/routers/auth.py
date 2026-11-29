@@ -392,6 +392,10 @@ class SkillsReport(BaseModel):
     interview_id: Optional[str] = None  # Добавили для поиска видео
     rejected: Optional[bool] = False
     job_id: Optional[str] = None
+    skill_comments: Optional[list[dict]] = None
+    top_strengths: Optional[list[str]] = None
+    top_gaps: Optional[list[str]] = None
+    ai_resume: Optional[str] = None
 
 
 @router.post("/skills")

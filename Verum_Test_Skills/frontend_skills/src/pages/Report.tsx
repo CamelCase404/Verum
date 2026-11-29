@@ -4,10 +4,10 @@ import {
     AlertTriangle,
     BarChart3,
     Brain,
-    Code2,
-    MessageSquare,
-    Terminal,
-    Layers,
+
+
+
+
     ExternalLink,
     Sparkles,
 } from "lucide-react";
@@ -17,10 +17,10 @@ import { SkillRadar } from "../components/SkillRadar";
 
 export default function Report({
     report,
-    onRestart,
+    
 }: {
     report: ReportResponse;
-    onRestart?: () => void;
+
 }) {
     const goToDashboard = () => {
         window.location.href = "http://verumskills.ru";
