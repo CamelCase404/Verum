@@ -92,6 +92,10 @@ def _parse_json(content: str) -> dict:
     if not content:
         return {}
     text = content.strip()
+    # Убираем комментарии // ... до конца строки (GigaChat иногда добавляет)
+    text = re.sub(r'//[^\n]*', '', text)
+    # Убираем комментарии /* ... */
+    text = re.sub(r'/\*.*?\*/', '', text, flags=re.DOTALL)
     text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
     text = re.sub(r"\s*```$", "", text)
     s, e = text.find("{"), text.rfind("}")

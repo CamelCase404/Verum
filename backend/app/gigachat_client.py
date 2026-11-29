@@ -16,7 +16,7 @@ def _async_client() -> GigaChatAsyncClient:
             verify_ssl_certs=settings.GIGACHAT_VERIFY_SSL,
             model=settings.GIGACHAT_MODEL,
         
-        timeout=httpx.Timeout(120.0, connect=10.0),)
+        timeout=120.0,)
     token = os.getenv("GIGACHAT_ACCESS_TOKEN")
     if not token:
         raise ValueError("Для api.giga.chat нужен GIGACHAT_ACCESS_TOKEN")
@@ -25,7 +25,7 @@ def _async_client() -> GigaChatAsyncClient:
         access_token=token,
         verify_ssl_certs=settings.GIGACHAT_VERIFY_SSL,
         model=settings.GIGACHAT_MODEL,
-        timeout=httpx.Timeout(120.0, connect=10.0),
+        timeout=120.0,
     )
 
 async def ask_chat(system_prompt: str, history: List[Dict[str, str]], user_prompt: str, temperature: float = 0.3) -> str:

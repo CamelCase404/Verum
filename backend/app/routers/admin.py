@@ -140,6 +140,24 @@ async def approve(
         dev.skills_data = dev.pending_skills_data
         dev.pending_skills_data = None
         dev.test_status = "approved"
+        
+        # Списываем тест у компании
+        company = await db.execute(
+            select(UserDB).where(UserDB.id == dev.pending_skills_data.get("company_id"))
+        )
+        company = company.scalars().first()
+        if company:
+            if company.verifications_left > 0:
+                company.verifications_left -= 1
+                db.add(UsageLog(
+                    company_id=company.id,
+                    action="unlock_contacts",
+                    candidate_id=dev.id,
+                    interview_id=dev.skills_data.get("interview_id"),
+                    cost=0,
+                ))
+            else:
+                raise HTTPException(402, "Нет доступных тестов. Продлите тариф.")
         dev.blocked_until = now + timedelta(days=180)
         dev.attempts_used = 0
 

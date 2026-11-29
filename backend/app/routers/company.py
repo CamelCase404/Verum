@@ -51,14 +51,19 @@ async def parse_job(req: ParseJobReq, user: UserDB = Depends(get_current_user)):
 
     try:
         # Корректно используем асинхронный ask_chat с пустой историей
+        print(f"🔍 parse-job: отправляем запрос, длина описания={len(req.description)}")
         raw = await ask_chat(sys_prompt, [], prompt, temperature=0.1)
+        print(f"🔍 parse-job: ответ получен, длина={len(raw)}")
+        print(f"🔍 parse-job: raw[:500]={raw[:500]!r}")
         raw = raw.replace("```json", "").replace("```", "").strip()
         start = raw.find("{")
         end = raw.rfind("}")
         if start != -1 and end != -1:
             raw = raw[start : end + 1]
+        print(f"🔍 parse-job: после очистки raw[:500]={raw[:500]!r}")
 
         data = json.loads(raw)
+        print(f"🔍 parse-job: распарсен JSON: {data}")
         return {
             "title": data.get("title", "Разработчик"),
             "stack": data.get("stack", "Frontend"),
@@ -66,7 +71,10 @@ async def parse_job(req: ParseJobReq, user: UserDB = Depends(get_current_user)):
             "suggested_salary": data.get("suggested_salary", ""),
             "format": data.get("format", "Удалённо"),
         }
-    except Exception:
+    except Exception as e:
+        print(f"❌ parse-job: ошибка {e}")
+        import traceback
+        traceback.print_exc()
         return {
             "title": "Разработчик",
             "stack": "Frontend",
