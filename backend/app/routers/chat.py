@@ -11,7 +11,7 @@ import uuid
 from pathlib import Path
 
 from ..config import settings
-from ..auth import get_db, get_current_user, UserDB, Conversation, Message, SECRET_KEY, ALGORITHM, SessionLocal
+from ..auth import get_db, get_current_user, UserDB, Conversation, Message, SECRET_KEY, ALGORITHM, SessionLocal, UsageLog
 from jose import JWTError, jwt
 from sqlalchemy import func
 
@@ -69,8 +69,20 @@ async def start_chat(req: StartChatReq, user: UserDB = Depends(get_current_user)
                 402,
                 "Чат не оплачен. Используйте POST /api/company/hire/{developer_id} для списания токенов.",
             )
-        conv = Conversation(company_id=company_id, developer_id=developer_id)
+        TOKEN_COST = 50
+        if company.tokens < TOKEN_COST:
+            raise HTTPException(402, "Недостаточно токенов. Пополните баланс.")
+        
+        company.tokens -= TOKEN_COST
+        conv = Conversation(company_id=company_id, developer_id=developer_id, tokens_spent=TOKEN_COST)
         db.add(conv)
+        
+        db.add(UsageLog(
+            company_id=company_id,
+            action="unlock_contacts",
+            candidate_id=developer_id,
+            cost=TOKEN_COST,
+        ))
         await db.commit()
         await db.refresh(conv)
     
