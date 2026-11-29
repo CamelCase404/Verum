@@ -318,12 +318,13 @@ async def _evaluate_answer(
     prompt = (
         f"Текущая стадия интервью: {stage} ({STAGE_NAMES.get(stage, '—')}).\n"
         f"Вопрос к кандидату: {question}\n"
-        f"Скрытый эталон для проверки: {ref_text}\n\n"
-        f"Ответ кандидата для оценки:\n<candidate_answer>\n{answer}\n</candidate_answer>"
+        f"Эталон (примеры того, что может быть в хорошем ответе, но НЕ обязательный список): {ref_text}\n\n"
+        f"Ответ кандидата для оценки:\n<candidate_answer>\n{answer}\n</candidate_answer>\n\n"
+        f"Оценивай СМЫСЛ, а не дословное совпадение с эталоном. Кандидат может выражать идеи своими словами."
     )
 
     clean_history = [{"role": t.role, "content": t.content} for t in it.turns]
-    raw = (await ask_chat(sys_prompt, clean_history, prompt, temperature=0.0)).strip()
+    raw = (await ask_chat(sys_prompt, clean_history, prompt, temperature=0.4)).strip()
 
     parsed = _parse_json(raw)
     if parsed and "total_score" in parsed:
