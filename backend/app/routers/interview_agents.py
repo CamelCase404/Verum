@@ -92,35 +92,58 @@ def _parse_json(content: str) -> dict:
     if not content:
         return {}
     text = content.strip()
-    # Убираем комментарии // ... до конца строки (GigaChat иногда добавляет)
+    # Убираем комментарии // ... до конца строки
     text = re.sub(r'//[^\n]*', '', text)
     # Убираем комментарии /* ... */
     text = re.sub(r'/\*.*?\*/', '', text, flags=re.DOTALL)
     text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
     text = re.sub(r"\s*```$", "", text)
+    # Убираем trailing comma перед } или ]
+    text = re.sub(r',\s*([}\]])', r'\1', text)
+    
     s, e = text.find("{"), text.rfind("}")
-    if s != -1 and e > s:
-        text = text[s:e + 1]
+    if s == -1:
+        return {}
+    
+    if e == -1:
+        # GigaChat обрезал JSON — достраиваем закрывающие скобки
+        body = text[s:]
+        body = re.sub(r',\s*$', '', body.rstrip())
+        open_brackets = body.count('[') - body.count(']')
+        open_braces = body.count('{') - body.count('}')
+        text = body + ']' * max(0, open_brackets) + '}' * max(0, open_braces)
+    else:
+        text = text[s : e + 1]
+    
+    # Убираем trailing comma ещё раз после обрезки
+    text = re.sub(r',\s*([}\]])', r'\1', text)
+    
     try:
-        obj = json.loads(text)
-        if isinstance(obj, dict):
-            return obj
+        return json.loads(text)
     except Exception:
         pass
+    
+    # Попытка починить JSON
     try:
-        obj = json.loads(_escape_ctrl_in_strings(text))
-        if isinstance(obj, dict):
-            print("ℹ️ JSON восстановлен: экранированы переносы строк")
-            return obj
+        # Убираем всё после последней }
+        last_brace = text.rfind('}')
+        if last_brace != -1:
+            text = text[:last_brace + 1]
+        text = re.sub(r',\s*([}\]])', r'\1', text)
+        return json.loads(text)
     except Exception:
         pass
-    obj = _extract_json_fields(text)
-    if obj.get("question") or obj.get("total_score") is not None:
-        print("ℹ️ JSON восстановлен: поля извлечены вручную")
-        return obj
-    print(f"❌ JSON не распарсен. preview={content[:300]!r}")
-    return {}
-
+    
+    # Последняя попытка — достроить скобки
+    try:
+        open_brackets = text.count('[') - text.count(']')
+        open_braces = text.count('{') - text.count('}')
+        text = text + ']' * max(0, open_brackets) + '}' * max(0, open_braces)
+        text = re.sub(r',\s*([}\]])', r'\1', text)
+        return json.loads(text)
+    except Exception:
+        logger.error(f"❌ JSON не распарсен. preview={text[:300]!r}")
+        return {}
 
 def _code_uses_lib(code: str, lib: str) -> bool:
     flat = re.sub(r"[^a-z0-9]", "", (code or "").lower())
