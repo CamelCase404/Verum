@@ -113,6 +113,12 @@ class ReportResponse(BaseModel):
     rejected: bool = False
     reject_reason: Optional[str] = None
 
+    # ── Паутина навыков + ИИ-резюме ──
+    skill_comments: list[dict] = Field(default_factory=list)
+    top_strengths: list[str] = Field(default_factory=list)
+    top_gaps: list[str] = Field(default_factory=list)
+    ai_resume: Optional[str] = None
+
 
 class UserRole(str, Enum):
     DEVELOPER = "developer"
