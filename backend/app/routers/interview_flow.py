@@ -66,6 +66,42 @@ async def start(
     user: UserDB = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> StartInterviewResponse:
+
+    # ── нормализация stack/language_ids/level под каталог ──
+    try:
+        from .catalog import STACKS as _CAT_STACKS
+        import re as _re
+        def _ck(v): return _re.sub(r"[^a-z0-9]", "", str(v or "").lower())
+        _by_stack, _name2id, _all = {}, {}, set()
+        for _st in _CAT_STACKS:
+            _ids = []
+            for _l in _st.languages:
+                _lid = _ck(_l.id); _ids.append(_lid); _all.add(_lid)
+                _name2id[_ck(_l.name)] = _lid; _name2id[_lid] = _lid
+            _by_stack[_ck(_st.id)] = _ids
+        _alias = {"typescript":"ts","tscript":"ts","javascript":"js","ecmascript":"js",
+                  "py":"python","golang":"go","c#":"csharp","c_sharp":"csharp","dotnet":"csharp",
+                  "aspnet":"csharp","flutter":"dart","ios":"swift","rails":"ruby","laravel":"php"}
+        _sk = _ck(req.stack_id)
+        if _sk not in _by_stack:
+            for _k in _by_stack:
+                if _sk and (_sk in _k or _k in _sk): _sk = _k; break
+        if _sk in _by_stack: req.stack_id = _sk
+        _norm = []
+        for _raw in (req.language_ids or []):
+            _k = _ck(_raw); _c = _alias.get(_k, _k)
+            _lid = _name2id.get(_c) or _name2id.get(_k) or (_c if _c in _all else None) or (_k if _k in _all else None)
+            if not _lid:
+                for _nk, _v in _name2id.items():
+                    if len(_k) >= 2 and (_k in _nk or _nk in _k): _lid = _v; break
+            if not _lid and _by_stack.get(_sk): _lid = _by_stack[_sk][0]
+            if _lid and _lid not in _norm: _norm.append(_lid)
+        if _norm: req.language_ids = _norm
+        if isinstance(req.level, str):
+            req.level = {"junior":"Junior","middle":"Middle","senior":"Senior"}.get(req.level.strip().lower(), req.level)
+        print(f"🎯 start нормализовано: stack={req.stack_id} langs={req.language_ids} level={req.level}")
+    except Exception as _e:
+        print("⚠️ start normalize:", _e)
     if user.role != "developer":
         raise HTTPException(403, "Собеседование доступно только для разработчиков")
     is_job_test = bool(req.job_id)

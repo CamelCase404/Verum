@@ -99,9 +99,24 @@ export default function Landing({
 
                     if (data.languages) {
                         const LANG_MAP: Record<string, string> = {
-                            react: "react",
-                            vue: "vue",
-                            svelte: "svelte",
+                            // Короткие id (как хранятся в БД из CreateJobModal)
+                            ts: "ts", js: "js", python: "python", java: "java",
+                            go: "go", csharp: "csharp", cplusplus: "cpp", cpp: "cpp",
+                            php: "php", ruby: "ruby", rust: "rust",
+                            swift: "swift", kotlin: "kotlin", dart: "dart",
+                            node: "node", sql: "sql", r: "r",
+                            docker: "docker", k8s: "k8s", kubernetes: "k8s",
+                            terraform: "terraform", ansible: "ansible", bash: "bash",
+                            react: "react", vue: "vue", angular: "angular",
+                            svelte: "svelte", next: "next",
+                            fastapi: "fastapi", django: "django", flask: "flask",
+                            express: "express", nestjs: "nestjs",
+                            gin: "gin", fiber: "fiber",
+                            spring: "spring", aspnet: "aspnet",
+                            laravel: "laravel", symfony: "symfony",
+                            unity: "unity", unreal: "unreal", godot: "godot",
+                            pandas: "pandas", pytorch: "pytorch", tensorflow: "tensorflow",
+                            // Длинные имена (для совместимости)
                             typescript: "ts",
                             javascript: "js",
                             html: "html",

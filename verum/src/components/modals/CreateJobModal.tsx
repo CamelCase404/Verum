@@ -51,6 +51,7 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [stack, setStack] = useState("Frontend");
+    const [language, setLanguage] = useState<string>("");
   const [level, setLevel] = useState("Middle");
   const [format, setFormat] = useState("Удалённо");
   const [languages, setLanguages] = useState<string[]>([]);
@@ -119,6 +120,10 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
       const res = await authApi.parseJob(description);
       if (res.data.title) setTitle(res.data.title);
       if (res.data.stack) setStack(res.data.stack);
+            if (res.data.language) {
+                setLanguage(String(res.data.language));
+                setLanguages([String(res.data.language)]);
+            }
       if (res.data.level) setLevel(res.data.level);
       if (res.data.format) setFormat(res.data.format);
       
