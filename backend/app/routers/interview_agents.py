@@ -296,7 +296,7 @@ async def _generate_pure_question(stage: int, it) -> dict:
         f"ВАЖНО: Придумай принципиально новую ситуацию. Верни ТОЛЬКО валидный JSON."
     )
 
-    for attempt in range(3):
+    for attempt in range(5):
         try:
             raw = (await ask_chat(sys_prompt, history, prompt, temperature=0.9)).strip()
             parsed = _parse_json(raw)

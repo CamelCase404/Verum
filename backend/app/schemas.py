@@ -58,6 +58,13 @@ class AnswerRequest(BaseModel):
     seconds_spent: int = 0
 
 
+class SkillComment(BaseModel):
+    skill: str
+    score: int = Field(ge=0, le=100)
+    comment: str
+    verdict: Literal["strong", "ok", "weak"]
+
+
 class AnswerResponse(BaseModel):
     stage: int
     stage_name: str
@@ -68,24 +75,12 @@ class AnswerResponse(BaseModel):
     reject_reason: Optional[str] = None
 
     # ── Паутина навыков + ИИ-резюме (новая модель собеседования v2) ──
-    skill_comments: list[dict] = Field(default_factory=list)
+    skill_comments: list[SkillComment] = Field(default_factory=list)
     top_strengths: list[str] = Field(default_factory=list)
     top_gaps: list[str] = Field(default_factory=list)
     ai_resume: Optional[str] = None
 
-    @field_validator("skill_comments", mode="before")
-    @classmethod
-    def _skill_comments_as_dicts(cls, v):
-        if not v:
-            return []
-        return [x.model_dump() if hasattr(x, "model_dump") else dict(x) for x in v]
 
-    @field_validator("skill_comments", mode="before")
-    @classmethod
-    def _skill_comments_as_dicts(cls, v):
-        if not v:
-            return []
-        return [x.model_dump() if hasattr(x, "model_dump") else dict(x) for x in v]
 
 
 class StageScore(BaseModel):
@@ -95,12 +90,6 @@ class StageScore(BaseModel):
     evidence: list[str]
     gaps: list[str]
 
-
-class SkillComment(BaseModel):
-    skill: str
-    score: int = Field(ge=0, le=100)
-    comment: str
-    verdict: Literal["strong", "ok", "weak"]
 
 
 class ReportResponse(BaseModel):
@@ -128,7 +117,7 @@ class ReportResponse(BaseModel):
     reject_reason: Optional[str] = None
 
     # ── Паутина навыков + ИИ-резюме ──
-    skill_comments: list[dict] = Field(default_factory=list)
+    skill_comments: list[SkillComment] = Field(default_factory=list)
     top_strengths: list[str] = Field(default_factory=list)
     top_gaps: list[str] = Field(default_factory=list)
     ai_resume: Optional[str] = None

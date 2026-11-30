@@ -104,7 +104,7 @@ export default function Landing({
                             go: "go", csharp: "csharp", cplusplus: "cpp", cpp: "cpp",
                             php: "php", ruby: "ruby", rust: "rust",
                             swift: "swift", kotlin: "kotlin", dart: "dart",
-                            node: "node", sql: "sql", r: "r",
+                            node: "node",  r: "r",
                             docker: "docker", k8s: "k8s", kubernetes: "k8s",
                             terraform: "terraform", ansible: "ansible", bash: "bash",
                             react: "react", vue: "vue", angular: "angular",
@@ -115,7 +115,7 @@ export default function Landing({
                             spring: "spring", aspnet: "aspnet",
                             laravel: "laravel", symfony: "symfony",
                             unity: "unity", unreal: "unreal", godot: "godot",
-                            pandas: "pandas", pytorch: "pytorch", tensorflow: "tensorflow",
+                              
                             // Длинные имена (для совместимости)
                             typescript: "ts",
                             javascript: "js",
