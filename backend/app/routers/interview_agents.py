@@ -127,6 +127,7 @@ def _parse_json(content: str) -> dict:
         except Exception:
             pass
 
+    # Попытка 3: достраиваем обрезанный JSON
     try:
         ob = text.count('[') - text.count(']')
         oc = text.count('{') - text.count('}')
@@ -134,8 +135,35 @@ def _parse_json(content: str) -> dict:
         fixed = re.sub(r',\s*([}\]])', r'\1', fixed)
         return json.loads(fixed)
     except Exception:
-        print(f"❌ JSON не распарсен. preview={text[:300]!r}")
-        return {}
+        pass
+
+    # Попытка 4: обрезаем на последнем полном объекте и достраиваем
+    try:
+        # Ищем последнюю закрывающую скобку строки (не обрезанную)
+        last_complete = text.rfind('"')
+        if last_complete > 100:
+            trimmed = text[:last_complete+1]
+            # Закрываем все открытые скобки
+            ob = trimmed.count('[') - trimmed.count(']')
+            oc = trimmed.count('{') - trimmed.count('}')
+            fixed = trimmed + ']' * max(0, ob) + '}' * max(0, oc)
+            fixed = re.sub(r',\s*([}\]])', r'\1', fixed)
+            result = json.loads(fixed)
+            print(f"ℹ️ JSON восстановлен: обрезан на {last_complete}")
+            return result
+    except Exception:
+        pass
+
+    # Попытка 5: извлекаем только question из обрезанного JSON
+    try:
+        m = re.search(r'"question"\s*:\s*"((?:[^"\\]|\\.)*)"', text)
+        if m:
+            return {"question": m.group(1).replace('\\"', '"').replace('\\n', '\n')}
+    except Exception:
+        pass
+
+    print(f"❌ JSON не распарсен. preview={text[:300]!r}")
+    return {}
 
 
 def _code_uses_lib(code: str, lib: str) -> bool:

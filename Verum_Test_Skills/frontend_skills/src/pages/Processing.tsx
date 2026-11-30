@@ -61,7 +61,16 @@ export default function Processing({
                     e instanceof ApiError &&
                     (e.status === 409 || e.status === 0 || e.status >= 500)
                 ) {
-                    const backoff = Math.min(5000, 1200 + attempt * 400);
+                    if (attempt >= 6) {
+                    setPhase("failed");
+                    setErrorMsg(
+                        e instanceof ApiError
+                            ? e.message
+                            : String(e),
+                    );
+                    return;
+                }
+                const backoff = Math.min(5000, 1200 + attempt * 400);
                     timer = window.setTimeout(() => tick(attempt + 1), backoff);
                     return;
                 }

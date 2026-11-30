@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Literal, Optional
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 Level = Literal["Junior", "Middle", "Senior"]
 
@@ -72,6 +72,20 @@ class AnswerResponse(BaseModel):
     top_strengths: list[str] = Field(default_factory=list)
     top_gaps: list[str] = Field(default_factory=list)
     ai_resume: Optional[str] = None
+
+    @field_validator("skill_comments", mode="before")
+    @classmethod
+    def _skill_comments_as_dicts(cls, v):
+        if not v:
+            return []
+        return [x.model_dump() if hasattr(x, "model_dump") else dict(x) for x in v]
+
+    @field_validator("skill_comments", mode="before")
+    @classmethod
+    def _skill_comments_as_dicts(cls, v):
+        if not v:
+            return []
+        return [x.model_dump() if hasattr(x, "model_dump") else dict(x) for x in v]
 
 
 class StageScore(BaseModel):
