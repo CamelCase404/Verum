@@ -89,61 +89,54 @@ def _extract_json_fields(text: str) -> dict:
 
 
 def _parse_json(content: str) -> dict:
+    """Парсит JSON от GigaChat, чинит обрезку, комментарии, trailing comma."""
     if not content:
         return {}
     text = content.strip()
-    # Убираем комментарии // ... до конца строки
-    text = re.sub(r'//[^\n]*', '', text)
-    # Убираем комментарии /* ... */
-    text = re.sub(r'/\*.*?\*/', '', text, flags=re.DOTALL)
     text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
     text = re.sub(r"\s*```$", "", text)
-    # Убираем trailing comma перед } или ]
+    text = re.sub(r'//[^\n]*', '', text)
+    text = re.sub(r'/\*.*?\*/', '', text, flags=re.DOTALL)
     text = re.sub(r',\s*([}\]])', r'\1', text)
-    
-    s, e = text.find("{"), text.rfind("}")
+
+    s = text.find("{")
     if s == -1:
         return {}
-    
-    if e == -1:
-        # GigaChat обрезал JSON — достраиваем закрывающие скобки
-        body = text[s:]
-        body = re.sub(r',\s*$', '', body.rstrip())
-        open_brackets = body.count('[') - body.count(']')
-        open_braces = body.count('{') - body.count('}')
-        text = body + ']' * max(0, open_brackets) + '}' * max(0, open_braces)
-    else:
+    e = text.rfind("}")
+
+    if e != -1 and e > s:
         text = text[s : e + 1]
-    
-    # Убираем trailing comma ещё раз после обрезки
+    else:
+        text = text[s:]
+        text = re.sub(r',\s*$', '', text.rstrip())
+        ob = text.count('[') - text.count(']')
+        oc = text.count('{') - text.count('}')
+        text = text + ']' * max(0, ob) + '}' * max(0, oc)
+
     text = re.sub(r',\s*([}\]])', r'\1', text)
-    
+
     try:
         return json.loads(text)
     except Exception:
         pass
-    
-    # Попытка починить JSON
+
+    lb = text.rfind('}')
+    if lb != -1:
+        try:
+            return json.loads(re.sub(r',\s*([}\]])', r'\1', text[:lb+1]))
+        except Exception:
+            pass
+
     try:
-        # Убираем всё после последней }
-        last_brace = text.rfind('}')
-        if last_brace != -1:
-            text = text[:last_brace + 1]
-        text = re.sub(r',\s*([}\]])', r'\1', text)
-        return json.loads(text)
+        ob = text.count('[') - text.count(']')
+        oc = text.count('{') - text.count('}')
+        fixed = text + ']' * max(0, ob) + '}' * max(0, oc)
+        fixed = re.sub(r',\s*([}\]])', r'\1', fixed)
+        return json.loads(fixed)
     except Exception:
-        pass
-    
-    # Последняя попытка — достроить скобки
-    try:
-        open_brackets = text.count('[') - text.count(']')
-        open_braces = text.count('{') - text.count('}')
-        text = text + ']' * max(0, open_brackets) + '}' * max(0, open_braces)
-        text = re.sub(r',\s*([}\]])', r'\1', text)
-        return json.loads(text)
-    except Exception:
-        logger.error(f"❌ JSON не распарсен. preview={text[:300]!r}")
+        print(f"❌ JSON не распарсен. preview={text[:300]!r}")
         return {}
+
 
 def _code_uses_lib(code: str, lib: str) -> bool:
     flat = re.sub(r"[^a-z0-9]", "", (code or "").lower())
