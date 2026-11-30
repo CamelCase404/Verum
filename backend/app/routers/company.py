@@ -29,6 +29,80 @@ class CreateVerificationReq(BaseModel):
     developer_id: int
 
 
+
+
+# ═══ Нормализация языка и стека из ответа GigaChat ═══
+# GigaChat может вернуть "TypeScript", "TS", "React TS", а нам нужен существующий language_id
+_LANG_ALIASES = {
+    # frontend — каталог использует "js" и "ts"
+    "ts": "ts", "typescript": "ts", "tscript": "ts",
+    "js": "js", "javascript": "js",
+    "react": "ts", "vue": "ts", "angular": "ts", "svelte": "ts", "next": "ts",
+    # backend
+    "python": "python", "py": "python", "django": "python", "fastapi": "python",
+    "java": "java", "kotlin": "java", "spring": "java",
+    "go": "go", "golang": "go", "gin": "go",
+    "csharp": "csharp", "c#": "csharp", "c_sharp": "csharp", "dotnet": "csharp", "aspnet": "csharp",
+    "rust": "rust",
+    "php": "php", "laravel": "php",
+    "ruby": "ruby", "rails": "ruby",
+    # mobile
+    "swift": "swift", "ios": "swift",
+    "dart": "dart", "flutter": "dart",
+    # data / ml
+    "sql": "sql", "r": "r",
+}
+
+_STACK_ALIASES = {
+    "frontend": "frontend", "front-end": "frontend", "фронтенд": "frontend",
+    "backend": "backend", "back-end": "backend", "бэкенд": "backend",
+    "fullstack": "fullstack", "full-stack": "fullstack",
+    "mobile": "mobile", "ios": "mobile", "android": "mobile",
+    "devops": "devops", "sre": "devops",
+    "data": "data", "data-science": "data", "ml": "ml", "ai": "ml",
+}
+
+def _normalize_parse_result(data: dict) -> dict:
+    """Приводит stack и language из ответа GigaChat к существующим id в каталоге."""
+    # Stack
+    raw_stack = (data.get("stack") or "").strip().lower()
+    if raw_stack in _STACK_ALIASES:
+        data["stack"] = _STACK_ALIASES[raw_stack]
+    
+    # Language — ищем по нормализованному имени
+    raw_lang = (data.get("language") or "").strip().lower()
+    # убираем пробелы и дефисы для поиска
+    raw_lang_key = re.sub(r"[^a-z0-9]", "", raw_lang)
+    
+    # Точное совпадение
+    if raw_lang in _LANG_ALIASES:
+        data["language"] = _LANG_ALIASES[raw_lang]
+    # Совпадение по ключу
+    elif raw_lang_key in _LANG_ALIASES:
+        data["language"] = _LANG_ALIASES[raw_lang_key]
+    else:
+        # Проверяем содержит ли имя известный язык
+        for alias, norm in _LANG_ALIASES.items():
+            if alias in raw_lang or alias in raw_lang_key:
+                data["language"] = norm
+                break
+        else:
+            # fallback: если не нашли — ставим типичный для стека
+            stack = data.get("stack", "")
+            default_by_stack = {
+                "frontend": "ts",
+                "backend": "python",
+                "mobile": "swift",
+                "data": "python",
+                "ml": "python",
+            }
+            data["language"] = default_by_stack.get(stack, "python")
+    
+    print(f"🔍 parse-job нормализовано: stack={data.get('stack')!r} language={data.get('language')!r} (исходно: {raw_stack!r}/{raw_lang!r})")
+    return data
+
+
+
 @router.post("/parse-job")
 async def parse_job(req: ParseJobReq, user: UserDB = Depends(get_current_user)):
     if user.role != "company":
@@ -64,9 +138,11 @@ async def parse_job(req: ParseJobReq, user: UserDB = Depends(get_current_user)):
 
         data = json.loads(raw)
         print(f"🔍 parse-job: распарсен JSON: {data}")
+        data = _normalize_parse_result(data)
         return {
             "title": data.get("title", "Разработчик"),
-            "stack": data.get("stack", "Frontend"),
+            "stack": data.get("stack", "frontend"),
+            "language": data.get("language", "ts"),
             "level": data.get("level", "Middle"),
             "suggested_salary": data.get("suggested_salary", ""),
             "format": data.get("format", "Удалённо"),
