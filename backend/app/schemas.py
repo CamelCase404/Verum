@@ -62,9 +62,9 @@ class AnswerRequest(BaseModel):
 
 class SkillComment(BaseModel):
     skill: str
-    score: int = Field(ge=0, le=100)
-    comment: str
-    verdict: Literal["strong", "ok", "weak"]
+    score: int = Field(default=0, ge=0, le=100)
+    comment: str = ""
+    verdict: Literal["strong", "ok", "weak"] = "ok"
 
 
 class AnswerResponse(BaseModel):
@@ -88,9 +88,9 @@ class AnswerResponse(BaseModel):
 class StageScore(BaseModel):
     stage: int
     stage_name: str
-    score: int = Field(ge=0, le=100)
-    evidence: list[str]
-    gaps: list[str]
+    score: int = Field(default=0, ge=0, le=100)
+    evidence: list[str] = Field(default_factory=list)
+    gaps: list[str] = Field(default_factory=list)
 
 
 

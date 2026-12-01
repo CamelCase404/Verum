@@ -110,25 +110,22 @@ async def approve(
 
     # Перенести pending_skills_data → skills_data (одобрено)
     if dev.pending_skills_data:
-        # Сохраняем ВСЁ ДО обнуления
-        company_id = dev.pending_skills_data.get("company_id")
         interview_id = dev.pending_skills_data.get("interview_id")
         job_id = dev.pending_skills_data.get("job_id")
-
-        # Если company_id не сохранён — берём из вакансии или из VerificationRequest
+        
+        # company_id берём из вакансии, т.к. в pending_skills_data его может не быть
+        company_id = None
+        if job_id:
+            _comp_res = await db.execute(
+                select(UserDB).where(UserDB.role == "company", UserDB.job_postings.isnot(None))
+            )
+            for _c in _comp_res.scalars().all():
+                if any(str(_j.get("id")) == str(job_id) for _j in (_c.job_postings or [])):
+                    company_id = _c.id
+                    break
         if not company_id:
-            if job_id:
-                _comp_res = await db.execute(
-                    select(UserDB).where(UserDB.role == "company", UserDB.job_postings.isnot(None))
-                )
-                for _c in _comp_res.scalars().all():
-                    if any(str(_j.get("id")) == str(job_id) for _j in (_c.job_postings or [])):
-                        company_id = _c.id
-                        break
-            if not company_id:
-                company_id = comp.id  # fallback на компанию из VerificationRequest
+            company_id = comp.id  # fallback
 
-        # Создаём/обновляем VacancyApplication
         if job_id:
             from ..auth import VacancyApplication
             ex_app = await db.execute(
@@ -153,31 +150,18 @@ async def approve(
         dev.pending_skills_data = None
         dev.test_status = "approved"
 
-        # Списываем тест у компании
-        company = await db.execute(
-            select(UserDB).where(UserDB.id == company_id)
-        )
-        company = company.scalars().first()
-        if company:
-            if company.verifications_left > 0:
-                company.verifications_left -= 1
-                db.add(UsageLog(
-                    company_id=company.id,
-                    action="unlock_contacts",
-                    candidate_id=dev.id,
-                    interview_id=interview_id,
-                    cost=0,
-                ))
-            else:
-                raise HTTPException(402, "Нет доступных тестов. Продлите тариф.")
+        # Логируем использование (списание уже выполнено выше)
+        db.add(UsageLog(
+            company_id=comp.id,
+            action="unlock_contacts",
+            candidate_id=dev.id,
+            interview_id=interview_id,
+            cost=0,
+        ))
 
         dev.blocked_until = now + timedelta(days=180)
         dev.attempts_used = 0
 
-    db.add(UsageLog(
-        company_id=comp.id, action="unlock_contacts",
-        cost=0, candidate_id=dev.id, interview_id=None,
-    ))
     _delete_video_file(dev.interview_video_url)
     dev.interview_video_url = None
     await db.commit()
