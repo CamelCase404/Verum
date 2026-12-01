@@ -373,8 +373,53 @@ async def _evaluate_answer(
 
     clean_history = [{"role": t.role, "content": t.content} for t in it.turns]
     raw = (await ask_chat(sys_prompt, clean_history, prompt, temperature=0.4)).strip()
-
     parsed = _parse_json(raw)
+
+    # ── Попытка 1: total_score из JSON ──
     if parsed and "total_score" in parsed:
-        return max(0, min(100, int(parsed["total_score"])))
-    return 0
+        try:
+            score = int(parsed["total_score"])
+            return max(0, min(100, score))
+        except (ValueError, TypeError):
+            pass
+
+    # ── Попытка 2: сумма awarded из rubric[] ──
+    if parsed and "rubric" in parsed and isinstance(parsed["rubric"], list):
+        try:
+            total = sum(
+                int(c.get("awarded", 0))
+                for c in parsed["rubric"]
+                if isinstance(c, dict)
+            )
+            if total > 0:
+                print(f"ℹ️ score из rubric (total_score отсутствовал): {total}")
+                return max(0, min(100, total))
+        except (ValueError, TypeError):
+            pass
+
+    # ── Попытка 3: regex — число после "total_score" ──
+    m = re.search(r'"total_score"\s*:\s*(\d+)', raw)
+    if m:
+        score = int(m.group(1))
+        print(f"ℹ️ score regex total_score: {score}")
+        return max(0, min(100, score))
+
+    # ── Попытка 4: любое число 15-100 рядом со словом score/балл ──
+    m = re.search(r'(?:score|балл|оценк)[^\d]{0,20}(\d{2,3})', raw, re.I)
+    if m:
+        score = int(m.group(1))
+        if 15 <= score <= 100:
+            print(f"ℹ️ score regex loose: {score}")
+            return score
+
+    # ── Фоллбэк: НЕ ставим 0 за содержательный ответ! ──
+    answer_len = len((answer or "").strip())
+    if answer_len > 80:
+        print(f"⚠️ Оценщик не вернул валидный балл (answer_len={answer_len}) → дефолт 50")
+        print(f"   raw[:200]={raw[:200]!r}")
+        return 50
+    elif answer_len > 20:
+        print(f"⚠️ Короткий ответ без оценки (len={answer_len}) → 25")
+        return 25
+    else:
+        return 10
