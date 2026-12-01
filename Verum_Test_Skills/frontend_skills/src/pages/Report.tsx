@@ -28,7 +28,7 @@ export default function Report({
 
     return (
         <div className="max-w-5xl mx-auto px-4 py-10 animate-in fade-in duration-500">
-            <div className="bg-card border border-divider rounded-[22px] shadow-card p-6 sm:p-8 space-y-8">
+            <div className="bg-card rounded-[22px] shadow-card p-6 sm:p-8 space-y-8">
                 <header className="text-center border-b border-divider pb-6">
                     <h1 className="text-[28px] font-bold text-ink">
                         Результат интервью
@@ -43,7 +43,7 @@ export default function Report({
 
                 {/* ГРЕЙД */}
                 {!report.rejected && report.final_grade && (
-                    <div className="flex flex-col items-center justify-center py-8 bg-page rounded-[22px] border border-divider">
+                    <div className="flex flex-col items-center justify-center py-8 bg-page rounded-[22px]">
                         <span className="text-[14px] text-ink-3 uppercase tracking-widest mb-2">
                             Итоговый уровень
                         </span>
@@ -85,7 +85,7 @@ export default function Report({
                 {!report.rejected && (
                     <>
                         {/* ПАУТИНА НАВЫКОВ + КОММЕНТАРИИ */}
-                        <section className="bg-card p-6 rounded-[22px] border border-divider shadow-sm">
+                        <section className="bg-card p-6 rounded-[22px] shadow-sm">
                             <h2 className="text-[18px] font-bold text-ink mb-6 flex items-center gap-2">
                                 <BarChart3 size={20} className="text-accent" />{" "}
                                 Паутина навыков
@@ -157,7 +157,7 @@ export default function Report({
                         {/* ИИ-РЕЗЮМЕ */}
                         {report.ai_resume && (
                             <section className="bg-accent-soft/30 p-6 rounded-[22px] border border-accent/20 relative overflow-hidden">
-                                <Sparkles className="absolute -top-4 -right-4 text-accent/10 w-24 h-24" />
+                                {/* Sparkles removed */}
                                 <h2 className="text-[16px] font-bold text-accent mb-3 flex items-center gap-2 relative z-10">
                                     <Brain size={18} /> ИИ-Резюме
                                 </h2>

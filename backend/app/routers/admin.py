@@ -114,6 +114,8 @@ async def approve(
 
     # Перенести pending_skills_data → skills_data (одобрено)
     if dev.pending_skills_data:
+        company_id = dev.pending_skills_data.get("company_id")
+        interview_id = dev.pending_skills_data.get("interview_id")
         # Если это был тест под вакансию — привязываем его к вакансии
         job_id = dev.pending_skills_data.get("job_id")
         if job_id:
@@ -133,7 +135,7 @@ async def approve(
                     job_id=job_id,
                     company_id=comp.id,
                     developer_id=dev.id,
-                    interview_id=dev.pending_skills_data.get("interview_id"),
+                    interview_id=interview_id,
                     status="approved"
                 ))
         
@@ -143,7 +145,7 @@ async def approve(
         
         # Списываем тест у компании
         company = await db.execute(
-            select(UserDB).where(UserDB.id == dev.pending_skills_data.get("company_id"))
+            select(UserDB).where(UserDB.id == company_id)
         )
         company = company.scalars().first()
         if company:
@@ -153,7 +155,7 @@ async def approve(
                     company_id=company.id,
                     action="unlock_contacts",
                     candidate_id=dev.id,
-                    interview_id=dev.skills_data.get("interview_id"),
+                    interview_id=interview_id,
                     cost=0,
                 ))
             else:
