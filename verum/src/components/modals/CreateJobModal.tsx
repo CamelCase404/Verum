@@ -128,7 +128,10 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
       if (res.data.format) setFormat(res.data.format);
       
       if (res.data.suggested_salary) {
-        const num = parseInt(res.data.suggested_salary.replace(/\D/g, ''));
+        const raw = res.data.suggested_salary;
+        const num = typeof raw === 'number'
+          ? raw
+          : parseInt(String(raw).replace(/\D/g, ''));
         if (!isNaN(num)) setSalaryFrom(num.toString());
       }
       toast("ИИ успешно разобрал вакансию!", "success");
