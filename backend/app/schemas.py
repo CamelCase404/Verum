@@ -96,6 +96,7 @@ class StageScore(BaseModel):
 
 class ReportResponse(BaseModel):
     interview_id: str
+    job_id: str | None = None
     library_id: str | None = None
     level: Level
     stack_id: str

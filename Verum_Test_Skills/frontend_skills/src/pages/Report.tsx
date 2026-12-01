@@ -29,7 +29,7 @@ export default function Report({
     return (
         <div className="max-w-5xl mx-auto px-4 py-10 animate-in fade-in duration-500">
             <div className="bg-card rounded-[22px] shadow-card p-6 sm:p-8 space-y-8">
-                <header className="text-center border-b border-divider pb-6">
+                <header className="text-center pb-6">
                     <h1 className="text-[28px] font-bold text-ink">
                         Результат интервью
                     </h1>
@@ -125,7 +125,7 @@ export default function Report({
                                                         delay: 0.3 + idx * 0.1,
                                                     }}
                                                     key={sc.skill}
-                                                    className="bg-page p-3 rounded-xl border border-divider"
+                                                    className="bg-page p-3 rounded-xl"
                                                 >
                                                     <div className="flex justify-between items-center mb-1">
                                                         <span
@@ -206,7 +206,7 @@ export default function Report({
                     </>
                 )}
 
-                <div className="flex justify-center pt-6 border-t border-divider">
+                <div className="flex justify-center pt-6">
                     <button
                         onClick={goToDashboard}
                         className="inline-flex items-center justify-center gap-2 rounded-[22px] bg-accent text-white px-10 py-3.5 font-medium hover:brightness-110 transition-all duration-200 min-w-[240px]"

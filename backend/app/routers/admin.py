@@ -3,7 +3,6 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
 from ..auth import (
     get_db, get_current_user, UserDB,
     VerificationRequest, UsageLog, utcnow_naive,
@@ -47,7 +46,6 @@ async def get_pending(
         .order_by(VerificationRequest.created_at.asc())
     )
     reqs = res.scalars().all()
-
     items = []
     for r in reqs:
         d_res = await db.execute(select(UserDB).where(UserDB.id == r.developer_id))
@@ -56,7 +54,6 @@ async def get_pending(
             continue
         c_res = await db.execute(select(UserDB).where(UserDB.id == r.company_id))
         comp = c_res.scalars().first()
-
         chat_history = []
         it_id = (dev.pending_skills_data or {}).get("interview_id") if dev.pending_skills_data else None
         if it_id:
@@ -65,9 +62,8 @@ async def get_pending(
                 chat_history = [{"role": t.role, "content": t.content} for t in it.turns]
         elif dev.pending_skills_data and dev.pending_skills_data.get("chat_history"):
             chat_history = dev.pending_skills_data["chat_history"]
-
         items.append({
-            "id": r.id,  # ID запроса
+            "id": r.id,
             "developer_id": dev.id,
             "company_id": comp.id if comp else None,
             "company_name": comp.full_name if comp else "—",
@@ -76,7 +72,7 @@ async def get_pending(
             "video_url": dev.interview_video_url,
             "skills": dev.pending_skills_data or dev.skills_data,
             "chat_history": chat_history,
-            "timecode_markers": None,  # TODO в Блоке 2.4
+            "timecode_markers": None,
             "created_at": r.created_at.isoformat() if r.created_at else None,
         })
     return items
@@ -114,13 +110,27 @@ async def approve(
 
     # Перенести pending_skills_data → skills_data (одобрено)
     if dev.pending_skills_data:
+        # Сохраняем ВСЁ ДО обнуления
         company_id = dev.pending_skills_data.get("company_id")
         interview_id = dev.pending_skills_data.get("interview_id")
-        # Если это был тест под вакансию — привязываем его к вакансии
         job_id = dev.pending_skills_data.get("job_id")
+
+        # Если company_id не сохранён — берём из вакансии или из VerificationRequest
+        if not company_id:
+            if job_id:
+                _comp_res = await db.execute(
+                    select(UserDB).where(UserDB.role == "company", UserDB.job_postings.isnot(None))
+                )
+                for _c in _comp_res.scalars().all():
+                    if any(str(_j.get("id")) == str(job_id) for _j in (_c.job_postings or [])):
+                        company_id = _c.id
+                        break
+            if not company_id:
+                company_id = comp.id  # fallback на компанию из VerificationRequest
+
+        # Создаём/обновляем VacancyApplication
         if job_id:
             from ..auth import VacancyApplication
-            # Проверяем, нет ли уже отклика
             ex_app = await db.execute(
                 select(VacancyApplication).where(
                     VacancyApplication.job_id == job_id,
@@ -138,11 +148,11 @@ async def approve(
                     interview_id=interview_id,
                     status="approved"
                 ))
-        
+
         dev.skills_data = dev.pending_skills_data
         dev.pending_skills_data = None
         dev.test_status = "approved"
-        
+
         # Списываем тест у компании
         company = await db.execute(
             select(UserDB).where(UserDB.id == company_id)
@@ -160,6 +170,7 @@ async def approve(
                 ))
             else:
                 raise HTTPException(402, "Нет доступных тестов. Продлите тариф.")
+
         dev.blocked_until = now + timedelta(days=180)
         dev.attempts_used = 0
 
@@ -167,10 +178,8 @@ async def approve(
         company_id=comp.id, action="unlock_contacts",
         cost=0, candidate_id=dev.id, interview_id=None,
     ))
-
     _delete_video_file(dev.interview_video_url)
     dev.interview_video_url = None
-
     await db.commit()
     return {"status": "ok", "verifications_left": comp.verifications_left}
 
@@ -191,22 +200,18 @@ async def reject(
 
     d_res = await db.execute(select(UserDB).where(UserDB.id == req.developer_id))
     dev = d_res.scalars().first()
-
     now = utcnow_naive()
     req.status = "rejected"
     req.moderated_by = admin.id
     req.moderated_at = now
     req.rejection_reason = "Читерство / нарушение правил"
-
     if req.reserved_credit:
         req.reserved_credit = False
-
     if dev:
         dev.banned = True
         dev.test_status = "rejected"
         dev.pending_skills_data = None
         _delete_video_file(dev.interview_video_url)
         dev.interview_video_url = None
-
     await db.commit()
     return {"status": "ok"}

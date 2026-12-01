@@ -469,6 +469,9 @@ async def save_skills(
                         user.pending_skills_data["job_id"] = _it_for_job.job_id
                     if getattr(_it_for_job, "library_id", None):
                         user.pending_skills_data["library_id"] = _it_for_job.library_id
+                # Сохраняем company_id для корректного approve
+                if _company_id:
+                    user.pending_skills_data["company_id"] = _company_id
             except Exception as _e:
                 print(f"  ⚠️ save_skills: meta read failed: {_e}")
         user.test_status = "pending"
