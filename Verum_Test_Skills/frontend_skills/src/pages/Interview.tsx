@@ -333,9 +333,7 @@ export default function Interview({
             e.preventDefault();
             void send(false);
         }
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v")
-            e.preventDefault();
-        if (e.shiftKey && e.key === "Insert") e.preventDefault();
+        // Вставка (Ctrl+V / Shift+Insert) разрешена
     };
 
     const globalProgress = Math.min(
@@ -536,8 +534,7 @@ export default function Interview({
                                             setAnswer(e.target.value)
                                         }
                                         onKeyDown={onKeyDown}
-                                        onPaste={(e) => e.preventDefault()}
-                                        placeholder="Ваш ответ… (Enter — отправить, Shift+Enter — перенос)"
+                                                                                placeholder="Ваш ответ… (Enter — отправить, Shift+Enter — перенос)"
                                         ref={answerRef}
                                         rows={1}
                                         className="flex-1 bg-page text-ink rounded-[22px] border border-line px-3 py-2 text-sm md:text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-[14px] resize-none overflow-y-auto placeholder:text-muted/50"
