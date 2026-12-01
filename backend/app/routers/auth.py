@@ -406,34 +406,23 @@ async def save_skills(
 ):
     if user.role != "developer":
         raise HTTPException(403, "Only developers")
-
-    # Защита от двойного инкремента при повторном вызове save_skills
     current_id = (user.pending_skills_data or {}).get("interview_id")
     new_id = report.model_dump().get("interview_id")
     if current_id != new_id:
         user.attempts_used = (user.attempts_used or 0) + 1
-
     user.last_test_at = utcnow_naive()
-
-    # Подтягиваем историю чата из интервью (для профиля и модерации)
     chat_history = []
     if report.interview_id:
         try:
             _it = await get_interview(report.interview_id)
             if _it:
-                chat_history = [
-                    {"role": t.role, "content": t.content} for t in _it.turns
-                ]
+                chat_history = [{"role": t.role, "content": t.content} for t in _it.turns]
         except Exception as _e:
             print(f"  ⚠️ Не удалось получить chat_history: {_e}")
-
-    # Если ИИ отклонил (Reject) или прервал собеседование — НЕ отправляем на модерацию
     if report.rejected or report.final_grade == "Reject":
         user.test_status = "rejected"
         user.pending_skills_data = None
         user.interview_video_url = None
-
-        # Помечаем интервью как rejected, чтобы media.py отклонил поздние видео
         if report.interview_id:
             try:
                 it = await get_interview(report.interview_id)
@@ -443,8 +432,6 @@ async def save_skills(
                     await save_interview(it)
             except Exception as e:
                 print(f"  ⚠️ Не удалось обновить interview rejected: {e}")
-
-            # УДАЛЯЕМ ВИДЕОФАЙЛ С СЕРВЕРА, если финальный грейд Reject
             files = glob.glob(f"uploads/{report.interview_id}_*")
             for f in files:
                 try:
@@ -452,12 +439,9 @@ async def save_skills(
                     print(f"  🗑️ Удалено видео для Reject-интервью: {f}")
                 except Exception as e:
                     print(f"  ⚠️ Не удалось удалить видео {f}: {e}")
-
-        # Если это была 3-я попытка — блокируем на полгода
         if (user.attempts_used or 0) >= 3:
             user.blocked_until = utcnow_naive() + timedelta(days=180)
     else:
-        # Если прошел успешно — отправляем на модерацию
         user.pending_skills_data = report.model_dump()
         if chat_history:
             user.pending_skills_data["chat_history"] = chat_history
@@ -469,32 +453,22 @@ async def save_skills(
                         user.pending_skills_data["job_id"] = _it_for_job.job_id
                     if getattr(_it_for_job, "library_id", None):
                         user.pending_skills_data["library_id"] = _it_for_job.library_id
-                # Сохраняем company_id для корректного approve
-                if _company_id:
-                    user.pending_skills_data["company_id"] = _company_id
             except Exception as _e:
                 print(f"  ⚠️ save_skills: meta read failed: {_e}")
         user.test_status = "pending"
-
-        # ← СОЗДАЁМ ЗАПИСЬ НА МОДЕРАЦИЮ
         _job_id = (user.pending_skills_data or {}).get("job_id")
-        _company_id = user.id  # для обычного теста
+        _company_id = user.id
         if _job_id:
             _comp_res = await db.execute(
-                select(UserDB).where(
-                    UserDB.role == "company", UserDB.job_postings.isnot(None)
-                )
+                select(UserDB).where(UserDB.role == "company", UserDB.job_postings.isnot(None))
             )
             for _c in _comp_res.scalars().all():
-                if any(
-                    str(_j.get("id")) == str(_job_id) for _j in (_c.job_postings or [])
-                ):
+                if any(str(_j.get("id")) == str(_job_id) for _j in (_c.job_postings or [])):
                     _company_id = _c.id
                     break
-
-            # Создаем VacancyApplication со статусом pending
+            # Сохраняем company_id в pending_skills_data для корректного approve
+            user.pending_skills_data["company_id"] = _company_id
             from ..auth import VacancyApplication
-
             _ex_app = await db.execute(
                 select(VacancyApplication).where(
                     VacancyApplication.job_id == _job_id,
@@ -502,17 +476,12 @@ async def save_skills(
                 )
             )
             if not _ex_app.scalars().first():
-                db.add(
-                    VacancyApplication(
-                        job_id=_job_id,
-                        company_id=_company_id,
-                        developer_id=user.id,
-                        interview_id=report.interview_id,
-                        status="pending",
-                    )
-                )
+                db.add(VacancyApplication(
+                    job_id=_job_id, company_id=_company_id,
+                    developer_id=user.id, interview_id=report.interview_id,
+                    status="pending",
+                ))
                 print(f"  ✅ Создан VacancyApplication (pending) для job_id={_job_id}")
-
         _existing = await db.execute(
             select(VerificationRequest).where(
                 VerificationRequest.developer_id == user.id,
@@ -520,23 +489,14 @@ async def save_skills(
             )
         )
         if not _existing.scalars().first():
-            db.add(
-                VerificationRequest(
-                    company_id=_company_id,
-                    developer_id=user.id,
-                    status="pending",
-                )
-            )
-            print(
-                f"  ✅ Создан VerificationRequest для user_id={user.id} (company_id={_company_id})"
-            )
-
-    # Ищем видео по ID собеседования
+            db.add(VerificationRequest(
+                company_id=_company_id, developer_id=user.id, status="pending",
+            ))
+            print(f"  ✅ Создан VerificationRequest для user_id={user.id} (company_id={_company_id})")
     if report.interview_id:
         files = glob.glob(f"uploads/{report.interview_id}_*")
         if files:
             user.interview_video_url = f"/{files[0].replace(os.sep, '/')}"
-
     await db.commit()
     return {"status": "ok"}
 

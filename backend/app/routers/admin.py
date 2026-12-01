@@ -39,7 +39,6 @@ async def get_pending(
     admin: UserDB = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    """On-Demand: показывает только активные verification_requests."""
     res = await db.execute(
         select(VerificationRequest)
         .where(VerificationRequest.status == "pending")
@@ -84,7 +83,6 @@ async def approve(
     admin: UserDB = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    """Approve VerificationRequest: списать 1 верификацию, открыть контакты."""
     r_res = await db.execute(select(VerificationRequest).where(VerificationRequest.id == request_id))
     req = r_res.scalars().first()
     if not req:
@@ -112,7 +110,7 @@ async def approve(
     if dev.pending_skills_data:
         interview_id = dev.pending_skills_data.get("interview_id")
         job_id = dev.pending_skills_data.get("job_id")
-        
+
         # company_id берём из вакансии, т.к. в pending_skills_data его может не быть
         company_id = None
         if job_id:
@@ -174,7 +172,6 @@ async def reject(
     admin: UserDB = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    """Reject: кредит не списывается, кандидат банится."""
     r_res = await db.execute(select(VerificationRequest).where(VerificationRequest.id == request_id))
     req = r_res.scalars().first()
     if not req:

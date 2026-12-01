@@ -56,6 +56,7 @@ export type Recommendation = "hire" | "no_hire" | "insufficient_evidence";
 export interface ReportResponse {
     library_id?: string | null;
     interview_id: string;
+    job_id?: string | null;
     level: LevelApi;
     stack_id: string;
     language_id: string;
@@ -73,6 +74,10 @@ export interface ReportResponse {
     final_grade?: "Junior" | "Middle" | "Senior" | "Reject" | null;
     rejected: boolean;
     reject_reason?: string | null;
+    skill_comments?: SkillComment[];
+    top_strengths?: string[];
+    top_gaps?: string[];
+    ai_resume?: string | null;
 }
 export interface SessionState {
     interviewId: string;
