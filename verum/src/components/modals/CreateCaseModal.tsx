@@ -4,7 +4,7 @@ import { X, Loader2, Sparkles, ChevronDown, Check } from "lucide-react";
 import { authApi } from "@/api";
 import { toast } from "@/components/layout/ToastContainer";
 
-const STACKS = ["Mobile (iOS)", "Mobile (Android)", "Frontend", "Backend", "GameDev", "DevOps / SRE", "Data / ML"];
+const STACKS = ["Mobile (iOS)","Mobile (Android)","Frontend","Backend","GameDev","DevOps / SRE","Data / ML"];
 const LEVELS = ["Junior", "Middle", "Senior"];
 const STACK_LANGS: Record<string, string[]> = {
     "Mobile (iOS)": ["Swift", "Objective-C", "SwiftUI", "UIKit", "Combine"],
