@@ -41,6 +41,19 @@ const STACK_LANGS: Record<string, {id: string, name: string, libraries: {id: str
     ]
 };
 
+const STACK_MAP: Record<string, string> = {
+    "frontend": "Frontend",
+    "backend": "Backend",
+    "mobile": "Mobile (iOS)",
+    "ios": "Mobile (iOS)",
+    "android": "Mobile (Android)",
+    "gamedev": "GameDev",
+    "devops": "DevOps / SRE",
+    "sre": "DevOps / SRE",
+    "data": "Data / ML",
+    "ml": "Data / ML",
+};
+
 export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: { onClose: () => void, backendUser: any, onRefresh: () => void, jobToEdit?: any }) {
   const isEditing = !!jobToEdit;
   
@@ -119,7 +132,10 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
     try {
       const res = await authApi.parseJob(description);
       if (res.data.title) setTitle(res.data.title);
-      if (res.data.stack) setStack(res.data.stack);
+      if (res.data.stack) {
+          const normalized = STACK_MAP[res.data.stack.toLowerCase()] || res.data.stack;
+          setStack(normalized);
+      }
             if (res.data.language) {
                 setLanguage(String(res.data.language));
                 setLanguages([String(res.data.language)]);

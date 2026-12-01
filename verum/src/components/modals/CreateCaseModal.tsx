@@ -16,6 +16,19 @@ const STACK_LANGS: Record<string, string[]> = {
     "Data / ML": ["Python", "Pandas", "PyTorch", "TensorFlow", "SQL"]
 };
 
+const STACK_MAP: Record<string, string> = {
+    "frontend": "Frontend",
+    "backend": "Backend",
+    "mobile": "Mobile (iOS)",
+    "ios": "Mobile (iOS)",
+    "android": "Mobile (Android)",
+    "gamedev": "GameDev",
+    "devops": "DevOps / SRE",
+    "sre": "DevOps / SRE",
+    "data": "Data / ML",
+    "ml": "Data / ML",
+};
+
 export function CreateCaseModal({ onClose, backendUser, onRefresh }: { onClose: () => void, backendUser: any, onRefresh: () => void }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -43,7 +56,10 @@ export function CreateCaseModal({ onClose, backendUser, onRefresh }: { onClose: 
     try {
       const res = await authApi.parseJob(description); // Тот же парсер, что и для вакансий
       if (res.data.title) setTitle(res.data.title);
-      if (res.data.stack) setStack(res.data.stack);
+      if (res.data.stack) {
+          const normalized = STACK_MAP[res.data.stack.toLowerCase()] || res.data.stack;
+          setStack(normalized);
+      }
       if (res.data.level) setLevel(res.data.level);
       toast("ИИ успешно разобрал задачу!", "success");
     } catch (e: any) {
