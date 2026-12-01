@@ -58,6 +58,8 @@ class AnswerRequest(BaseModel):
     seconds_spent: int = 0
 
 
+
+
 class SkillComment(BaseModel):
     skill: str
     score: int = Field(ge=0, le=100)
