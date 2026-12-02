@@ -39,6 +39,7 @@ async def get_pending(
     admin: UserDB = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    """On-Demand: показывает только активные verification_requests."""
     res = await db.execute(
         select(VerificationRequest)
         .where(VerificationRequest.status == "pending")
@@ -83,6 +84,7 @@ async def approve(
     admin: UserDB = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    """Approve VerificationRequest: списать 1 верификацию, открыть контакты."""
     r_res = await db.execute(select(VerificationRequest).where(VerificationRequest.id == request_id))
     req = r_res.scalars().first()
     if not req:
@@ -111,9 +113,11 @@ async def approve(
         interview_id = dev.pending_skills_data.get("interview_id")
         job_id = dev.pending_skills_data.get("job_id")
 
-        # company_id берём из вакансии, т.к. в pending_skills_data его может не быть
-        company_id = None
-        if job_id:
+        # 1. Сначала пробуем взять company_id из pending_skills_data (сохранён в auth.py)
+        company_id = dev.pending_skills_data.get("company_id")
+
+        # 2. Если нет — ищем по вакансии
+        if not company_id and job_id:
             _comp_res = await db.execute(
                 select(UserDB).where(UserDB.role == "company", UserDB.job_postings.isnot(None))
             )
@@ -121,9 +125,12 @@ async def approve(
                 if any(str(_j.get("id")) == str(job_id) for _j in (_c.job_postings or [])):
                     company_id = _c.id
                     break
-        if not company_id:
-            company_id = comp.id  # fallback
 
+        # 3. Fallback на компанию из VerificationRequest
+        if not company_id:
+            company_id = comp.id
+
+        # Создаём/обновляем VacancyApplication
         if job_id:
             from ..auth import VacancyApplication
             ex_app = await db.execute(
@@ -138,7 +145,7 @@ async def approve(
             else:
                 db.add(VacancyApplication(
                     job_id=job_id,
-                    company_id=comp.id,
+                    company_id=company_id,
                     developer_id=dev.id,
                     interview_id=interview_id,
                     status="approved"
@@ -148,7 +155,7 @@ async def approve(
         dev.pending_skills_data = None
         dev.test_status = "approved"
 
-        # Логируем использование (списание уже выполнено выше)
+        # Логируем использование (списание уже выполнено выше у comp)
         db.add(UsageLog(
             company_id=comp.id,
             action="unlock_contacts",
@@ -172,6 +179,7 @@ async def reject(
     admin: UserDB = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    """Reject: кредит не списывается, кандидат банится."""
     r_res = await db.execute(select(VerificationRequest).where(VerificationRequest.id == request_id))
     req = r_res.scalars().first()
     if not req:

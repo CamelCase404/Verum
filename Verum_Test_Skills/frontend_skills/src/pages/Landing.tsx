@@ -60,9 +60,16 @@ export default function Landing({
     };
 
     useEffect(() => {
-        // Извлекаем job_id из URL и надежно сохраняем в локальное хранилище
+        // Извлекаем job_id из URL (поддержка ?job_id=... и /v/:slug)
         const urlParams = new URLSearchParams(window.location.search);
-        const jobIdFromUrl = urlParams.get("job_id");
+        let jobIdFromUrl = urlParams.get("job_id");
+        
+        // Поддержка формата /v/:slug (например, /v/junior-backend-xyz)
+        const pathMatch = window.location.pathname.match(/\/v\/([^/]+)/);
+        if (pathMatch) {
+            jobIdFromUrl = pathMatch[1];
+        }
+        
         if (jobIdFromUrl) {
             localStorage.setItem("verum_test_job_id", jobIdFromUrl);
         }

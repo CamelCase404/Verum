@@ -57,14 +57,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
     catalog: () => request<CatalogResponse>("/api/catalog"),
 
-    startInterview: (level: LevelApi, stack_id: string, language_ids: string[], library_id?: string) => {
-        // Подхватываем ID вакансии, если пришли по ссылке
-        const jobId = localStorage.getItem("verum_test_job_id");
-        return request<StartInterviewResponse>("/api/interview/start", {
-            method: "POST",
-            body: JSON.stringify({ level, stack_id, language_ids, library_id, job_id: jobId || null }),
-        });
-    },
+    startInterview: (level: LevelApi, stack_id: string, language_ids: string[], library_id?: string, job_id?: string | null) => {
+         // Подхватываем ID вакансии: явный параметр > localStorage
+         const jobId = job_id ?? localStorage.getItem("verum_test_job_id");
+         return request<StartInterviewResponse>("/api/interview/start", {
+             method: "POST",
+             body: JSON.stringify({ level, stack_id, language_ids, library_id, job_id: jobId || null }),
+         });
+     },
 
     answer: (interview_id: string, answer: string, seconds_spent: number) =>
         request<AnswerResponse>("/api/interview/answer", {
