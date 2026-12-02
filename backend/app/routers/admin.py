@@ -113,7 +113,7 @@ async def approve(
         interview_id = dev.pending_skills_data.get("interview_id")
         job_id = dev.pending_skills_data.get("job_id")
 
-        # 1. Сначала пробуем взять company_id из pending_skills_data (сохранён в auth.py)
+        # 1. Приоритет: company_id из pending_skills_data (сохранён в auth.py)
         company_id = dev.pending_skills_data.get("company_id")
 
         # 2. Если нет — ищем по вакансии
