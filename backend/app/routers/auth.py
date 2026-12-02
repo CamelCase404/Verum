@@ -821,7 +821,18 @@ async def get_public_profile(
     is_owner = current_user is not None and current_user.id == user.id
     is_admin = current_user is not None and current_user.role == "admin"
     safe_skills = user.skills_data
-    if safe_skills and not (is_owner or is_admin):
+    # История чата видна: владельцу, админу, открывшей компании, после approve
+    can_see_chat = is_owner or is_admin or is_unlocked
+    if not can_see_chat and current_user and current_user.role == "company":
+        _vr = await db.execute(
+            select(VerificationRequest).where(
+                VerificationRequest.company_id == current_user.id,
+                VerificationRequest.developer_id == user.id,
+                VerificationRequest.status == "approved",
+            )
+        )
+        can_see_chat = _vr.scalars().first() is not None
+    if safe_skills and not can_see_chat:
         safe_skills = {k: v for k, v in safe_skills.items() if k != "chat_history"}
 
     return UserProfile(

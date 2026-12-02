@@ -510,7 +510,7 @@ export function PublicProfile() {
                                     {skills.summary && (
                                         <div className="bg-surface-2 border border-line p-4 rounded-xl space-y-4 mt-6">
                                             {skills.ai_resume && (
-                                                <div className="bg-accent/5 border border-accent/20 p-3 rounded-lg">
+                                                <div className="bg-accent-soft border border-line p-3 rounded-lg">
                                                     <h4 className="text-[13px] font-bold uppercase tracking-wider text-accent mb-1 flex items-center gap-2">
                                                         <Sparkles size={16} />{" "}
                                                         ИИ-Резюме
@@ -665,7 +665,7 @@ export function PublicProfile() {
                                     <div
                                         key={proj.id}
                                         onClick={() => setSelectedProject(proj)}
-                                        className="border border-line rounded-xl overflow-hidden bg-surface-2 flex flex-col cursor-pointer hover:border-accent/50 transition-colors group"
+                                        className="border border-line rounded-xl overflow-hidden bg-surface-2 flex flex-col cursor-pointer hover:border-line transition-colors group"
                                     >
                                         <div className="h-32 bg-surface-3">
                                             {proj.cover ? (
