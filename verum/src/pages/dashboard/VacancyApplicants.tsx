@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import {
-    ArrowLeft, Loader2, User, ChevronRight, Award, Search,
+    ArrowLeft, Loader2, User, ChevronRight, ChevronDown, Check, Award, Search,
     RefreshCw, ArrowUpDown, CheckCircle2, Clock3, Users,
 } from "lucide-react";
 import { vacancyApi } from "@/api";
@@ -9,17 +10,25 @@ import { vacancyApi } from "@/api";
 type Phase = "loading" | "ready" | "error";
 type SortKey = "score" | "name" | "status";
 
+const SORT_OPTIONS: { key: SortKey; label: string }[] = [
+    { key: "score", label: "По баллу" },
+    { key: "name", label: "По имени" },
+    { key: "status", label: "По статусу" },
+];
+
+/* Только сплошные токены border (border-line): альфа-модификаторы на кастомных
+   цветах не генерируются и дают белый preflight-бордер на тёмной теме */
 const GRADE_TONE: Record<string, string> = {
-    Senior: "bg-accent/10 text-accent border-accent/30",
-    Middle: "bg-blue/10 text-blue border-blue/30",
-    Junior: "bg-amber-500/10 text-amber-600 border-amber-500/30",
-    Reject: "bg-warn/10 text-warn border-warn/30",
+    Senior: "bg-accent-soft text-accent border-line",
+    Middle: "bg-surface-2 text-blue border-line",
+    Junior: "bg-amber-500/10 text-amber-500 border-line",
+    Reject: "bg-warn-soft text-warn border-line",
 };
 
 const MEDAL = [
-    "bg-amber-400/15 text-amber-500 border-amber-400/40",
-    "bg-slate-400/15 text-slate-400 border-slate-400/40",
-    "bg-orange-700/15 text-orange-600 border-orange-700/40",
+    "bg-amber-400/15 text-amber-400 border-line",
+    "bg-slate-400/15 text-slate-300 border-line",
+    "bg-orange-700/15 text-orange-400 border-line",
 ];
 
 export function VacancyApplicants() {
@@ -34,6 +43,7 @@ export function VacancyApplicants() {
     const [error, setError] = useState<string | null>(null);
     const [query, setQuery] = useState("");
     const [sort, setSort] = useState<SortKey>("score");
+    const [openSort, setOpenSort] = useState(false);
 
     const load = useCallback((refresh: boolean) => {
         if (!id) return;
@@ -77,7 +87,7 @@ export function VacancyApplicants() {
             <style>{`
                 .va-card{animation:va-in .45s cubic-bezier(.22,1,.36,1) both;}
                 @keyframes va-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-                .va-skel{position:relative;overflow:hidden;background:var(--va-skel,rgba(128,128,128,.12));}
+                .va-skel{position:relative;overflow:hidden;background:rgba(128,128,128,.12);}
                 .va-skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
                     background:linear-gradient(90deg,transparent,rgba(128,128,128,.14),transparent);
                     animation:va-shimmer 1.4s infinite;}
@@ -104,8 +114,8 @@ export function VacancyApplicants() {
                 {phase === "ready" && (
                     <div className="flex items-center gap-2 text-[12px] font-semibold">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-2 border border-line text-ink-2"><Users size={13} /> {stats.total}</span>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-accent/10 border border-accent/25 text-accent"><CheckCircle2 size={13} /> {stats.approved}</span>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-600"><Clock3 size={13} /> {stats.pending}</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-2 border border-line text-accent"><CheckCircle2 size={13} /> {stats.approved}</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-2 border border-line text-amber-500"><Clock3 size={13} /> {stats.pending}</span>
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-2 border border-line text-ink-2"><Award size={13} /> ср. {stats.avg}</span>
                     </div>
                 )}
@@ -122,19 +132,39 @@ export function VacancyApplicants() {
                             className="w-full bg-surface border border-line rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-accent transition-colors placeholder:text-ink-4"
                         />
                     </div>
+
+                    {/* Кастомный dropdown сортировки — как в CreateJobModal */}
                     <div className="relative">
-                        <ArrowUpDown size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-4 pointer-events-none" />
-                        <select
-                            value={sort}
-                            onChange={e => setSort(e.target.value as SortKey)}
-                            className="appearance-none bg-surface border border-line rounded-xl pl-9 pr-8 py-2.5 text-sm outline-none focus:border-accent transition-colors cursor-pointer"
+                        <button
+                            onClick={() => setOpenSort(!openSort)}
+                            className="w-full sm:w-44 bg-surface border border-line hover:border-line-2 rounded-xl pl-9 pr-3 py-2.5 text-sm text-left flex justify-between items-center transition-colors text-ink-2"
                         >
-                            <option value="score">По баллу</option>
-                            <option value="name">По имени</option>
-                            <option value="status">По статусу</option>
-                        </select>
-                        <ChevronRight size={14} className="absolute right-3 top-1/2 -translate-y-1/2 rotate-90 text-ink-4 pointer-events-none" />
+                            <ArrowUpDown size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-4 pointer-events-none" />
+                            {SORT_OPTIONS.find(o => o.key === sort)?.label}
+                            <ChevronDown size={16} className={`transition-transform duration-200 ${openSort ? "rotate-180" : ""}`} />
+                        </button>
+                        <AnimatePresence>
+                            {openSort && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: -5 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -5 }}
+                                    className="absolute top-full right-0 sm:right-auto sm:left-0 mt-1.5 w-44 bg-surface border border-line rounded-xl shadow-xl z-50 py-1"
+                                >
+                                    {SORT_OPTIONS.map(o => (
+                                        <button
+                                            key={o.key}
+                                            onClick={() => { setSort(o.key); setOpenSort(false); }}
+                                            className="w-full text-left px-3.5 py-2 text-[13px] hover:bg-surface-2 flex items-center justify-between transition-colors text-ink-2"
+                                        >
+                                            {o.label} {sort === o.key && <Check size={14} className="text-accent" />}
+                                        </button>
+                                    ))}
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </div>
+
                     <button
                         onClick={() => load(true)}
                         disabled={refreshing}
