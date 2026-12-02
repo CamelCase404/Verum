@@ -28,7 +28,7 @@ def _get_history(it) -> list[dict]:
 _LIB_ALIASES = {
     "pytorch": ("torch", "pytorch"),
     "tensorflow": ("tensorflow", "keras"),
-    "aspnet": ("aspnetcore", "aspnet"),
+    "aspnet": ("aspnetcore", "aspnet", "webapplication", "mapget", "mappost", "mapput", "mapdelete", "resultsok", "resultsnotfound", "builder", "apprun", "minimalapi", "microsoftaspnetcore", "iservicecollection"),
     "compose": ("compose", "androidx"),
     "rn": ("reactnative", "react"),
     "spring": ("springframework", "spring"),
@@ -95,8 +95,6 @@ def _parse_json(content: str) -> dict:
     text = content.strip()
     text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
     text = re.sub(r"\s*```$", "", text)
-    text = re.sub(r'//[^\n]*', '', text)
-    text = re.sub(r'/\*.*?\*/', '', text, flags=re.DOTALL)
     text = re.sub(r',\s*([}\]])', r'\1', text)
 
     s = text.find("{")
@@ -117,6 +115,12 @@ def _parse_json(content: str) -> dict:
 
     try:
         return json.loads(text)
+    except Exception:
+        pass
+
+    # Попытка 1.5: реальные переносы строк внутри JSON-строк (код от модели)
+    try:
+        return json.loads(_escape_ctrl_in_strings(text))
     except Exception:
         pass
 
@@ -159,6 +163,15 @@ def _parse_json(content: str) -> dict:
         m = re.search(r'"question"\s*:\s*"((?:[^"\\]|\\.)*)"', text)
         if m:
             return {"question": m.group(1).replace('\\"', '"').replace('\\n', '\n')}
+    except Exception:
+        pass
+
+    # Попытка 6: ручное извлечение question/code/reference_answer
+    try:
+        fields = _extract_json_fields(text)
+        if fields.get("question"):
+            print("ℹ️ JSON: поля извлечены вручную (_extract_json_fields)")
+            return fields
     except Exception:
         pass
 
@@ -341,6 +354,13 @@ async def _generate_pure_question(stage: int, it) -> dict:
             "chosen_domain": "Свободная тема",
         },
     }
+    if "csharp" in (it.language_id or "").lower() or (it.library_id or "") == "aspnet":
+        fallback_by_stage[1] = {
+            "question": f"Найдите скрытую логическую ошибку в следующем коде на {it.language_id}:",
+            "code": "var builder = WebApplication.CreateBuilder(args);\nvar app = builder.Build();\nvar users = new List<string> { \"a\", \"b\", \"c\" };\napp.MapGet(\"/user/{i}\", (int i) => users[i]);\napp.Run();",
+            "reference_answer": "Ошибка: users[i] без проверки границ → IndexOutOfRangeException при i>=3. Нужна валидация i.",
+            "chosen_domain": "Свободная тема",
+        }
     print(f"❌ FALLBACK stage={stage} lib={it.library_id} level={it.level} — генерация не удалась")
     return fallback_by_stage.get(stage, fallback_by_stage[0])
 
@@ -403,6 +423,14 @@ async def _evaluate_answer(
         score = int(m.group(1))
         print(f"ℹ️ score regex total_score: {score}")
         return max(0, min(100, score))
+
+    # ── Попытка 3.5: сумма awarded из обрезанного rubric ──
+    awarded = re.findall(r'"awarded"\s*:\s*(\d+)', raw)
+    if awarded:
+        _tot = sum(int(x) for x in awarded)
+        if 0 < _tot <= 100:
+            print(f"ℹ️ score из обрезанного rubric (сумма awarded): {_tot}")
+            return _tot
 
     # ── Попытка 4: любое число 15-100 рядом со словом score/балл ──
     m = re.search(r'(?:score|балл|оценк)[^\d]{0,20}(\d{2,3})', raw, re.I)

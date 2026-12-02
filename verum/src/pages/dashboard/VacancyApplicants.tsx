@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, Loader2, User, ChevronRight, Briefcase, Award } from "lucide-react";
 import { vacancyApi } from "@/api";
-import { motion } from "framer-motion";
 
 export function VacancyApplicants() {
     const { id } = useParams();
@@ -66,10 +65,7 @@ export function VacancyApplicants() {
                     </div>
                     
                     {items.map((c, i) => (
-                        <motion.div 
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: i * 0.05 }}
+                        <div 
                             key={c.id} 
                             onClick={() => navigate(`/profile/${c.id}`)}
                             className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 md:p-5 border border-line rounded-2xl bg-surface hover:border-accent hover:shadow-sm cursor-pointer transition-all group"
@@ -108,7 +104,7 @@ export function VacancyApplicants() {
                                     <ChevronRight size={18} />
                                 </div>
                             </div>
-                        </motion.div>
+                        </div>
                     ))}
                 </div>
             )}

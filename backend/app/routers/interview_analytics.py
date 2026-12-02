@@ -41,9 +41,9 @@ def _turn_stage(turns: list, user_turn_index: int) -> int:
             return stage
         if t.role == "user":
             user_count += 1
-        if user_count > STAGE0_QUESTIONS:
+        if user_count >= STAGE0_QUESTIONS:
             stage = 1
-        if user_count > STAGE0_QUESTIONS + STAGE1_QUESTIONS:
+        if user_count >= STAGE0_QUESTIONS + STAGE1_QUESTIONS:
             stage = 2
     return stage
 
@@ -113,8 +113,7 @@ async def report(
     try:
         raw = await ask_chat(SYSTEM_REPORT.replace("{level}", str(it.level)), history, ai_user)
         parsed = _Report.model_validate(_parse_json(raw))
-        if not parsed.stages:
-            parsed.stages = fallback_stages
+        parsed.stages = fallback_stages
     except Exception as e:
         print(f"⚠️ SYSTEM_REPORT упал: {e}")
         _strengths, _gaps = [], []
@@ -153,6 +152,16 @@ async def report(
             top_strengths=parsed.strengths[:2], top_gaps=parsed.gaps[:2], ai_resume=parsed.summary,
         )
 
+    if not parsed.strengths:
+        parsed.strengths = [sc.skill.replace("_", " ").title() for sc in skill_parsed.skill_comments if sc.verdict == "strong"] or ["Базовое понимание кода"]
+    if not parsed.gaps:
+        parsed.gaps = [sc.comment for sc in skill_parsed.skill_comments if sc.verdict == "weak"][:3] or ["Требуется больше практики"]
+    if not skill_parsed.top_strengths:
+        skill_parsed.top_strengths = parsed.strengths[:2]
+    if not skill_parsed.top_gaps:
+        skill_parsed.top_gaps = parsed.gaps[:2]
+    if not skill_parsed.ai_resume:
+        skill_parsed.ai_resume = parsed.summary
     return ReportResponse(
         interview_id=it.id, job_id=it.job_id, level=it.level,
         stack_id=it.stack_id, language_id=it.language_id, library_id=it.library_id,
@@ -160,7 +169,7 @@ async def report(
         recommendation=parsed.recommendation if parsed.recommendation in ("hire", "no_hire", "insufficient_evidence") else "insufficient_evidence",
         competency_architecture=arch, competency_code_understanding=code,
         competency_adaptability=adapt, competency_prompting=prompting,
-        competency_soft_skills=max(0, min(100, int(parsed.competency_soft_skills))) if parsed.competency_soft_skills is not None else soft,
+        competency_soft_skills=soft,
         total_score_100=total, final_grade=grade, rejected=False, reject_reason=None,
         skill_comments=skill_parsed.skill_comments, top_strengths=skill_parsed.top_strengths,
         top_gaps=skill_parsed.top_gaps, ai_resume=skill_parsed.ai_resume,

@@ -38,7 +38,7 @@ async def ask_chat(system_prompt: str, history: List[Dict[str, str]], user_promp
         
     messages.append(Messages(role=MessagesRole.USER, content=user_prompt))
     
-    chat = Chat(model=settings.GIGACHAT_MODEL, messages=messages, temperature=temperature, max_tokens=4096)
+    chat = Chat(model=settings.GIGACHAT_MODEL, messages=messages, temperature=temperature, max_tokens=8192)
     async with _async_client() as client:
         response = await client.achat(chat)
         content = response.choices[0].message.content
