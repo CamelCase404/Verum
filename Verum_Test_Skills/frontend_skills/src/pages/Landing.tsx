@@ -83,10 +83,13 @@ export default function Landing({
         if (jobId && jobId !== "null" && jobId !== "undefined") {
             setIsJobLocked(true);
             const API =
-                import.meta.env.VITE_API_URL || "https://verumskills.ru";
+                import.meta.env.VITE_API_URL || "https://api.verumskills.ru";
             fetch(`${API}/api/jobs/id/${jobId}`)
                 .then((res) => res.json())
                 .then((data) => {
+                    if (data.job_id) {
+                        localStorage.setItem("verum_test_job_id", String(data.job_id));
+                    }
                     const STACK_MAP: Record<string, string> = {
                         "mobile (ios)": "mobile-ios",
                         "mobile (android)": "mobile-android",

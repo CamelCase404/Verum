@@ -38,6 +38,7 @@ async def get_vacancy_by_id(job_id: str, db: AsyncSession = Depends(get_db)):
             # Ищем и по id, и по slug на случай, если фронтенд передал слаг в параметре id
             if str(job.get("id")) == str(job_id) or str(job.get("slug")) == str(job_id):
                 return {
+                    "job_id": job.get("id"),
                     "title": job.get("title"),
                     "stack": job.get("stack"),
                     "level": job.get("level"),

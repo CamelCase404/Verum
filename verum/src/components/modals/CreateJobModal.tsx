@@ -217,7 +217,8 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
   };
 
   const copyLink = () => {
-      const url = `${window.location.origin}/v/${generatedSlug}`;
+      const TEST_URL = import.meta.env.VITE_TEST_FRONTEND_URL || window.location.origin;
+      const url = `${TEST_URL}/v/${generatedSlug}`;
       navigator.clipboard.writeText(url);
       toast("Ссылка скопирована", "success");
   };
@@ -431,7 +432,7 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
                     <div className="bg-surface-2 border border-line rounded-xl p-4 mb-8">
                         <div className="text-[12px] font-semibold text-ink-3 uppercase tracking-wider mb-2">Ваша персональная ссылка</div>
                         <div className="flex items-center gap-2">
-                            <input readOnly value={`${window.location.origin}/v/${generatedSlug}`} className="flex-1 bg-bg-2 border border-line rounded-lg px-3 py-2 text-[13px] text-ink-2 outline-none" />
+                            <input readOnly value={`${(import.meta.env.VITE_TEST_FRONTEND_URL || window.location.origin)}/v/${generatedSlug}`} className="flex-1 bg-bg-2 border border-line rounded-lg px-3 py-2 text-[13px] text-ink-2 outline-none" />
                             <button onClick={() => setGeneratedSlug(generateSlug(title, level))} className="p-2 bg-surface border border-line rounded-lg hover:text-accent transition-colors" title="Сгенерировать новую ссылку"><RefreshCw size={16} /></button>
                             <button onClick={copyLink} className="p-2 bg-surface border border-line rounded-lg hover:text-accent transition-colors" title="Копировать"><Copy size={16} /></button>
                         </div>
