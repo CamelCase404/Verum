@@ -4,10 +4,6 @@ import {
     AlertTriangle,
     BarChart3,
     Brain,
-
-
-
-
     ExternalLink,
     Sparkles,
 } from "lucide-react";
@@ -15,13 +11,7 @@ import { motion } from "framer-motion";
 import type { ReportResponse } from "../types";
 import { SkillRadar } from "../components/SkillRadar";
 
-export default function Report({
-    report,
-    
-}: {
-    report: ReportResponse;
-
-}) {
+export default function Report({ report }: { report: ReportResponse }) {
     const goToDashboard = () => {
         window.location.href = "http://verumskills.ru";
     };
@@ -69,13 +59,13 @@ export default function Report({
                 )}
 
                 {report.rejected && (
-                    <div className="rounded-[22px] border border-warn-soft bg-warn-soft/20 px-6 py-5 flex items-start gap-4">
+                    <div className="rounded-[22px] border border-line bg-amber-500/10 px-6 py-5 flex items-start gap-4">
                         <XCircle className="text-warn mt-0.5" size={24} />
                         <div>
                             <div className="font-bold text-warn text-[16px]">
                                 Интервью прервано
                             </div>
-                            <div className="text-[14px] text-warn/80 mt-1">
+                            <div className="text-[14px] text-warn mt-1">
                                 {report.reject_reason}
                             </div>
                         </div>
@@ -156,23 +146,22 @@ export default function Report({
 
                         {/* ИИ-РЕЗЮМЕ */}
                         {report.ai_resume && (
-                            <section className="bg-accent-soft/30 p-6 rounded-[22px] border border-accent/20 relative overflow-hidden">
-                                {/* Sparkles removed */}
+                            <section className="bg-accent-soft p-6 rounded-[22px] border border-line relative overflow-hidden">
                                 <h2 className="text-[16px] font-bold text-accent mb-3 flex items-center gap-2 relative z-10">
                                     <Brain size={18} /> ИИ-Резюме
                                 </h2>
-                                <p className="text-[14px] leading-relaxed text-ink/90 relative z-10 whitespace-pre-line">
+                                <p className="text-[14px] leading-relaxed text-ink relative z-10 whitespace-pre-line">
                                     {report.ai_resume}
                                 </p>
                             </section>
                         )}
 
                         <div className="grid md:grid-cols-2 gap-6 pt-2">
-                            <div className="bg-accent-soft/50 rounded-[22px] p-5 border border-accent/10">
+                            <div className="bg-accent-soft rounded-[22px] p-5 border border-line">
                                 <h2 className="text-[15px] font-bold text-accent mb-3 flex items-center gap-2">
                                     <CheckCircle2 size={18} /> Что знаете хорошо
                                 </h2>
-                                <ul className="list-disc pl-5 text-[14px] space-y-1.5 text-ink/80">
+                                <ul className="list-disc pl-5 text-[14px] space-y-1.5 text-ink-2">
                                     {(report.top_strengths?.length
                                         ? report.top_strengths
                                         : report.strengths
@@ -185,11 +174,11 @@ export default function Report({
                                         )}
                                 </ul>
                             </div>
-                            <div className="bg-warn-soft/20 rounded-[22px] p-5 border border-warn/20">
+                            <div className="bg-amber-500/10 rounded-[22px] p-5 border border-line">
                                 <h2 className="text-[15px] font-bold text-warn mb-3 flex items-center gap-2">
                                     <AlertTriangle size={18} /> Что подтянуть
                                 </h2>
-                                <ul className="list-disc pl-5 text-[14px] space-y-1.5 text-ink/80">
+                                <ul className="list-disc pl-5 text-[14px] space-y-1.5 text-ink-2">
                                     {(report.top_gaps?.length
                                         ? report.top_gaps
                                         : report.gaps
