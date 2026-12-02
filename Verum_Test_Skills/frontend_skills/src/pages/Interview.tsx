@@ -229,39 +229,57 @@ export default function Interview({
                     },
                 ]);
 
-                // Остановка записи и триггер фоновой асинхронной отгрузки WebM-файла
-                if (mediaRecorder && mediaRecorder.state !== "inactive") {
-                    mediaRecorder.stop();
-                    mediaRecorder.addEventListener("stop", () => {
-                        if (
-                            !isRejectedRef.current &&
-                            chunksRef.current.length > 0
-                        ) {
-                            const blob = new Blob(chunksRef.current, {
-                                type: "video/webm",
-                            });
-                            const formData = new FormData();
-                            formData.append("file", blob, "interview.webm");
-                            const apiBase =
-                                import.meta.env.VITE_API_URL ||
-                                "https://verumskills.ru";
-                            const uploadUrl = `${apiBase}/api/media/upload?interview_id=${encodeURIComponent(payload.interviewId)}`;
-                            const __token = localStorage.getItem("verum_token");
-
-                            fetch(uploadUrl, {
-                                method: "POST",
-                                body: formData,
-                                headers: __token
-                                    ? { Authorization: `Bearer ${__token}` }
-                                    : {},
-                            }).catch((e) =>
-                                console.error("[video] upload error", e),
-                            );
-                        }
+                
+            // Надёжная отгрузка: ждём финальный flush чанков ДО перехода на Processing
+            if (mediaRecorder && mediaRecorder.state !== "inactive") {
+                setMsgs((m) => [
+                    ...m,
+                    { role: "ai", text: "⏳ Останавливаю запись и готовлю видео к отправке…" },
+                ]);
+                await new Promise<void>((resolve) => {
+                    const rec = mediaRecorder;
+                    const to = window.setTimeout(() => resolve(), 5000);
+                    rec.addEventListener(
+                        "stop",
+                        () => {
+                            window.clearTimeout(to);
+                            resolve();
+                        },
+                        { once: true },
+                    );
+                    rec.stop();
+                });
+            }
+            const blob = new Blob(chunksRef.current, { type: "video/webm" });
+            console.log("[video] blob size:", blob.size);
+            if (!isRejectedRef.current && blob.size > 0) {
+                const formData = new FormData();
+                formData.append("file", blob, "interview.webm");
+                const apiBase =
+                    import.meta.env.VITE_API_URL || "https://api.verumskills.ru";
+                const uploadUrl = `${apiBase}/api/media/upload?interview_id=${encodeURIComponent(payload.interviewId)}`;
+                const __token = localStorage.getItem("verum_token");
+                const doUpload = () =>
+                    fetch(uploadUrl, {
+                        method: "POST",
+                        body: formData,
+                        headers: __token
+                            ? { Authorization: `Bearer ${__token}` }
+                            : {},
                     });
-                }
-
-                onFinished(payload.interviewId, payload.level);
+                doUpload()
+                    .then(async (r) => {
+                        console.log("[video] upload status:", r.status);
+                        if (!r.ok) {
+                            const r2 = await doUpload();
+                            console.log("[video] retry status:", r2.status);
+                        }
+                    })
+                    .catch((e) => console.error("[video] upload error", e));
+            } else {
+                console.warn("[video] нет чанков для отправки (или интервью rejected)");
+            }
+            onFinished(payload.interviewId, payload.level);
                 return;
             }
 

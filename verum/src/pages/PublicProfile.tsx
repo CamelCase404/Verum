@@ -35,8 +35,7 @@ import {
     Coffee,
     Hash,
     AlignLeft,
-    FileCode2,
-} from "lucide-react";
+    FileCode2, Sparkles} from "lucide-react";
 import { ViewJobModal } from "@/components/modals/ViewJobModal";
 import { Modal } from "@/components/ui/Modal";
 import { HireConfirmModal } from "@/components/modals/HireConfirmModal";
