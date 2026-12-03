@@ -11,6 +11,7 @@ import {
     Camera,
     CameraOff,
     SkipForward,
+    ExternalLink,
 } from "lucide-react";
 import { api, ApiError } from "../api";
 import { CodeBlock } from "../components/CodeBlock";
@@ -430,6 +431,12 @@ export default function Interview({
                     size={32}
                 />
                 <p className="mt-4 text-muted">Подключение камеры...</p>
+                <button
+                    onClick={() => { window.location.href = "https://verumskills.ru"; }}
+                    className="mt-6 text-[12px] text-muted hover:text-accent transition-colors inline-flex items-center gap-1"
+                >
+                    <ExternalLink size={12} /> Вернуться в профиль
+                </button>
             </div>
         );
     if (cameraError)
@@ -437,6 +444,20 @@ export default function Interview({
             <div className="text-center py-20 text-red-600">
                 <CameraOff size={48} className="mx-auto mb-4" />
                 <p>{cameraError}</p>
+                <div className="mt-6 flex gap-3 justify-center flex-wrap">
+                    <button
+                        onClick={() => window.location.reload()}
+                        className="inline-flex items-center gap-2 rounded-[22px] bg-accent text-white px-6 py-2.5 font-medium hover:brightness-110 transition-all"
+                    >
+                        <RotateCcw size={16} /> Попробовать снова
+                    </button>
+                    <button
+                        onClick={() => { window.location.href = "https://verumskills.ru"; }}
+                        className="inline-flex items-center gap-2 rounded-[22px] border border-line px-6 py-2.5 font-medium hover:bg-surface-2 transition-colors"
+                    >
+                        <ExternalLink size={16} /> Вернуться в профиль
+                    </button>
+                </div>
             </div>
         );
     if (failed)
@@ -447,6 +468,20 @@ export default function Interview({
                 <p className="text-muted mt-2 text-[14px]">
                     Обнаружено нарушение правил прохождения интервью.
                 </p>
+                <div className="mt-6 flex gap-3 justify-center flex-wrap">
+                    <button
+                        onClick={() => { window.location.href = "https://verumskills.ru"; }}
+                        className="inline-flex items-center gap-2 rounded-[22px] bg-accent text-white px-6 py-2.5 font-medium hover:brightness-110 transition-all"
+                    >
+                        <ExternalLink size={16} /> Вернуться в профиль
+                    </button>
+                    <button
+                        onClick={() => onFinished(payload.interviewId, payload.level)}
+                        className="rounded-[22px] border border-line px-6 py-2.5 font-medium hover:bg-surface-2 transition-colors"
+                    >
+                        Посмотреть результат
+                    </button>
+                </div>
             </div>
         );
     return (
