@@ -202,7 +202,7 @@ export function VacancyApplicants() {
                         </button>
                         <AnimatePresence>
                             {openSort && (
-                                <motion.div
+                                <div
                                     initial={{ opacity: 0, y: -5 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: -5 }}
@@ -226,7 +226,7 @@ export function VacancyApplicants() {
                                             )}
                                         </button>
                                     ))}
-                                </motion.div>
+                                </div>
                             )}
                         </AnimatePresence>
                     </div>

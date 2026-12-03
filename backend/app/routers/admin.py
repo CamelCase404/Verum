@@ -132,7 +132,7 @@ async def approve(
 
         # Создаём/обновляем VacancyApplication
         if job_id:
-            from ..auth import VacancyApplication
+            from ..auth import VacancyApplication, Conversation
             ex_app = await db.execute(
                 select(VacancyApplication).where(
                     VacancyApplication.job_id == job_id,
@@ -150,6 +150,23 @@ async def approve(
                     interview_id=interview_id,
                     status="approved"
                 ))
+            
+            # Автоматически разблокируем чат (компания уже заплатила верификацию)
+            ex_conv = await db.execute(
+                select(Conversation).where(
+                    Conversation.company_id == comp.id,
+                    Conversation.developer_id == dev.id
+                )
+            )
+            existing_conv = ex_conv.scalars().first()
+            if not existing_conv:
+                db.add(Conversation(
+                    company_id=comp.id,
+                    developer_id=dev.id,
+                    tokens_spent=1  # Маркер разблокировки (не реальный токен)
+                ))
+            elif existing_conv.tokens_spent == 0:
+                existing_conv.tokens_spent = 1
 
         dev.skills_data = dev.pending_skills_data
         dev.pending_skills_data = None

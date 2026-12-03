@@ -774,7 +774,7 @@ export function DeveloperDashboard({
                                 {skills.summary && (
                                     <div className="bg-surface-2 border border-line p-4 rounded-xl space-y-4">
                                         {skills.ai_resume && (
-                                            <div className="bg-accent/5 border border-accent/20 p-3 rounded-lg mb-4">
+                                            <div className="bg-accent-soft border border-line p-3 rounded-lg mb-4">
                                                 <h4 className="text-[13px] font-bold uppercase tracking-wider text-accent mb-1 flex items-center gap-2"><Sparkles size={16}/> ИИ-Резюме для профиля</h4>
                                                 <p className="text-[13px] leading-relaxed text-ink-2">{skills.ai_resume}</p>
                                             </div>
@@ -1008,7 +1008,7 @@ export function DeveloperDashboard({
                                         onClick={() =>
                                             setViewingProject(project)
                                         }
-                                        className="group relative border border-line rounded-xl overflow-hidden bg-surface flex flex-col cursor-pointer hover:border-accent/40 transition-colors"
+                                        className="group relative border border-line rounded-xl overflow-hidden bg-surface flex flex-col cursor-pointer hover:border-line transition-colors"
                                     >
                                         <div className="aspect-video bg-surface-2 relative overflow-hidden">
                                             {project.cover || project.image ? (
@@ -1188,7 +1188,7 @@ export function DeveloperDashboard({
                                                     href={p.url}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    className="block p-3 border border-line rounded-xl hover:border-accent/40 hover:bg-surface-2 transition-colors"
+                                                    className="block p-3 border border-line rounded-xl hover:border-line hover:bg-surface-2 transition-colors"
                                                 >
                                                     <div className="flex items-center justify-between mb-1 gap-2">
                                                         <div className="font-medium text-[13px] md:text-[14px] text-accent truncate">

@@ -115,6 +115,62 @@ export default function Interview({
         };
     }, []);
 
+    // ---------- АНТИЧИТ: копирование/вставка/выделение/перетаскивание ----------
+    const blockCopy = (e: React.ClipboardEvent | React.DragEvent) => {
+        e.preventDefault();
+    };
+    const blockSelect = (e: React.MouseEvent | React.TouchEvent) => {
+        // разрешаем выделение только внутри textarea ответа
+        const target = e.target as HTMLElement;
+        if (target && target.tagName === "TEXTAREA") return;
+        e.preventDefault();
+    };
+
+    // ---------- АНТИЧИТ: потеря фокуса / скрытие вкладки (250 мс) ----------
+    useEffect(() => {
+        if (finished || failed || !isCameraReady) return;
+        let timer: number | null = null;
+        const fail = () => {
+            if (isFailingRef.current) return;
+            isFailingRef.current = true;
+            setFailed(true);
+            // Бэк сам зареджектит интервью по маркеру ___TAB_SWITCH_FAIL___
+            void send(
+                true /* isSkip-флаг не важен, текст маркера ниже */,
+            ).catch(() => {});
+            // Шлём явный маркер переключения вкладки
+            api.answer(payload.interviewId, "___TAB_SWITCH_FAIL___", 0).catch(
+                () => {},
+            );
+        };
+        const startTimer = () => {
+            if (timer != null) return;
+            timer = window.setTimeout(fail, 250);
+        };
+        const stopTimer = () => {
+            if (timer != null) {
+                window.clearTimeout(timer);
+                timer = null;
+            }
+        };
+        const onVisibility = () => {
+            if (document.hidden) startTimer();
+            else stopTimer();
+        };
+        const onBlur = () => startTimer();
+        const onFocus = () => stopTimer();
+        document.addEventListener("visibilitychange", onVisibility);
+        window.addEventListener("blur", onBlur);
+        window.addEventListener("focus", onFocus);
+        return () => {
+            stopTimer();
+            document.removeEventListener("visibilitychange", onVisibility);
+            window.removeEventListener("blur", onBlur);
+            window.removeEventListener("focus", onFocus);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [finished, failed, isCameraReady]);
+
     // Эффект для привязки видеопотока к тегу <video>
     useEffect(() => {
         if (videoRef.current && mediaStream) {
@@ -229,57 +285,64 @@ export default function Interview({
                     },
                 ]);
 
-                
-            // Надёжная отгрузка: ждём финальный flush чанков ДО перехода на Processing
-            if (mediaRecorder && mediaRecorder.state !== "inactive") {
-                setMsgs((m) => [
-                    ...m,
-                    { role: "ai", text: "⏳ Останавливаю запись и готовлю видео к отправке…" },
-                ]);
-                await new Promise<void>((resolve) => {
-                    const rec = mediaRecorder;
-                    const to = window.setTimeout(() => resolve(), 5000);
-                    rec.addEventListener(
-                        "stop",
-                        () => {
-                            window.clearTimeout(to);
-                            resolve();
+                // Надёжная отгрузка: ждём финальный flush чанков ДО перехода на Processing
+                if (mediaRecorder && mediaRecorder.state !== "inactive") {
+                    setMsgs((m) => [
+                        ...m,
+                        {
+                            role: "ai",
+                            text: "⏳ Останавливаю запись и готовлю видео к отправке…",
                         },
-                        { once: true },
-                    );
-                    rec.stop();
-                });
-            }
-            const blob = new Blob(chunksRef.current, { type: "video/webm" });
-            console.log("[video] blob size:", blob.size);
-            if (!isRejectedRef.current && blob.size > 0) {
-                const formData = new FormData();
-                formData.append("file", blob, "interview.webm");
-                const apiBase =
-                    import.meta.env.VITE_API_URL || "https://api.verumskills.ru";
-                const uploadUrl = `${apiBase}/api/media/upload?interview_id=${encodeURIComponent(payload.interviewId)}`;
-                const __token = localStorage.getItem("verum_token");
-                const doUpload = () =>
-                    fetch(uploadUrl, {
-                        method: "POST",
-                        body: formData,
-                        headers: __token
-                            ? { Authorization: `Bearer ${__token}` }
-                            : {},
+                    ]);
+                    await new Promise<void>((resolve) => {
+                        const rec = mediaRecorder;
+                        const to = window.setTimeout(() => resolve(), 5000);
+                        rec.addEventListener(
+                            "stop",
+                            () => {
+                                window.clearTimeout(to);
+                                resolve();
+                            },
+                            { once: true },
+                        );
+                        rec.stop();
                     });
-                doUpload()
-                    .then(async (r) => {
-                        console.log("[video] upload status:", r.status);
-                        if (!r.ok) {
-                            const r2 = await doUpload();
-                            console.log("[video] retry status:", r2.status);
-                        }
-                    })
-                    .catch((e) => console.error("[video] upload error", e));
-            } else {
-                console.warn("[video] нет чанков для отправки (или интервью rejected)");
-            }
-            onFinished(payload.interviewId, payload.level);
+                }
+                const blob = new Blob(chunksRef.current, {
+                    type: "video/webm",
+                });
+                console.log("[video] blob size:", blob.size);
+                if (!isRejectedRef.current && blob.size > 0) {
+                    const formData = new FormData();
+                    formData.append("file", blob, "interview.webm");
+                    const apiBase =
+                        import.meta.env.VITE_API_URL ||
+                        "https://api.verumskills.ru";
+                    const uploadUrl = `${apiBase}/api/media/upload?interview_id=${encodeURIComponent(payload.interviewId)}`;
+                    const __token = localStorage.getItem("verum_token");
+                    const doUpload = () =>
+                        fetch(uploadUrl, {
+                            method: "POST",
+                            body: formData,
+                            headers: __token
+                                ? { Authorization: `Bearer ${__token}` }
+                                : {},
+                        });
+                    doUpload()
+                        .then(async (r) => {
+                            console.log("[video] upload status:", r.status);
+                            if (!r.ok) {
+                                const r2 = await doUpload();
+                                console.log("[video] retry status:", r2.status);
+                            }
+                        })
+                        .catch((e) => console.error("[video] upload error", e));
+                } else {
+                    console.warn(
+                        "[video] нет чанков для отправки (или интервью rejected)",
+                    );
+                }
+                onFinished(payload.interviewId, payload.level);
                 return;
             }
 
@@ -290,7 +353,9 @@ export default function Interview({
                     stageName: res.stage_name,
                 };
                 if (res.code_snippet) {
-                    let cleanCode = res.code_snippet.replace(/^```[a-zA-Z]*\n/, '').replace(/\n```$/, '');
+                    let cleanCode = res.code_snippet
+                        .replace(/^```[a-zA-Z]*\n/, "")
+                        .replace(/\n```$/, "");
                     newMsg.text = res.question + "\n\n__CODE__" + cleanCode;
                 } else if (
                     typeof res.question === "string" &&
@@ -320,7 +385,6 @@ export default function Interview({
                     let stageTitle = "";
                     if (res.stage === 1) stageTitle = "Этап 2: Ревью ИИ-кода";
                     if (res.stage === 2) stageTitle = "Этап 3: Стресс-тест";
-                    
 
                     if (stageTitle) {
                         const stageNotice: Msg = {
@@ -389,7 +453,14 @@ export default function Interview({
             </div>
         );
     return (
-        <div className="max-w-6xl w-full overflow-hidden mx-auto px-4 py-10 select-none relative">
+        <div
+            className="max-w-6xl w-full overflow-hidden mx-auto px-4 py-10 select-none relative"
+            onCopy={blockCopy}
+            onCut={blockCopy}
+            onPaste={blockCopy}
+            onSelectStart={blockSelect}
+            onDragStart={blockCopy}
+        >
             {showSkipModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
                     <div className="bg-card rounded-[22px] shadow-xl p-6 max-w-sm w-full mx-4 animate-in zoom-in-95 duration-200">
@@ -515,7 +586,9 @@ export default function Interview({
                                                     <div className="whitespace-pre-wrap mb-3">
                                                         {textPart}
                                                     </div>
-                                                    <CodeBlock code={codePart} />
+                                                    <CodeBlock
+                                                        code={codePart}
+                                                    />
                                                 </>
                                             ) : (
                                                 <div className="whitespace-pre-wrap">
@@ -552,7 +625,10 @@ export default function Interview({
                                             setAnswer(e.target.value)
                                         }
                                         onKeyDown={onKeyDown}
-                                                                                placeholder="Ваш ответ… (Enter — отправить, Shift+Enter — перенос)"
+                                        onPaste={(e) => e.stopPropagation()}
+                                        onCopy={(e) => e.stopPropagation()}
+                                        onCut={(e) => e.stopPropagation()}
+                                        placeholder="Ваш ответ… (Enter — отправить, Shift+Enter — перенос)"
                                         ref={answerRef}
                                         rows={1}
                                         className="flex-1 bg-page text-ink rounded-[22px] border border-line px-3 py-2 text-sm md:text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 text-[14px] resize-none overflow-y-auto placeholder:text-muted/50"
