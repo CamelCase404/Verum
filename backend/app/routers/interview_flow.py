@@ -205,6 +205,16 @@ async def answer(
         raise HTTPException(404, "interview not found")
     if it.user_id is not None and it.user_id != user.id:
         raise HTTPException(403, "Запрещено.")
+    # Идемпотентность: интервью уже завершено — повторные маркеры/ответы
+    # НЕ списывают попытку повторно и не меняют состояние
+    if it.finished:
+        return AnswerResponse(
+            stage=it.stage,
+            stage_name=STAGE_NAMES.get(it.stage, "—"),
+            finished=True,
+            rejected=bool(it.rejected),
+            reject_reason=it.reject_reason,
+        )
 
     if req.answer in ("___TAB_SWITCH_FAIL___", "___ABORT___"):
         reason = "Выход из окна." if req.answer == "___TAB_SWITCH_FAIL___" else "Кандидат прервал собеседование."

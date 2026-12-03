@@ -59,6 +59,7 @@ export default function Interview({
     const scroller = useRef<HTMLDivElement>(null);
     const answerRef = useRef<HTMLTextAreaElement>(null);
     const isFailingRef = useRef(false);
+    const suppressFocusRef = useRef(false);
     const isRejectedRef = useRef(false);
 
     const videoRef = useRef<HTMLVideoElement>(null);
@@ -142,7 +143,7 @@ export default function Interview({
             );
         };
         const startTimer = () => {
-            if (timer != null) return;
+            if (timer != null || suppressFocusRef.current) return;
             timer = window.setTimeout(fail, 250);
         };
         const stopTimer = () => {
