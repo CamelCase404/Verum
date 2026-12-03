@@ -134,11 +134,8 @@ export default function Interview({
             if (isFailingRef.current) return;
             isFailingRef.current = true;
             setFailed(true);
-            // Бэк сам зареджектит интервью по маркеру ___TAB_SWITCH_FAIL___
-            void send(
-                true /* isSkip-флаг не важен, текст маркера ниже */,
-            ).catch(() => {});
-            // Шлём явный маркер переключения вкладки
+            // Шлём маркер переключения вкладки — бэк сам зареджектит
+            // интервью и спишет попытку (attempts_used += 1)
             api.answer(payload.interviewId, "___TAB_SWITCH_FAIL___", 0).catch(
                 () => {},
             );
@@ -534,7 +531,13 @@ export default function Interview({
                                     {totalM}:{totalS}
                                 </div>
                                 <button
-                                    onClick={onAbort}
+                                    onClick={async () => {
+                                        if (!window.confirm("Вы уверены? Попытка будет засчитана как использованная.")) return;
+                                        try {
+                                            await api.answer(payload.interviewId, "___TAB_SWITCH_FAIL___", 0);
+                                        } catch {}
+                                        onAbort();
+                                    }}
                                     className="text-[13px] text-muted hover:text-red-600 flex items-center gap-1"
                                 >
                                     <LogOut size={14} /> Выйти

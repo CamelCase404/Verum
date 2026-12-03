@@ -206,9 +206,27 @@ async def answer(
     if it.user_id is not None and it.user_id != user.id:
         raise HTTPException(403, "Запрещено.")
 
-    if req.answer == "___TAB_SWITCH_FAIL___":
-        it.finished, it.rejected, it.reject_reason = True, True, "Выход из окна."
+    if req.answer in ("___TAB_SWITCH_FAIL___", "___ABORT___"):
+        reason = "Выход из окна." if req.answer == "___TAB_SWITCH_FAIL___" else "Кандидат прервал собеседование."
+        it.finished, it.rejected, it.reject_reason = True, True, reason
         await save(it)
+        # Инкрементируем попытку и блокируем при 3+
+        from ..auth import SessionLocal, UserDB as _UD
+        from datetime import timedelta
+        async with SessionLocal() as db:
+            from sqlalchemy import select as _sel
+            _u_res = await db.execute(_sel(_UD).where(_UD.id == user.id))
+            _u = _u_res.scalars().first()
+            if _u:
+                _u.attempts_used = (_u.attempts_used or 0) + 1
+                _u.last_test_at = utcnow_naive()
+                _u.test_status = "rejected"
+                _u.pending_skills_data = None
+                _u.interview_video_url = None
+                if _u.attempts_used >= 3:
+                    _u.blocked_until = utcnow_naive() + timedelta(days=180)
+                await db.commit()
+                print(f"  🚫 Прерывание: attempts_used={_u.attempts_used}, blocked={'да' if _u.attempts_used >= 3 else 'нет'}")
         return AnswerResponse(
             stage=it.stage,
             stage_name=STAGE_NAMES.get(it.stage, "—"),
