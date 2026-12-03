@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader2, AlertTriangle, XCircle, FileText, CheckCircle2 } from "lucide-react";
+import { Loader2, AlertTriangle, XCircle, FileText, CheckCircle2, ExternalLink } from "lucide-react";
 import { api, ApiError } from "../api";
 import type { LevelId, ReportResponse } from "../types";
 
@@ -130,6 +130,14 @@ export default function Processing({
                         <p className="text-[11px] text-muted font-mono bg-page px-3 py-1.5 rounded-lg inline-block">
                             {elapsed} с · ID: {interviewId.slice(0, 8)}
                         </p>
+                        <div className="mt-6">
+                            <button
+                                onClick={() => { window.location.href = "https://verumskills.ru"; }}
+                                className="text-[12px] text-muted hover:text-accent transition-colors inline-flex items-center gap-1"
+                            >
+                                <ExternalLink size={12} /> Вернуться в профиль
+                            </button>
+                        </div>
                     </>
                 )}
 
@@ -143,10 +151,10 @@ export default function Processing({
                             Возможно, сессия была удалена или истекла. Начните заново.
                         </p>
                         <button
-                            onClick={onAbort}
+                            onClick={() => { window.location.href = "https://verumskills.ru"; }}
                             className="mt-5 inline-flex items-center gap-2 rounded-[22px] bg-accent text-white px-4 py-2 font-medium"
                         >
-                            <FileText size={16} /> На главную
+                            <ExternalLink size={16} /> Вернуться в профиль
                         </button>
                     </>
                 )}
@@ -170,10 +178,10 @@ export default function Processing({
                                 Повторить
                             </button>
                             <button
-                                onClick={onAbort}
-                                className="rounded-[22px] border border-divider px-4 py-2 font-medium"
+                                onClick={() => { window.location.href = "https://verumskills.ru"; }}
+                                className="rounded-[22px] border border-line px-4 py-2 font-medium"
                             >
-                                На главную
+                                Вернуться в профиль
                             </button>
                         </div>
                     </>

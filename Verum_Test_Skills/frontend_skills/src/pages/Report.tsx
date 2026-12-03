@@ -13,7 +13,7 @@ import { SkillRadar } from "../components/SkillRadar";
 
 export default function Report({ report }: { report: ReportResponse }) {
     const goToDashboard = () => {
-        window.location.href = "http://verumskills.ru";
+        window.location.href = "https://verumskills.ru";
     };
 
     return (
@@ -169,7 +169,7 @@ export default function Report({ report }: { report: ReportResponse }) {
                                         <li key={i}>{s}</li>
                                     ))}
                                     {!report.top_strengths?.length &&
-                                        !report.strengths.length && (
+                                        !(report.strengths || []).length && (
                                             <li>Не выявлены</li>
                                         )}
                                 </ul>
@@ -181,12 +181,12 @@ export default function Report({ report }: { report: ReportResponse }) {
                                 <ul className="list-disc pl-5 text-[14px] space-y-1.5 text-ink-2">
                                     {(report.top_gaps?.length
                                         ? report.top_gaps
-                                        : report.gaps
+                                        : (report.gaps || [])
                                     ).map((s, i) => (
                                         <li key={i}>{s}</li>
                                     ))}
                                     {!report.top_gaps?.length &&
-                                        !report.gaps.length && (
+                                        !(report.gaps || []).length && (
                                             <li>Не выявлены</li>
                                         )}
                                 </ul>
