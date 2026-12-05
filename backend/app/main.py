@@ -7,6 +7,16 @@ from .config import settings
 from .routers import auth, auth_github, billing, catalog, github, interview, media, chat, company, admin, vacancy
 
 app = FastAPI(title="Verum API", version="0.1.0")
+from starlette.middleware.base import BaseHTTPMiddleware
+class _SecurityHeaders(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        r = await call_next(request)
+        r.headers.setdefault("X-Content-Type-Options","nosniff")
+        r.headers.setdefault("X-Frame-Options","SAMEORIGIN")
+        r.headers.setdefault("Referrer-Policy","strict-origin-when-cross-origin")
+        r.headers.setdefault("Strict-Transport-Security","max-age=31536000; includeSubDomains")
+        return r
+app.add_middleware(_SecurityHeaders)
 
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded

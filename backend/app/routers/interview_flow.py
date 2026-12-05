@@ -148,11 +148,7 @@ async def start(
         raise HTTPException(409, "У вас уже есть собеседование на модерации.")
 
     now = utcnow_naive()
-    if (
-        not is_job_test
-        and user.blocked_until
-        and user.blocked_until.replace(tzinfo=None) > now
-    ):
+    if user.blocked_until and user.blocked_until.replace(tzinfo=None) > now:
         raise HTTPException(403, "Доступ временно заблокирован.")
 
     user.interview_video_url = None

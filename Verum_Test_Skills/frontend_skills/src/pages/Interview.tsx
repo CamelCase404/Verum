@@ -568,12 +568,17 @@ export default function Interview({
                                 </div>
                                 <button
                                     onClick={async () => {
-                                        if (!window.confirm("Вы уверены? Попытка будет засчитана как использованная.")) return;
-                                        try {
-                                            await api.answer(payload.interviewId, "___TAB_SWITCH_FAIL___", 0);
-                                        } catch {}
-                                        onAbort();
-                                    }}
+                                    suppressFocusRef.current = true;
+                                    const ok = window.confirm("Вы уверены? Попытка будет засчитана как использованная.");
+                                    suppressFocusRef.current = false;
+                                    if (!ok) return;
+                                    if (isFailingRef.current) { onAbort(); return; }
+                                    isFailingRef.current = true;
+                                    try {
+                                        await api.answer(payload.interviewId, "___TAB_SWITCH_FAIL___", 0);
+                                    } catch {}
+                                    onAbort();
+                                }}
                                     className="text-[13px] text-muted hover:text-red-600 flex items-center gap-1"
                                 >
                                     <LogOut size={14} /> Выйти

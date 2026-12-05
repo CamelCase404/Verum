@@ -98,6 +98,9 @@ async def approve(
     comp = c_res.scalars().first()
     if not dev or not comp:
         raise HTTPException(404, "Пользователь не найден")
+    from ..config import settings as _st
+    if _st.ENFORCE_LIMITS and comp.plan != "enterprise" and (comp.verifications_left or 0) <= 0:
+        raise HTTPException(402, "Недостаточно верификаций. Пополните план.")
 
     now = utcnow_naive()
     req.status = "approved"

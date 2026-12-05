@@ -266,4 +266,6 @@ async def get_current_user(
     user = result.scalars().first()
     if user is None:
         raise credentials_exception
+    if user.banned:
+        raise HTTPException(403, "Аккаунт заблокирован")
     return user

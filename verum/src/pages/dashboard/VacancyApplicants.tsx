@@ -202,7 +202,7 @@ export function VacancyApplicants() {
                         </button>
                         <AnimatePresence>
                             {openSort && (
-                                <div
+                                <motion.div
                                     initial={{ opacity: 0, y: -5 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: -5 }}
@@ -226,7 +226,7 @@ export function VacancyApplicants() {
                                             )}
                                         </button>
                                     ))}
-                                </div>
+                                </motion.div>
                             )}
                         </AnimatePresence>
                     </div>
@@ -265,7 +265,7 @@ export function VacancyApplicants() {
             )}
 
             {phase === "error" && (
-                <div className="text-center bg-warn-soft/20 p-8 rounded-2xl border border-warn/20">
+                <div className="text-center bg-warn-soft p-8 rounded-2xl border border-line">
                     <p className="text-warn font-medium mb-4">{error}</p>
                     <button
                         onClick={() => load(false)}

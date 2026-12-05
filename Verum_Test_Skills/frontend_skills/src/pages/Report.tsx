@@ -5,7 +5,6 @@ import {
     BarChart3,
     Brain,
     ExternalLink,
-    Sparkles,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import type { ReportResponse } from "../types";
@@ -164,7 +163,7 @@ export default function Report({ report }: { report: ReportResponse }) {
                                 <ul className="list-disc pl-5 text-[14px] space-y-1.5 text-ink-2">
                                     {(report.top_strengths?.length
                                         ? report.top_strengths
-                                        : report.strengths
+                                        : (report.strengths || [])
                                     ).map((s, i) => (
                                         <li key={i}>{s}</li>
                                     ))}

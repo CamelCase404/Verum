@@ -352,7 +352,7 @@ async def search_candidates(
                 CandidateProfile(
                     id=u.id,
                     full_name=u.full_name,
-                    email=u.email,
+                    email=(u.email if (u.id in unlocked_devs) else ""),
                     final_grade=grade,
                     total_score=score,
                     stack=data.get("stack_id", ""),
@@ -399,7 +399,9 @@ class SkillsReport(BaseModel):
 
 
 @router.post("/skills")
+@limiter.limit("10/minute")
 async def save_skills(
+    request: Request,
     report: SkillsReport,
     user: UserDB = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -408,6 +410,33 @@ async def save_skills(
         raise HTTPException(403, "Only developers")
     current_id = (user.pending_skills_data or {}).get("interview_id")
     new_id = report.model_dump().get("interview_id")
+    # SECURITY: не доверяем клиентским баллам; проверяем владельца и finished
+    if new_id:
+        _it_sec = await get_interview(new_id)
+        if not _it_sec or (_it_sec.user_id is not None and _it_sec.user_id != user.id):
+            raise HTTPException(403, "Интервью не принадлежит вам")
+        if not _it_sec.finished:
+            raise HTTPException(409, "Интервью не завершено")
+        from .interview_analytics import _turn_stage
+        _tn=_it_sec.turns
+        _ui=[i for i,x in enumerate(_tn) if x.role=="user"]
+        _sc=[(_tn[i].score or 0) for i in _ui]
+        _tot=int(round(sum(_sc)/len(_sc))) if _sc else 0
+        def _sav(st):
+            ss=[(_tn[i].score or 0) for i in _ui if _turn_stage(_tn,i)==st]
+            return int(sum(ss)/len(ss)) if ss else -1
+        _s0,_s1,_s2=_sav(0),_sav(1),_sav(2)
+        _ac=[v for v in (_s0,_s2) if v!=-1]
+        _gr="Reject" if _tot<15 else "Junior" if _tot<=50 else "Middle" if _tot<=75 else "Senior"
+        _lv=(_it_sec.level or "").lower()
+        if _lv=="junior" and _gr in ("Middle","Senior"): _gr="Junior"
+        elif _lv=="middle" and _gr=="Senior": _gr="Middle"
+        report.total_score_100=_tot; report.final_grade=_gr; report.rejected=bool(_it_sec.rejected)
+        report.competency_architecture=int(sum(_ac)/len(_ac)) if _ac else 0
+        report.competency_code_understanding=_s1 if _s1!=-1 else 0
+        report.competency_prompting=_s0 if _s0!=-1 else 0
+        report.competency_adaptability=_s2 if _s2!=-1 else 0
+        report.competency_soft_skills=_tot
     if current_id != new_id:
         user.attempts_used = (user.attempts_used or 0) + 1
     user.last_test_at = utcnow_naive()
@@ -598,7 +627,9 @@ async def update_profile(
 
 
 @router.post("/upload-avatar")
+@limiter.limit("10/minute")
 async def upload_avatar(
+    request: Request,
     file: UploadFile = File(...),
     user: UserDB = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -615,14 +646,26 @@ async def upload_avatar(
     filename = f"{uuid.uuid4()}.{ext}"
     filepath = f"uploads/avatars/{filename}"
     with open(filepath, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+        _total=0
+        while True:
+            _chunk=file.file.read(1024*1024)
+            if not _chunk: break
+            _total+=len(_chunk)
+            if _total>10*1024*1024:
+                buffer.close()
+                try: os.remove(filepath)
+                except Exception: pass
+                raise HTTPException(413,"Изображение больше 10 МБ")
+            buffer.write(_chunk)
     user.avatar_url = f"{settings.BACKEND_URL}/uploads/avatars/{filename}"
     await db.commit()
     return {"url": user.avatar_url}
 
 
 @router.post("/upload-image")
+@limiter.limit("10/minute")
 async def upload_image(
+    request: Request,
     file: UploadFile = File(...), user: UserDB = Depends(get_current_user)
 ):
     _safe_name = Path(file.filename).name if file.filename else ""
@@ -639,7 +682,17 @@ async def upload_image(
     filename = f"{uuid.uuid4()}.{ext}"
     filepath = f"uploads/images/{filename}"
     with open(filepath, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+        _total=0
+        while True:
+            _chunk=file.file.read(1024*1024)
+            if not _chunk: break
+            _total+=len(_chunk)
+            if _total>10*1024*1024:
+                buffer.close()
+                try: os.remove(filepath)
+                except Exception: pass
+                raise HTTPException(413,"Изображение больше 10 МБ")
+            buffer.write(_chunk)
     return {"url": f"{settings.BACKEND_URL}/uploads/images/{filename}"}
 
 
