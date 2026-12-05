@@ -5,7 +5,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { toast } from "@/components/layout/ToastContainer";
 import {
   ArrowRight, Check, X, Building2, User,
-  TrendingUp, Scale, Route, CircleDollarSign,
+  TrendingUp, Scale, Route, CircleDollarSign, Database,
   ExternalLink, ShieldCheck, Timer, ClipboardCheck,
   Target, Sparkles, Code2, Bot, ScanSearch, Siren,
   FileText, Layers, MessageSquare, Eye, Clock,
@@ -362,7 +362,7 @@ export function Landing() {
                       <div className="font-mono text-[14px] text-ink-2 bg-surface p-6 rounded-sm mb-6">
                         <div className="text-ink-3 mb-2">// Найдите проблему в коде:</div>
                         <div><span className="text-accent">async def</span> get_user(user_id: int):</div>
-                        <div className="pl-4">query = f"SELECT * FROM users WHERE id = {user_id}"</div>
+                        <div className="pl-4">query = f"SELECT * FROM users WHERE id = {'{user_id}'}"</div>
                         <div className="pl-4">return await db.execute(query)</div>
                       </div>
                       <div className="text-[14px] text-ink-3">Ваш ответ оценивает ИИ-судья по 5 компетенциям</div>
