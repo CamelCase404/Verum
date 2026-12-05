@@ -11,18 +11,41 @@ import { CompanyDashboard } from "./dashboard/CompanyDashboard";
 
 function VerifyBlocker({ email, onLogout, onRefresh }: { email: string, onLogout: () => void, onRefresh: () => void }) {
   const [loading, setLoading] = useState(false);
-  
+  const [cooldown, setCooldown] = useState(0);
+
+  // Тикаем каждую секунду, пока кулдаун > 0
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown(c => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
   const resend = async () => {
+    if (loading || cooldown > 0) return;
     setLoading(true);
     try {
       await authApi.sendVerifyEmail();
       toast("Письмо отправлено заново!", "success");
+      setCooldown(60); // запускаем кулдаун после успешной отправки
     } catch (e: any) {
-      toast(e.message);
+      // Бэкенд отдаёт retry_after при 429
+      const retry = e?.response?.data?.detail?.retry_after ?? e?.retry_after;
+      if (typeof retry === "number" && retry > 0) {
+        setCooldown(retry);
+        toast(`Слишком часто. Повторите через ${retry}с`, "error");
+      } else {
+        toast(e?.response?.data?.detail?.message || e.message || "Ошибка отправки");
+      }
     } finally {
       setLoading(false);
     }
   };
+
+  const buttonLabel = loading
+    ? "Отправка..."
+    : cooldown > 0
+      ? `Отправить письмо еще раз (${cooldown}с)`
+      : "Отправить письмо еще раз";
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center p-4">
@@ -42,10 +65,10 @@ function VerifyBlocker({ email, onLogout, onRefresh }: { email: string, onLogout
         <div className="flex flex-col gap-3">
           <button 
             onClick={resend} 
-            disabled={loading}
-            className="w-full py-3 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 transition-colors flex items-center justify-center gap-2"
+            disabled={loading || cooldown > 0}
+            className="w-full py-3 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? <Loader2 size={18} className="animate-spin" /> : "Отправить письмо еще раз"}
+            {loading ? <Loader2 size={18} className="animate-spin" /> : buttonLabel}
           </button>
           
           <button 

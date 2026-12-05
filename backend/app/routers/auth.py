@@ -12,7 +12,7 @@ from email.utils import make_msgid
 from typing import Optional
 
 import magic
-from fastapi import (
+from fastapi import HTTPException, (
     APIRouter,
     BackgroundTasks,
     Depends,
@@ -982,9 +982,23 @@ async def send_verify_email(
     if user.is_verified:
         return {"status": "ok", "message": "Почта уже подтверждена"}
 
-    token = secrets.token_urlsafe(32)
+    # ── Антифлуд: не чаще 1 письма в 60 секунд ──
+    now = utcnow_naive()
+    if user.last_verify_sent_at:
+        elapsed = (now - user.last_verify_sent_at).total_seconds()
+        if elapsed < 60:
+            retry_after = int(60 - elapsed)
+            raise HTTPException(
+                status_code=429,
+                detail={
+                    "message": f"Подождите {retry_after}с перед повторной отправкой",
+                    "retry_after": retry_after,
+                },
+            )
+token = secrets.token_urlsafe(32)
     user.verification_token = token
     user.token_expires_at = utcnow_naive() + timedelta(hours=24)
+    user.last_verify_sent_at = now
     await db.commit()
 
     verify_url = f"{settings.FRONTEND_URL}/verify-email?token={token}"

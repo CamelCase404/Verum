@@ -81,6 +81,7 @@ class UserDB(Base):
     is_verified = Column(Boolean, default=False, nullable=False)
     verification_token = Column(String(255), nullable=True)
     token_expires_at = Column(DateTime, nullable=True)
+    last_verify_sent_at = Column(DateTime, nullable=True)  # антифлуд: повтор письма не чаще 60с
 
 
 class Conversation(Base):
