@@ -4,19 +4,16 @@ import { useNavigate } from "react-router-dom";
 import { useAppStore } from "@/store/useAppStore";
 import { toast } from "@/components/layout/ToastContainer";
 import {
-    ArrowRight, ChevronRight, ShieldCheck, FileText, Search,
-    CheckCircle2, Brain, Eye, XCircle, Check, Database,
-    Clock, TrendingUp, Wallet, Users, Code2,
-    Cloud, Gamepad2, BarChart3, Lock, Zap, Gauge, Target, Sparkles,
-    MessageSquare, Star, Code, Layers, Terminal, ExternalLink,
-    UserPlus, Coins, Timer, ClipboardCheck, UserCheck, Building2, User,
-    Route, GitMerge, CircleDollarSign, Scale, Award, AlertCircle, Github, Banknote
-, Bot, Network, MessageCircleMore, Medal, DollarSign, GitBranch,
-HeartHandshake, Rocket, UserCog, Siren, ScanSearch, Video,
-Radar, FilePlus, Link2, PiggyBank, UserX
-, Bot, Network, MessageCircleMore, Medal, DollarSign, GitBranch,
-HeartHandshake, Rocket, UserCog, Siren, ScanSearch, Video,
-Radar, FilePlus, Link2, PiggyBank, UserX
+  ArrowRight, ChevronRight, ShieldCheck, FileText, Search,
+  CheckCircle2, Brain, Eye, XCircle, Check, Database,
+  Clock, TrendingUp, Wallet, Users, Code2,
+  Cloud, Gamepad2, BarChart3, Lock, Zap, Gauge, Target, Sparkles,
+  MessageSquare, Star, Code, Layers, Terminal, ExternalLink,
+  UserPlus, Coins, Timer, ClipboardCheck, UserCheck, Building2, User,
+  Route, GitMerge, CircleDollarSign, Scale, Award, AlertCircle, Github, Banknote,
+  Bot, Network, MessageCircleMore, Medal, DollarSign, GitBranch,
+  HeartHandshake, Rocket, UserCog, Siren, ScanSearch, Video,
+  Radar, FilePlus, Link2, PiggyBank, UserX
 } from "lucide-react";
 
 const EASE = [0.16, 0.84, 0.44, 1] as const;
@@ -54,7 +51,7 @@ function SectionDivider({ icon: Icon }: { icon: any }) {
                     whileInView={{ scaleX: 1, opacity: 1 }} 
                     viewport={{ once: true, margin: "-50px" }} 
                     transition={{ duration: 0.8, ease: EASE }} 
-                    className="flex-1 h-px bg-accent/5 origin-right" 
+                    className="flex-1 h-px bg-gradient-to-r from-transparent via-line-2/70 to-line-2 origin-right" 
                 />
                 <motion.div 
                     initial={{ scale: 0, opacity: 0 }} 
@@ -73,7 +70,7 @@ function SectionDivider({ icon: Icon }: { icon: any }) {
                     whileInView={{ scaleX: 1, opacity: 1 }} 
                     viewport={{ once: true, margin: "-50px" }} 
                     transition={{ duration: 0.8, ease: EASE }} 
-                    className="flex-1 h-px bg-accent/5 origin-left" 
+                    className="flex-1 h-px bg-gradient-to-l from-transparent via-line-2/70 to-line-2 origin-left" 
                 />
             </div>
         </div>
@@ -89,21 +86,21 @@ function AccentTitle({ children }: { children: ReactNode }) {
 }
 
 const METRICS = [
-    { value: "70%", label: "Кандидатов отсеивается", icon: XCircle },
+    { value: "70%", label: "Кандидатов отсеивается", icon: UserX },
     { value: "3 дня", label: "До шортлиста", icon: Clock },
     { value: "80%", label: "Экономии времени", icon: TrendingUp },
     { value: "1.5 млн ₽", label: "Экономия в год", icon: PiggyBank },
 ];
 
 const STEPS = [
-    { num: "01", title: "Создайте вакансию", desc: "Укажите стек, грейд и вилку. Получите ссылку.", icon: FileText, color: "var(--accent)" },
-    { num: "02", title: "ИИ-тест кандидата", desc: "12 вопросов с записью экрана и античитом.", icon: Search, color: "var(--blue)" },
-    { num: "03", title: "Ручная модерация", desc: "Проверка видео по тайм-кодам аномалий.", icon: Eye, color: "var(--violet)" },
-    { num: "04", title: "Чистый шортлист", desc: "Готовые профили с баллами и контактами.", icon: CheckCircle2, color: "var(--amber)" },
+    { num: "01", title: "Создайте вакансию", desc: "Укажите стек, грейд и вилку. Получите ссылку.", icon: FilePlus, color: "var(--accent)" },
+    { num: "02", title: "ИИ-тест кандидата", desc: "12 вопросов с записью экрана и античитом.", icon: Bot, color: "var(--blue)" },
+    { num: "03", title: "Ручная модерация", desc: "Проверка видео по тайм-кодам аномалий.", icon: ShieldCheck, color: "var(--violet)" },
+    { num: "04", title: "Чистый шортлист", desc: "Готовые профили с баллами и контактами.", icon: Users, color: "var(--amber)" },
 ];
 
 const COMPETENCIES = [
-    { icon: Sparkles, title: "Работа с ИИ (Prompting)", desc: "Умение формулировать промпты, задавать контекст и управлять ИИ-генерацией." },
+    { icon: Bot, title: "Работа с ИИ (Prompting)", desc: "Умение формулировать промпты, задавать контекст и управлять ИИ-генерацией." },
     { icon: Layers, title: "Архитектура", desc: "Проектирование систем, выбор паттернов и обоснование trade-offs." },
     { icon: Code, title: "Понимание кода", desc: "Аудит AI-кода, поиск галлюцинаций и скрытых багов." },
     { icon: Target, title: "Adaptability", desc: "Скорость реакции на инциденты и работа под давлением." },
@@ -169,6 +166,121 @@ const TOKEN_COSTS = [
     { grade: "Middle", tokens: "200 токенов" },
     { grade: "Senior", tokens: "350 токенов" },
 ];
+
+
+/* ═══════════ МОКАП ДАШБОРДА КОМПАНИИ ═══════════ */
+function MockupCompany() {
+  const candidates = [
+    { name: "Алексей Иванов", ini: "АИ", grade: "Middle", stack: "Backend · Python", score: 87, color: "bg-accent" },
+    { name: "Мария Петрова", ini: "МП", grade: "Senior", stack: "Frontend · React", score: 92, color: "bg-violet-500" },
+    { name: "Дмитрий Козлов", ini: "ДК", grade: "Junior", stack: "Mobile · Kotlin", score: 68, color: "bg-amber-500" },
+  ];
+  return (
+    <div className="bg-surface border-2 border-line rounded-[14px] shadow-2xl overflow-hidden">
+      {/* Строка окна */}
+      <div className="bg-surface-2 border-b-2 border-line px-4 py-3 flex items-center gap-2">
+        <div className="w-3 h-3 rounded-full bg-red-400" />
+        <div className="w-3 h-3 rounded-full bg-yellow-400" />
+        <div className="w-3 h-3 rounded-full bg-green-400" />
+        <div className="ml-4 flex-1 bg-bg-2 border border-line rounded-md px-3 py-1 text-[12px] text-ink-3">verumskills.ru/dashboard/vacancy/142</div>
+      </div>
+      <div className="grid md:grid-cols-[180px_1fr]">
+        {/* Сайдбар */}
+        <div className="hidden md:flex flex-col gap-1 border-r-2 border-line bg-bg-2 p-3">
+          <div className="text-[10px] uppercase tracking-wider text-ink-4 font-bold px-2 py-1">Меню</div>
+          {["Мои вакансии", "Отклики", "База кандидатов", "Подписка"].map((item, i) => (
+            <div key={i} className={`px-3 py-2 rounded-md text-[13px] flex items-center gap-2 ${i === 1 ? "bg-accent text-white font-semibold" : "text-ink-2"}`}>
+              {i === 0 && <FileText size={14} />}{i === 1 && <Users size={14} />}{i === 2 && <Database size={14} />}{i === 3 && <Wallet size={14} />}
+              {item}
+            </div>
+          ))}
+        </div>
+        {/* Контент */}
+        <div className="p-4 md:p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <div className="font-heading text-[16px] font-bold text-ink">Backend-разработчик</div>
+              <div className="text-[12px] text-ink-3">Python / FastAPI · Middle · от 180 000 ₽</div>
+            </div>
+            <div className="text-[11px] font-bold text-accent bg-accent/10 px-3 py-1.5 rounded-md">12 откликов</div>
+          </div>
+          <div className="text-[11px] uppercase tracking-wider text-ink-4 font-bold mb-2">Топ кандидатов</div>
+          <div className="space-y-2">
+            {candidates.map((c, i) => (
+              <motion.div key={i} initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.15 }} className="flex items-center gap-3 bg-bg-2 border border-line rounded-[14px] p-3">
+                <div className={`w-9 h-9 rounded-full ${c.color} text-white flex items-center justify-center text-[12px] font-bold shrink-0`}>{c.ini}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-[13px] font-semibold text-ink truncate">{c.name}</div>
+                  <div className="text-[11px] text-ink-3">{c.grade} · {c.stack}</div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="text-[14px] font-bold text-ink font-mono">{c.score}</div>
+                  <div className="text-[10px] text-ink-4">/ 100</div>
+                </div>
+                <button className="text-[11px] font-bold px-3 py-1.5 rounded-md bg-accent text-white whitespace-nowrap">Открыть</button>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════ МОКАП ПРОХОЖДЕНИЯ ТЕСТА ═══════════ */
+function MockupTest() {
+  return (
+    <div className="bg-surface border-2 border-line rounded-[14px] shadow-2xl overflow-hidden">
+      {/* Верхняя панель: запись + таймер */}
+      <div className="bg-bg-2 border-b-2 border-line px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
+          <span className="text-[12px] font-bold text-red-500 uppercase tracking-wider">REC</span>
+          <span className="text-[12px] text-ink-3 font-mono">00:12:34</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="text-[11px] text-ink-3">Вопрос</div>
+          <div className="text-[13px] font-bold text-ink font-mono">02 / 12</div>
+        </div>
+        <div className="flex items-center gap-2 bg-accent/10 border border-accent/20 rounded-md px-3 py-1">
+          <Timer size={14} className="text-accent" />
+          <span className="text-[13px] font-bold text-accent font-mono">07:42</span>
+        </div>
+      </div>
+      <div className="grid md:grid-cols-[1fr_180px]">
+        {/* Вопрос + ответ */}
+        <div className="p-4 md:p-6">
+          <div className="text-[11px] uppercase tracking-wider text-ink-4 font-bold mb-2">Этап: Ревью ИИ-кода</div>
+          <div className="text-[15px] font-semibold text-ink mb-4 leading-relaxed">Найдите скрытый баг в коде, который сгенерировала нейросеть:</div>
+          <div className="bg-bg-2 border border-line rounded-[14px] p-4 mb-4 font-mono text-[12.5px] text-ink-2 overflow-x-auto">
+            <div><span className="text-violet-400">async def</span> <span className="text-blue-400">get_user</span>(user_id: <span className="text-amber-400">int</span>):</div>
+            <div className="pl-4">query = <span className="text-green-400">f"SELECT * FROM users WHERE id = </span>{"{user_id}"}<span className="text-green-400">"</span></div>
+            <div className="pl-4"><span className="text-violet-400">return</span> <span className="text-violet-400">await</span> db.execute(query)</div>
+          </div>
+          <textarea readOnly placeholder="Введите ваш ответ..." className="w-full bg-bg-2 border border-line rounded-[14px] p-3 text-[13px] text-ink-2 outline-none h-20 resize-none" />
+          <div className="flex justify-between items-center mt-3">
+            <div className="text-[11px] text-ink-4">Ответ оценивает ИИ-судья на GigaChat</div>
+            <button className="text-[13px] font-bold px-4 py-2 rounded-md bg-accent text-white">Ответить →</button>
+          </div>
+        </div>
+        {/* Камера */}
+        <div className="border-t-2 md:border-t-0 md:border-l-2 border-line p-3 bg-bg-2">
+          <div className="relative aspect-video rounded-[14px] overflow-hidden bg-ink-4/20 border border-line">
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-full bg-ink-4/40 flex items-center justify-center text-white"><User size={24} /></div>
+            </div>
+            <div className="absolute bottom-1.5 left-1.5 text-[10px] text-white bg-black/50 px-1.5 py-0.5 rounded">Камера активна</div>
+          </div>
+          <div className="mt-3 space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] text-ink-2"><Check size={12} className="text-green-500" /> Фокус в окне</div>
+            <div className="flex items-center gap-2 text-[11px] text-ink-2"><Check size={12} className="text-green-500" /> DevTools закрыты</div>
+            <div className="flex items-center gap-2 text-[11px] text-ink-2"><Check size={12} className="text-green-500" /> Микрофон активен</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function Landing() {
     const navigate = useNavigate();
@@ -315,7 +427,19 @@ export function Landing() {
                                 </div>
                             </section>
 
-                            <SectionDivider icon={Target} />
+                            <SectionDivider icon={Database} />
+                         <section className="py-16 md:py-20 bg-bg">
+                             <div className="max-w-[1200px] mx-auto px-6">
+                                 <div className="text-center mb-10 max-w-2xl mx-auto">
+                                     <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">Живой пример</div>
+                                     <AccentTitle>Так выглядит ваш кабинет после теста</AccentTitle>
+                                 </div>
+                                 <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}>
+                                     <MockupCompany />
+                                 </motion.div>
+                             </div>
+                         </section>
+                         <SectionDivider icon={Target} />
                             <section className="py-16 md:py-20 bg-bg">
                                 <div className="max-w-[1400px] mx-auto px-6">
                                     <div className="mb-12 max-w-2xl"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
@@ -442,7 +566,19 @@ export function Landing() {
                                 </div>
                             </section>
 
-                            <SectionDivider icon={ClipboardCheck} />
+                            <SectionDivider icon={Video} />
+                         <section className="py-16 md:py-20 bg-bg">
+                             <div className="max-w-[1200px] mx-auto px-6">
+                                 <div className="text-center mb-10">
+                                     <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">Живой пример</div>
+                                     <AccentTitle>Так выглядит прохождение теста</AccentTitle>
+                                 </div>
+                                 <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}>
+                                     <MockupTest />
+                                 </motion.div>
+                             </div>
+                         </section>
+                         <SectionDivider icon={ClipboardCheck} />
                             <section className="py-16 md:py-20 bg-bg">
                                 <div className="max-w-[1400px] mx-auto px-6">
                                     <div className="text-center mb-12"><AccentTitle>Что вы получаете после теста</AccentTitle></div>
