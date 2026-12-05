@@ -69,10 +69,18 @@ export function CreateCaseModal({ onClose, backendUser, onRefresh }: { onClose: 
     }
   };
 
-  const handleSave = async () => {
+  const budgetNum = parseInt(budget.replace(/\D/g, "") || "0");
+const canPublish = !!title.trim() && !!stack && languages.length > 0 && budgetNum > 0;
+const publishHint = !title.trim() ? "Введите название кейса"
+  : languages.length === 0 ? "Выберите хотя бы один язык"
+  : budgetNum <= 0 ? "Укажите бюджет"
+  : "";
+
+const handleSave = async () => {
     if (!title.trim()) return toast("Введите название кейса");
     if (!stack) return toast("Выберите стек");
     if (languages.length === 0) return toast("Выберите хотя бы один язык");
+if (budgetNum <= 0) return toast("Укажите бюджет кейса");
     setLoading(true);
     try {
       const currentJobs = backendUser?.job_postings || [];
@@ -186,13 +194,14 @@ export function CreateCaseModal({ onClose, backendUser, onRefresh }: { onClose: 
 
           <div>
             <label className="text-sm font-medium mb-1 block">Бюджет (₽)</label>
-            <input value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="Например: 50 000" className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-xl p-3 text-sm outline-none focus:ring-1 focus:ring-accent transition-colors" />
+            <input value={budget} inputMode="numeric" onChange={(e) => { const raw = e.target.value.replace(/\D/g, ""); setBudget(raw ? parseInt(raw).toLocaleString("ru-RU") : ""); }} placeholder="Например: 50 000" className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-xl p-3 text-sm outline-none focus:ring-1 focus:ring-accent transition-colors" />
           </div>
         </div>
 
         <div className="flex gap-3 justify-end pt-4 border-t border-line">
+      {publishHint && <span className="mr-auto self-center text-[12px] text-ink-3">{publishHint}</span>}
           <button onClick={onClose} className="px-4 py-2 rounded-xl font-medium hover:bg-surface-2 transition-colors">Отмена</button>
-          <button onClick={handleSave} disabled={loading} className="px-5 py-2 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 transition-colors flex items-center gap-2 shadow-lg">
+          <button onClick={handleSave} disabled={loading || !canPublish} className="px-5 py-2 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 transition-colors flex items-center gap-2 shadow-lg disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-accent">
             {loading && <Loader2 size={16} className="animate-spin" />} Опубликовать
           </button>
         </div>

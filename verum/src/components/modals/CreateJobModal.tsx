@@ -158,15 +158,44 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
     }
   };
 
-  const handleNext = () => {
-    if (!title.trim()) return toast("Введите название вакансии");
-    if (!stack) return toast("Выберите стек");
-    if (languages.length === 0) return toast("Выберите хотя бы один язык");
-    if (!generatedSlug) {
-        setGeneratedSlug(generateSlug(title, level));
-    }
-    setStep(2);
-  };
+  // ── Валидация шага 1 ──
+const availableLibraries = languages.flatMap(
+  (langId) => STACK_LANGS[stack]?.find((l) => l.id === langId)?.libraries || []
+);
+const needsLibrary = availableLibraries.length > 0;
+const salaryFromNum = parseInt(salaryFrom.replace(/\D/g, "") || "0");
+const salaryToNum = parseInt(salaryTo.replace(/\D/g, "") || "0");
+const hasSalary = isNegotiable || salaryFromNum > 0 || salaryToNum > 0;
+const salaryOrderOk = isNegotiable || !salaryFromNum || !salaryToNum || salaryFromNum <= salaryToNum;
+const canGoNext =
+  !!title.trim() && !!stack && languages.length > 0 &&
+  (!needsLibrary || !!library) && hasSalary && salaryOrderOk;
+const nextHint = !title.trim() ? "Введите название вакансии"
+  : languages.length === 0 ? "Выберите хотя бы один язык"
+  : (needsLibrary && !library) ? "Выберите библиотеку / фреймворк"
+  : !hasSalary ? "Укажите зарплату или «По договоренности»"
+  : !salaryOrderOk ? "Зарплата «от» больше «до»"
+  : "";
+
+// Сбрасываем библиотеку, если она не подходит к выбранным языкам
+useEffect(() => {
+  if (!library) return;
+  const ok = languages.some((langId) =>
+    (STACK_LANGS[stack]?.find((l) => l.id === langId)?.libraries || []).some((lib) => lib.id === library)
+  );
+  if (!ok) setLibrary("");
+}, [stack, languages, library]);
+
+const handleNext = () => {
+  if (!title.trim()) return toast("Введите название вакансии");
+  if (!stack) return toast("Выберите стек");
+  if (languages.length === 0) return toast("Выберите хотя бы один язык");
+  if (needsLibrary && !library) return toast("Выберите библиотеку / фреймворк");
+  if (!hasSalary) return toast("Укажите зарплату или отметьте «По договоренности»");
+  if (!salaryOrderOk) return toast("Зарплата «от» не может быть больше «до»");
+  if (!generatedSlug) setGeneratedSlug(generateSlug(title, level));
+  setStep(2);
+};
 
   const handleSave = async () => {
     setLoading(true);
@@ -393,10 +422,16 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
                 </div>
 
                 <div className="flex gap-3 justify-end pt-4 border-t border-line">
+                 {nextHint && <span className="mr-auto self-center text-[12px] text-ink-3">{nextHint}</span>}
                   <button onClick={onClose} className="px-4 py-2 rounded-xl font-medium hover:bg-surface-2 transition-colors">Отмена</button>
-                  <button onClick={handleNext} className="px-5 py-2 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 transition-colors flex items-center gap-2 shadow-lg">
-                    Далее
-                  </button>
+                  <button
+                 onClick={handleNext}
+                 disabled={!canGoNext}
+                 title={nextHint || undefined}
+                 className="px-5 py-2 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 transition-colors flex items-center gap-2 shadow-lg disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-accent"
+               >
+                 Далее
+               </button>
                 </div>
             </>
         )}
@@ -441,7 +476,7 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
 
                 <div className="flex justify-end gap-3 pt-4 border-t border-line">
                     <button onClick={() => setStep(1)} className="px-5 py-2.5 rounded-xl font-medium hover:bg-surface-2 transition-colors">Назад</button>
-                    <button onClick={handleSave} disabled={loading} className="px-6 py-2.5 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 transition-colors flex items-center gap-2">
+                    <button onClick={handleSave} disabled={loading || !canGoNext} className="px-6 py-2.5 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-accent">
                         {loading && <Loader2 size={16} className="animate-spin" />}
                         {isExternal ? "Сохранить и скопировать" : "Сохранить"}
                     </button>
