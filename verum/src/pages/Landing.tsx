@@ -13,7 +13,8 @@ import {
   Route, GitMerge, CircleDollarSign, Scale, Award, AlertCircle, Github, Banknote,
   Bot, Network, MessageCircleMore, Medal, DollarSign, GitBranch,
   HeartHandshake, Rocket, UserCog, Siren, ScanSearch, Video,
-  Radar, FilePlus, Link2, PiggyBank, UserX
+  Camera, Mic, MonitorOff,
+Radar, FilePlus, Link2, PiggyBank, UserX
 } from "lucide-react";
 
 const EASE = [0.16, 0.84, 0.44, 1] as const;
@@ -124,7 +125,7 @@ const PRICING = [
 ];
 
 const WHY_US = [
-    { icon: Brain, title: "ИИ-судья на GigaChat", desc: "Оценивает архитектурное мышление и работу с кодом." },
+    { icon: Brain, title: "ИИ-судья", desc: "Оценивает архитектурное мышление и работу с кодом." },
     { icon: ShieldCheck, title: "4 уровня античита", desc: "Камера, микрофон, фокус, блокировка DevTools." },
     { icon: Database, title: "Матчинг по 7 осям", desc: "Стек, грейд, зарплата, GitHub, soft skills." },
     { icon: Lock, title: "Ручная модерация", desc: "Каждый профиль проверяется человеком." },
@@ -259,7 +260,7 @@ function MockupTest() {
           </div>
           <textarea readOnly placeholder="Введите ваш ответ..." className="w-full bg-bg-2 border border-line rounded-[14px] p-3 text-[13px] text-ink-2 outline-none h-20 resize-none" />
           <div className="flex justify-between items-center mt-3">
-            <div className="text-[11px] text-ink-4">Ответ оценивает ИИ-судья на GigaChat</div>
+            <div className="text-[11px] text-ink-4">Ответ оценивает ИИ-судья</div>
             <button className="text-[13px] font-bold px-4 py-2 rounded-md bg-accent text-white">Ответить →</button>
           </div>
         </div>
@@ -431,8 +432,8 @@ export function Landing() {
                          <section className="py-16 md:py-20 bg-bg">
                              <div className="max-w-[1200px] mx-auto px-6">
                                  <div className="text-center mb-10 max-w-2xl mx-auto">
-                                     <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">Живой пример</div>
-                                     <AccentTitle>Так выглядит ваш кабинет после теста</AccentTitle>
+                                     <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">Реальный интерфейс</div>
+                                     <AccentTitle>Вот что вы получите после размещения вакансии</AccentTitle>
                                  </div>
                                  <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}>
                                      <MockupCompany />
@@ -570,8 +571,8 @@ export function Landing() {
                          <section className="py-16 md:py-20 bg-bg">
                              <div className="max-w-[1200px] mx-auto px-6">
                                  <div className="text-center mb-10">
-                                     <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">Живой пример</div>
-                                     <AccentTitle>Так выглядит прохождение теста</AccentTitle>
+                                     <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">Реальный интерфейс</div>
+                                     <AccentTitle>Вот как проходит собеседование</AccentTitle>
                                  </div>
                                  <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}>
                                      <MockupTest />
