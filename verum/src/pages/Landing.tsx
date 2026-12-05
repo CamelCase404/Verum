@@ -14,6 +14,9 @@ import {
 , Bot, Network, MessageCircleMore, Medal, DollarSign, GitBranch,
 HeartHandshake, Rocket, UserCog, Siren, ScanSearch, Video,
 Radar, FilePlus, Link2, PiggyBank, UserX
+, Bot, Network, MessageCircleMore, Medal, DollarSign, GitBranch,
+HeartHandshake, Rocket, UserCog, Siren, ScanSearch, Video,
+Radar, FilePlus, Link2, PiggyBank, UserX
 } from "lucide-react";
 
 const EASE = [0.16, 0.84, 0.44, 1] as const;
@@ -89,7 +92,7 @@ const METRICS = [
     { value: "70%", label: "Кандидатов отсеивается", icon: XCircle },
     { value: "3 дня", label: "До шортлиста", icon: Clock },
     { value: "80%", label: "Экономии времени", icon: TrendingUp },
-    { value: "1.5 млн ₽", label: "Экономия в год", icon: Wallet },
+    { value: "1.5 млн ₽", label: "Экономия в год", icon: PiggyBank },
 ];
 
 const STEPS = [
