@@ -12,6 +12,9 @@ import {
   Loader2,
   ArrowRight,
   Quote,
+  Scale,
+  MessageSquare,
+  Sparkles,
 } from "lucide-react";
 import { billingApi } from "@/api";
 import { toast } from "@/components/layout/ToastContainer";
@@ -63,6 +66,43 @@ const FAQ = [
     a: "Каждое интервью проверяет модератор: смотрит запись видео, анализирует тайм-коды аномалий, подтверждает или отклоняет результат. Это занимает до 24 часов после завершения теста.",
   },
 ];
+
+const EASE = [0.16, 0.84, 0.44, 1] as const;
+
+function SectionDivider({ icon: Icon }: { icon: any }) {
+  return (
+    <div className="relative py-12 md:py-16 flex items-center justify-center">
+      <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12 w-full flex items-center gap-6">
+        <motion.div
+          initial={{ scaleX: 0, opacity: 0 }}
+          whileInView={{ scaleX: 1, opacity: 1 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.8, ease: EASE }}
+          className="flex-1 h-px bg-gradient-to-r from-transparent via-line-2/70 to-line-2 origin-right"
+        />
+        <motion.div
+          initial={{ scale: 0, opacity: 0 }}
+          whileInView={{ scale: 1, opacity: 1 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.5, delay: 0.2, ease: EASE }}
+          className="relative flex items-center justify-center shrink-0"
+        >
+          <div className="absolute inset-0 w-12 h-12 rounded-full bg-accent/10 blur-[10px]" />
+          <div className="relative w-12 h-12 rounded-full bg-surface border border-line flex items-center justify-center text-accent shadow-sm">
+            <Icon size={20} />
+          </div>
+        </motion.div>
+        <motion.div
+          initial={{ scaleX: 0, opacity: 0 }}
+          whileInView={{ scaleX: 1, opacity: 1 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.8, ease: EASE }}
+          className="flex-1 h-px bg-gradient-to-l from-transparent via-line-2/70 to-line-2 origin-left"
+        />
+      </div>
+    </div>
+  );
+}
 
 export function Pricing() {
   const navigate = useNavigate();
@@ -128,6 +168,7 @@ export function Pricing() {
         </div>
       </section>
 
+      <SectionDivider icon={Scale} />
       {/* ТАРИФЫ */}
       <section className="py-16 md:py-20">
         <div className="max-w-[1200px] mx-auto px-6">
@@ -146,7 +187,7 @@ export function Pricing() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.1 }}
-                    className={`relative flex flex-col p-6 md:p-8 border-2 ${
+                    className={`relative flex flex-col p-6 md:p-8 border-2 rounded-[13px] ${
                       isPro
                         ? "border-accent bg-surface"
                         : "border-line bg-surface"
@@ -245,8 +286,9 @@ export function Pricing() {
         </div>
       </section>
 
+      <SectionDivider icon={Database} />
       {/* СТОИМОСТЬ ТОКЕНОВ */}
-      <section className="py-16 md:py-20 bg-surface">
+      <section className="py-16 md:py-20">
         <div className="max-w-[900px] mx-auto px-6">
           <div className="text-center mb-10">
             <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">
@@ -257,7 +299,7 @@ export function Pricing() {
             </h2>
           </div>
           <div className="grid sm:grid-cols-2 gap-4 md:gap-5">
-            <div className="bg-bg border border-line rounded-lg p-6">
+            <div className="bg-surface border border-line rounded-lg p-6">
               <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center mb-4 text-accent">
                 <Search size={20} />
               </div>
@@ -269,7 +311,7 @@ export function Pricing() {
                 <b>1 тест</b> (верификацию) из пакета.
               </p>
             </div>
-            <div className="bg-bg border border-line rounded-lg p-6">
+            <div className="bg-surface border border-line rounded-lg p-6">
               <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center mb-4 text-accent">
                 <Database size={20} />
               </div>
@@ -298,6 +340,7 @@ export function Pricing() {
         </div>
       </section>
 
+      <SectionDivider icon={Quote} />
       {/* КЕЙСЫ КОМПАНИЙ (вместо шаблонных отзывов) */}
       <section className="py-16 md:py-20">
         <div className="max-w-[1200px] mx-auto px-6">
@@ -338,8 +381,9 @@ export function Pricing() {
         </div>
       </section>
 
+      <SectionDivider icon={MessageSquare} />
       {/* FAQ */}
-      <section className="py-16 md:py-20 bg-surface">
+      <section className="py-16 md:py-20">
         <div className="max-w-[800px] mx-auto px-6">
           <div className="text-center mb-10">
             <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">
@@ -380,6 +424,7 @@ export function Pricing() {
         </div>
       </section>
 
+      <SectionDivider icon={Sparkles} />
       {/* CTA */}
       <section className="py-16 md:py-20">
         <div className="max-w-[900px] mx-auto px-6 text-center">
