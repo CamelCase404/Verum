@@ -43,7 +43,7 @@ const viewportSafe = { once: true, amount: 0.2, margin: "0px 0px -100px 0px" };
 function SectionDivider({ icon: Icon }: { icon: any }) {
   return (
     <div className="relative py-12 md:py-16 flex items-center justify-center">
-      <div className="max-w-[1400px] mx-auto px-6 w-full flex items-center gap-6">
+      <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12 w-full flex items-center gap-6">
         <motion.div
           initial={{ scaleX: 0, opacity: 0 }}
           whileInView={{ scaleX: 1, opacity: 1 }}
@@ -190,7 +190,7 @@ export function Landing() {
         <div className="absolute inset-0 pointer-events-none -z-10">
           <motion.div animate={{ opacity: [0.05, 0.1, 0.05] }} transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] md:w-[900px] md:h-[900px] bg-accent rounded-full blur-[80px] md:blur-[140px]" />
         </div>
-        <div className="max-w-[1000px] mx-auto px-6 text-center relative z-10 flex flex-col items-center">
+        <div className="max-w-[1000px] mx-auto px-4 md:px-8 lg:px-12 text-center relative z-10 flex flex-col items-center">
           <h1 className="font-heading font-extrabold text-[clamp(40px,6vw,76px)] leading-[1.1] tracking-tight text-ink mb-6 max-w-[900px]">
             Нанимайте только <span className="text-accent">проверенных</span> разработчиков
           </h1>
@@ -211,7 +211,7 @@ export function Landing() {
 
       {/* ROLE SELECTION */}
       <section className="py-16 md:py-20 relative">
-        <div className="max-w-[1100px] mx-auto px-6">
+        <div className="max-w-[1200px] mx-auto px-4 md:px-8 lg:px-12">
           <div className="text-center mb-10 max-w-2xl mx-auto">
             <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">Кто вы?</div>
             <h2 className="font-heading text-[clamp(28px,3.5vw,40px)] font-extrabold leading-tight text-ink mb-3">Выберите свою роль</h2>
@@ -244,7 +244,7 @@ export function Landing() {
             <>
               <SectionDivider icon={TrendingUp} />
               <section className="py-16 md:py-20 bg-bg">
-                <div className="max-w-[1400px] mx-auto px-6">
+                <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
                   <div className="text-center mb-14 max-w-2xl mx-auto"><AccentTitle>Результаты в деньгах и времени</AccentTitle></div>
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12">
                     {METRICS.map((m, i) => (
@@ -260,7 +260,7 @@ export function Landing() {
 
               <SectionDivider icon={Scale} />
               <section className="py-16 md:py-20 bg-bg">
-                <div className="max-w-[1200px] mx-auto px-6">
+                <div className="max-w-[1200px] mx-auto px-4 md:px-8 lg:px-12">
                   <div className="text-center mb-12"><AccentTitle>Верум vs Обычный найм</AccentTitle></div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                     <motion.div initial="hidden" whileInView="visible" viewport={viewportSafe} variants={slideInLeft} className="bg-surface border border-line rounded-lg p-6 md:p-8">
@@ -277,7 +277,7 @@ export function Landing() {
 
               <SectionDivider icon={Route} />
               <section className="py-16 md:py-20 bg-bg">
-                <div className="max-w-[1400px] mx-auto px-6">
+                <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
                   <div className="text-center mb-16"><AccentTitle>От вакансии до финалиста — 4 шага</AccentTitle></div>
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-4 gap-8 md:gap-4 relative">
                     {STEPS.map((step, i) => (
@@ -309,20 +309,6 @@ export function Landing() {
                       <div className="w-12 h-12 rounded-md bg-accent/10 flex items-center justify-center text-accent mb-4"><c.icon size={22} /></div>
                       <h3 className="font-heading text-[15px] font-bold text-ink mb-2">{c.title}</h3>
                       <p className="text-[14.0px] text-ink-3 leading-relaxed">{c.desc}</p>
-                    </motion.div>
-                  ))}
-                </motion.div>
-              </section>
-
-              <SectionDivider icon={GitMerge} />
-              <section className="py-16 md:py-20 bg-bg">
-                <div className="mb-12 max-w-2xl"><AccentTitle>Матчинг по 7 осям</AccentTitle></div>
-                <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
-                  {MATCHING.map((m, i) => (
-                    <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-md p-5 hover:border-accent/40">
-                      <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-3"><m.icon size={20} /></div>
-                      <h3 className="font-heading text-[15px] font-bold text-ink mb-2">{m.title}</h3>
-                      <p className="text-[14.0px] text-ink-3 leading-relaxed">{m.desc}</p>
                     </motion.div>
                   ))}
                 </motion.div>
@@ -383,7 +369,7 @@ export function Landing() {
             <>
               <SectionDivider icon={Timer} />
               <section className="py-16 md:py-20 bg-bg">
-                <div className="max-w-[1400px] mx-auto px-6">
+                <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
                   <div className="mb-12 max-w-2xl"><AccentTitle>Что происходит за 45–60 минут</AccentTitle></div>
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 md:gap-5">
                     {TEST_STAGES.map((s, i) => (
@@ -420,7 +406,7 @@ export function Landing() {
 
               <SectionDivider icon={ClipboardCheck} />
               <section className="py-16 md:py-20 bg-bg">
-                <div className="max-w-[1400px] mx-auto px-6">
+                <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
                   <div className="text-center mb-12"><AccentTitle>Что вы получаете после теста</AccentTitle></div>
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
                     {TEST_RESULTS.map((f, i) => (
@@ -450,7 +436,7 @@ export function Landing() {
 
               <SectionDivider icon={UserCheck} />
               <section className="py-16 md:py-20 bg-bg">
-                <div className="max-w-[1200px] mx-auto px-6">
+                <div className="max-w-[1200px] mx-auto px-4 md:px-8 lg:px-12">
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={fadeUp} className="bg-surface border-2 border-accent rounded-lg p-8 md:p-12 relative overflow-hidden">
                     <div className="grid lg:grid-cols-2 gap-10 items-center relative z-10">
                       <div>
@@ -476,7 +462,7 @@ export function Landing() {
 
       <SectionDivider icon={Sparkles} />
       <motion.section initial="hidden" whileInView="visible" viewport={viewportConfig} variants={fadeUp} className="py-20 md:py-28 bg-bg">
-        <div className="max-w-[900px] mx-auto px-6 text-center">
+        <div className="max-w-[900px] mx-auto px-4 md:px-8 text-center">
           <h2 className="font-heading text-[clamp(36px,5vw,60px)] font-extrabold leading-[1.1] text-ink mb-6">
             {audience === "company" ? "Перестаньте тратить часы на собеседования" : "Получите верифицированный профиль за 45 минут"}
           </h2>
