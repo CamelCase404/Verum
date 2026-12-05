@@ -51,7 +51,7 @@ function SectionDivider({ icon: Icon }: { icon: any }) {
                     whileInView={{ scaleX: 1, opacity: 1 }} 
                     viewport={{ once: true, margin: "-50px" }} 
                     transition={{ duration: 0.8, ease: EASE }} 
-                    className="flex-1 h-px bg-gradient-to-r from-transparent via-line-2/70 to-line-2 origin-right" 
+                    className="flex-1 h-px bg-accent/5 origin-right" 
                 />
                 <motion.div 
                     initial={{ scale: 0, opacity: 0 }} 
@@ -70,7 +70,7 @@ function SectionDivider({ icon: Icon }: { icon: any }) {
                     whileInView={{ scaleX: 1, opacity: 1 }} 
                     viewport={{ once: true, margin: "-50px" }} 
                     transition={{ duration: 0.8, ease: EASE }} 
-                    className="flex-1 h-px bg-gradient-to-l from-transparent via-line-2/70 to-line-2 origin-left" 
+                    className="flex-1 h-px bg-accent/5 origin-left" 
                 />
             </div>
         </div>
@@ -419,7 +419,22 @@ export function Landing() {
                                     </motion.div>
                                     <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={fadeUp} className="mt-8 bg-surface border border-line rounded-[14px] p-6 md:p-7 flex flex-col md:flex-row items-start md:items-center gap-5">
                                         <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center text-accent shrink-0"><ShieldCheck size={24} /></div>
-                                        <div><h3 className="font-heading text-[17px] font-bold text-ink mb-1">Античит работает всё время</h3><p className="text-[15.0px] text-ink-3">Камера и микрофон записываются, детектируется переключение вкладок, блокируются DevTools и копирование.</p></div>
+                                        <div><h3 className="font-heading text-[17px] font-bold text-ink mb-1">Античит работает всё время</h3><p className="text-[15.0px] text-ink-3">Камера и микрофон записываются, детектируется переключение вкладок, блокируются DevTools и копирование.</p>
+                                {/* Интерактивные иконки античита */}
+                                <div className="grid grid-cols-4 gap-3 mt-4">
+                                    {[
+                                        { icon: "📷", label: "Камера" },
+                                        { icon: "🎤", label: "Микрофон" },
+                                        { icon: "👁", label: "Фокус" },
+                                        { icon: "🚫", label: "DevTools" }
+                                    ].map((item, i) => (
+                                        <motion.div key={i} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="bg-bg-2 border-2 border-line rounded-[14px] p-3 text-center">
+                                            <div className="text-[24px] mb-1">{item.icon}</div>
+                                            <div className="text-[10px] text-ink-3 font-semibold">{item.label}</div>
+                                        </motion.div>
+                                    ))}
+                                </div>
+</div>
                                     </motion.div>
                                 </div>
                             </section>
