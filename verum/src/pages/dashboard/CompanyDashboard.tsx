@@ -308,12 +308,21 @@ export function CompanyDashboard({
                                 </div>
                             </div>
                             
-                            <button
-                                onClick={() => navigate("/pricing")}
-                                className={`col-span-2 py-2.5 rounded-xl text-[13px] font-medium transition-all shadow-sm flex items-center justify-center border ${plan ? "bg-surface border-line text-ink hover:bg-surface-3" : "bg-accent border-accent text-white hover:bg-accent-2"}`}
-                            >
-                                {plan ? "Сменить тариф" : "Выбрать тариф"}
-                            </button>
+                            <div className="col-span-2 bg-surface-2 border border-line rounded-lg p-3 mb-2">
+                                 <div className="text-[10px] uppercase tracking-wider text-ink-3 font-semibold mb-1">Текущий тариф</div>
+                                 <div className="flex items-center justify-between">
+                                     <div className="font-heading text-[18px] font-bold text-ink capitalize">{plan || "Не выбран"}</div>
+                                     {backendUser?.subscription_until && (
+                                         <div className="text-[11px] text-ink-3">до {new Date(backendUser.subscription_until).toLocaleDateString("ru-RU")}</div>
+                                     )}
+                                 </div>
+                             </div>
+                             <button
+                                 onClick={() => navigate("/pricing")}
+                                 className={`col-span-2 py-2.5 rounded-lg text-[13px] font-medium transition-all flex items-center justify-center border ${plan ? "bg-surface border-line text-ink hover:bg-surface-3" : "bg-accent border-accent text-white hover:bg-accent-2"}`}
+                             >
+                                 {plan ? "Сменить тариф" : "Выбрать тариф"}
+                             </button>
                         </div>
 
                         <p className="text-[13px] md:text-[14px] text-ink-2 leading-relaxed break-words [overflow-wrap:anywhere] mb-4 md:mb-6">
