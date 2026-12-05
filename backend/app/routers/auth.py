@@ -12,7 +12,7 @@ from email.utils import make_msgid
 from typing import Optional
 
 import magic
-from fastapi import HTTPException, (
+from fastapi import (
     APIRouter,
     BackgroundTasks,
     Depends,
