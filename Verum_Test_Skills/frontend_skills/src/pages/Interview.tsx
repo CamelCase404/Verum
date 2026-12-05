@@ -27,6 +27,7 @@ interface Props {
 
 const TOTAL_STAGES = 3;
 const TOTAL_QUESTIONS = 10;
+const DISABLE_ANTICHEAT = true;
 
 export default function Interview({
     payload,
@@ -487,7 +488,7 @@ export default function Interview({
         );
     return (
         <div
-            className="max-w-6xl w-full overflow-hidden mx-auto px-4 py-10 select-none relative"
+            className="max-w-6xl w-full overflow-hidden mx-auto px-4 py-10 relative"
             onCopy={blockCopy}
             onCut={blockCopy}
             onPaste={blockCopy}
