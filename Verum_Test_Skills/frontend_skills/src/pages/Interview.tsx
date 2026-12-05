@@ -120,18 +120,19 @@ export default function Interview({
 
     // ---------- АНТИЧИТ: копирование/вставка/выделение/перетаскивание ----------
     const blockCopy = (e: React.ClipboardEvent | React.DragEvent) => {
-        e.preventDefault();
-    };
+    if (DISABLE_ANTICHEAT) return;
+    e.preventDefault();
+};
     const blockSelect = (e: React.MouseEvent | React.TouchEvent) => {
-        // разрешаем выделение только внутри textarea ответа
-        const target = e.target as HTMLElement;
-        if (target && target.tagName === "TEXTAREA") return;
-        e.preventDefault();
-    };
+    if (DISABLE_ANTICHEAT) return;
+    const target = e.target as HTMLElement;
+    if (target && target.tagName === "TEXTAREA") return;
+    e.preventDefault();
+};
 
     // ---------- АНТИЧИТ: потеря фокуса / скрытие вкладки (250 мс) ----------
     useEffect(() => {
-        if (finished || failed || !isCameraReady) return;
+        if (finished || failed || !isCameraReady || DISABLE_ANTICHEAT) return;
         let timer: number | null = null;
         const fail = () => {
             if (isFailingRef.current) return;
@@ -184,7 +185,7 @@ export default function Interview({
 
     // ---------- Таймеры ----------
     useEffect(() => {
-        if (finished || failed || !isCameraReady) return;
+        if (finished || failed || !isCameraReady || DISABLE_ANTICHEAT) return;
         const timer = window.setInterval(() => {
             setTotalSeconds(
                 Math.floor((Date.now() - interviewStartTime.current) / 1000),
@@ -488,12 +489,7 @@ export default function Interview({
         );
     return (
         <div
-            className="max-w-6xl w-full overflow-hidden mx-auto px-4 py-10 relative"
-            onCopy={blockCopy}
-            onCut={blockCopy}
-            onPaste={blockCopy}
-            onSelectStart={blockSelect}
-            onDragStart={blockCopy}
+            className="max-w-6xl w-full overflow-hidden mx-auto px-4 py-10 relative" onCopy={DISABLE_ANTICHEAT ? undefined : blockCopy} onCut={DISABLE_ANTICHEAT ? undefined : blockCopy} onPaste={DISABLE_ANTICHEAT ? undefined : blockCopy} onSelectStart={DISABLE_ANTICHEAT ? undefined : blockSelect} onDragStart={DISABLE_ANTICHEAT ? undefined : blockCopy}
         >
             {showSkipModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
