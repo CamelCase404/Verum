@@ -23,11 +23,29 @@ function SectionDivider({ icon: Icon }: { icon: any }) {
   return (
     <div className="relative py-10 md:py-14 flex items-center justify-center">
       <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12 w-full flex items-center gap-6">
-        <div className="flex-1 h-px bg-line-2" />
-        <div className="relative w-10 h-10 rounded-full bg-surface border border-line flex items-center justify-center text-accent shrink-0">
+        <motion.div
+          initial={{ scaleX: 0 }}
+          whileInView={{ scaleX: 1 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.8, ease: EASE }}
+          className="flex-1 h-px bg-line-2 origin-right"
+        />
+        <motion.div
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.4, delay: 0.15 }}
+          className="relative w-10 h-10 rounded-full bg-surface border border-line flex items-center justify-center text-accent shrink-0"
+        >
           <Icon size={18} />
-        </div>
-        <div className="flex-1 h-px bg-line-2" />
+        </motion.div>
+        <motion.div
+          initial={{ scaleX: 0 }}
+          whileInView={{ scaleX: 1 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.8, ease: EASE }}
+          className="flex-1 h-px bg-line-2 origin-left"
+        />
       </div>
     </div>
   );
@@ -158,7 +176,7 @@ export function Landing() {
       </section>
 
       {/* ROLE SELECTION */}
-      <section className="py-16 md:py-20 border-t border-line">
+      <section className="py-16 md:py-20">
         <div className="max-w-[1100px] mx-auto px-4 md:px-8 lg:px-12">
           <div className="text-center mb-10">
             <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent mb-3">Кто вы?</div>
