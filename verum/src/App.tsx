@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { Routes, Route, useLocation, Outlet } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Nav } from "@/components/layout/Nav";
