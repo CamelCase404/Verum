@@ -165,6 +165,7 @@ class UserProfile(BaseModel):
     job_postings: list[dict] | None = None
     project_rate: int | None = None
     expected_salary: int | None = None
+    experience_years: int | None = 0
     is_unlocked: bool = False
     last_test_at: datetime | None = None
     test_status: str | None = None
