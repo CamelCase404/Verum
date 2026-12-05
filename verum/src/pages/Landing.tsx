@@ -1,230 +1,133 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, type ReactNode, type CSSProperties } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppStore } from "@/store/useAppStore";
 import { toast } from "@/components/layout/ToastContainer";
 import {
-  ArrowRight, Building2, User, ShieldCheck, Database, Zap, Target,
-  Scale, Route, CircleDollarSign, ExternalLink, Timer, ClipboardCheck,
-  UserCheck, Link2, Users, FileText, Search, Eye, CheckCircle2,
-  Check, X, Bot, Layers, Code2, MessageSquare, Gauge, Star, Clock,
-  GitMerge, Award, Banknote, Github, Brain, Lock, Sparkles, TrendingUp
+  ArrowRight, ChevronRight, ShieldCheck, FileText, Search,
+  CheckCircle2, Brain, Eye, XCircle, Check, Database,
+  Clock, TrendingUp, Wallet, Users, Code2,
+  Cloud, Gamepad2, BarChart3, Lock, Zap, Gauge, Target, Sparkles,
+  MessageSquare, Star, Code, Layers, Terminal, ExternalLink,
+  UserPlus, Coins, Timer, ClipboardCheck, UserCheck, Building2, User,
+  Route, GitMerge, CircleDollarSign, Scale, Award, AlertCircle, Github, Banknote,
+  Bot, Network, MessageCircleMore, Medal, DollarSign, GitBranch,
+  HeartHandshake, Rocket, UserCog, Siren, ScanSearch, Video,
+  Radar, FilePlus, Link2, PiggyBank, UserX, Camera, Mic, MonitorOff
 } from "lucide-react";
 
-// ═══════════════════════════════════════════════════════════════
-// ПАЛИТРА
-// ═══════════════════════════════════════════════════════════════
-const C = {
-  bg: "#FAF8F3",
-  bgAlt: "#FFFFFF",
-  bgGreen: "#E8F0EA",
-  primary: "#1B4332",
-  primaryHover: "#2D6A4F",
-  sage: "#84A98C",
-  text: "#1A1A1A",
-  text2: "#4A4A4A",
-  text3: "#8A8A8A",
-  line: "#E0DDD5",
-};
-
-// ═══════════════════════════════════════════════════════════════
-// СТИЛИ LIQUID GLASS
-// ═══════════════════════════════════════════════════════════════
-const glassLight: CSSProperties = {
-  background: "rgba(255, 255, 255, 0.55)",
-  backdropFilter: "blur(24px) saturate(140%)",
-  WebkitBackdropFilter: "blur(24px) saturate(140%)",
-  boxShadow: "inset 0 1px 0 0 rgba(255,255,255,0.6), 0 8px 24px rgba(27,67,50,0.06)",
-  border: "1px solid rgba(255,255,255,0.4)",
-  borderRadius: "20px",
-};
-
-const glassDark: CSSProperties = {
-  background: "rgba(27, 67, 50, 0.35)",
-  backdropFilter: "blur(24px) saturate(140%)",
-  WebkitBackdropFilter: "blur(24px) saturate(140%)",
-  boxShadow: "inset 0 1px 0 0 rgba(255,255,255,0.15), 0 8px 24px rgba(0,0,0,0.08)",
-  border: "1px solid rgba(255,255,255,0.15)",
-  borderRadius: "20px",
-};
-
-// ═══════════════════════════════════════════════════════════════
-// АНИМАЦИИ
-// ═══════════════════════════════════════════════════════════════
+const EASE = [0.16, 0.84, 0.44, 1] as const;
 const fadeUp = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } }
+  hidden: { opacity: 0, y: 30 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
 };
-
-const stagger = {
+const scaleIn = {
+  hidden: { opacity: 0, scale: 0.7 },
+  visible: { opacity: 1, scale: 1, transition: { duration: 0.5, ease: EASE } }
+};
+const slideInLeft = {
+  hidden: { opacity: 0, x: -20 },
+  visible: { opacity: 1, x: 0, transition: { duration: 0.6, ease: EASE } }
+};
+const slideInRight = {
+  hidden: { opacity: 0, x: 20 },
+  visible: { opacity: 1, x: 0, transition: { duration: 0.6, ease: EASE } }
+};
+const staggerContainer = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { staggerChildren: 0.08, delayChildren: 0.05 } }
 };
+const viewportConfig = { once: true, amount: 0.1, margin: "0px 0px -100px 0px" };
+const viewportSafe = { once: true, amount: 0.2, margin: "0px 0px -100px 0px" };
 
-const vp = { once: true, margin: "0px 0px -80px 0px" };
-
-// ═══════════════════════════════════════════════════════════════
-// КОМПОНЕНТЫ
-// ═══════════════════════════════════════════════════════════════
-function Overline({ children }: { children: ReactNode }) {
+function SectionDivider({ icon: Icon }: { icon: any }) {
   return (
-    <div style={{
-      fontSize: "12px",
-      fontWeight: 500,
-      letterSpacing: "0.18em",
-      textTransform: "uppercase",
-      color: C.primaryHover,
-      marginBottom: "16px",
-      fontFamily: "Inter, sans-serif"
-    }}>
-      {children}
+    <div className="relative py-12 md:py-16 flex items-center justify-center">
+      <div className="max-w-[1400px] mx-auto px-6 w-full flex items-center gap-6">
+        <motion.div
+          initial={{ scaleX: 0, opacity: 0 }}
+          whileInView={{ scaleX: 1, opacity: 1 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.8, ease: EASE }}
+          className="flex-1 h-px bg-gradient-to-r from-transparent via-line-2/70 to-line-2 origin-right"
+        />
+        <motion.div
+          initial={{ scale: 0, opacity: 0 }}
+          whileInView={{ scale: 1, opacity: 1 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.5, delay: 0.2, ease: EASE }}
+          className="relative flex items-center justify-center shrink-0"
+        >
+          <div className="absolute inset-0 w-12 h-12 rounded-full bg-accent/10 blur-[10px]" />
+          <div className="relative w-12 h-12 rounded-full bg-surface border border-line flex items-center justify-center text-accent shadow-sm">
+            <Icon size={20} />
+          </div>
+        </motion.div>
+        <motion.div
+          initial={{ scaleX: 0, opacity: 0 }}
+          whileInView={{ scaleX: 1, opacity: 1 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.8, ease: EASE }}
+          className="flex-1 h-px bg-gradient-to-l from-transparent via-line-2/70 to-line-2 origin-left"
+        />
+      </div>
     </div>
   );
 }
 
-function H2({ children, center = true }: { children: ReactNode; center?: boolean }) {
+function AccentTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 style={{
-      fontFamily: "'Playfair Display', 'Lora', Georgia, serif",
-      fontWeight: 500,
-      fontSize: "clamp(28px, 4vw, 40px)",
-      lineHeight: 1.2,
-      letterSpacing: "-0.01em",
-      color: C.text,
-      margin: 0,
-      textAlign: center ? "center" : "left"
-    }}>
+    <h2 className="font-heading text-[clamp(32px,4vw,48px)] font-extrabold leading-tight text-ink mb-4">
       {children}
     </h2>
   );
 }
 
-function SectionDivider() {
-  return (
-    <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 40px" }}>
-      <div style={{ height: "1px", background: C.line }} />
-    </div>
-  );
-}
-
-function Button({ children, onClick, primary = true, style }: { children: ReactNode; onClick: () => void; primary?: boolean; style?: CSSProperties }) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        background: primary ? C.primary : "transparent",
-        color: primary ? C.bg : C.primary,
-        border: primary ? "1px solid " + C.primary : "1px solid " + C.primary,
-        borderRadius: "6px",
-        padding: "16px 32px",
-        fontSize: "16px",
-        fontWeight: 500,
-        fontFamily: "Inter, sans-serif",
-        cursor: "pointer",
-        transition: "all 200ms linear",
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "8px",
-        ...style
-      }}
-      onMouseEnter={(e) => {
-        if (primary) e.currentTarget.style.background = C.primaryHover;
-        else e.currentTarget.style.background = C.bgGreen;
-      }}
-      onMouseLeave={(e) => {
-        if (primary) e.currentTarget.style.background = C.primary;
-        else e.currentTarget.style.background = "transparent";
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
-function IconBadge({ icon: Icon }: { icon: any }) {
-  return (
-    <div style={{
-      width: "48px",
-      height: "48px",
-      borderRadius: "50%",
-      background: C.bgGreen,
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: "20px"
-    }}>
-      <Icon size={22} strokeWidth={1.5} style={{ color: C.primary }} />
-    </div>
-  );
-}
-
-function Card({ children, glass = false, style }: { children: ReactNode; glass?: boolean; style?: CSSProperties }) {
-  return (
-    <div style={{
-      background: glass ? undefined : C.bgAlt,
-      borderRadius: glass ? "20px" : "10px",
-      border: glass ? undefined : `1px solid ${C.line}`,
-      padding: "32px",
-      transition: "border-color 200ms linear",
-      ...(glass ? glassLight : {}),
-      ...style
-    }}
-    onMouseEnter={(e) => { if (!glass) e.currentTarget.style.borderColor = C.sage; }}
-    onMouseLeave={(e) => { if (!glass) e.currentTarget.style.borderColor = C.line; }}
-    >
-      {children}
-    </div>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════════
-// ДАННЫЕ
-// ═══════════════════════════════════════════════════════════════
 const METRICS = [
-  { value: "70%", label: "Кандидатов отсеивается" },
-  { value: "3 дня", label: "До шортлиста" },
-  { value: "80%", label: "Экономии времени" },
-  { value: "1.5M ₽", label: "Экономия в год" },
+  { value: "70%", label: "Кандидатов отсеивается", icon: UserX },
+  { value: "3 дня", label: "До шортлиста", icon: Clock },
+  { value: "80%", label: "Экономии времени", icon: TrendingUp },
+  { value: "1.5 млн ₽", label: "Экономия в год", icon: PiggyBank },
 ];
 
 const STEPS = [
-  { num: "01", title: "Создайте вакансию", desc: "Укажите стек, грейд и вилку. Получите ссылку.", icon: FileText },
-  { num: "02", title: "ИИ-тест кандидата", desc: "12 вопросов с записью экрана и античитом.", icon: Bot },
-  { num: "03", title: "Ручная модерация", desc: "Проверка видео по тайм-кодам аномалий.", icon: ShieldCheck },
-  { num: "04", title: "Чистый шортлист", desc: "Готовые профили с баллами и контактами.", icon: Users },
+  { num: "01", title: "Создайте вакансию", desc: "Укажите стек, грейд и вилку. Получите ссылку.", icon: FilePlus, color: "var(--accent)" },
+  { num: "02", title: "ИИ-тест кандидата", desc: "12 вопросов с записью экрана и античитом.", icon: Bot, color: "var(--blue)" },
+  { num: "03", title: "Ручная модерация", desc: "Проверка видео по тайм-кодам аномалий.", icon: ShieldCheck, color: "var(--violet)" },
+  { num: "04", title: "Чистый шортлист", desc: "Готовые профили с баллами и контактами.", icon: Users, color: "var(--amber)" },
 ];
 
 const COMPETENCIES = [
-  { icon: Bot, title: "Работа с ИИ", desc: "Умение формулировать промпты, задавать контекст и управлять ИИ-генерацией." },
+  { icon: Bot, title: "Работа с ИИ (Prompting)", desc: "Умение формулировать промпты, задавать контекст и управлять ИИ-генерацией." },
   { icon: Layers, title: "Архитектура", desc: "Проектирование систем, выбор паттернов и обоснование trade-offs." },
-  { icon: Code2, title: "Понимание кода", desc: "Аудит AI-кода, поиск галлюцинаций и скрытых багов." },
+  { icon: Code, title: "Понимание кода", desc: "Аудит AI-кода, поиск галлюцинаций и скрытых багов." },
   { icon: Target, title: "Adaptability", desc: "Скорость реакции на инциденты и работа под давлением." },
   { icon: MessageSquare, title: "Soft skills", desc: "Ясность изложения, умение объяснять сложное простыми словами." },
 ];
 
 const MATCHING = [
   { icon: Layers, title: "Стек", desc: "Полное совпадение или пересечение по ключевым технологиям." },
-  { icon: Target, title: "Грейд", desc: "Точное попадание или разница в одну ступень." },
+  { icon: Award, title: "Грейд", desc: "Точное попадание или разница в одну ступень." },
   { icon: Code2, title: "Языки", desc: "Пересечение языков кандидата и требований вакансии." },
-  { icon: CircleDollarSign, title: "Зарплата", desc: "Ожидания кандидата вписываются в вилку вакансии." },
-  { icon: GitMerge, title: "GitHub", desc: "Активность, звёзды репозиториев и реальный код." },
+  { icon: Banknote, title: "Зарплата", desc: "Ожидания кандидата вписываются в вилку вакансии." },
+  { icon: Github, title: "GitHub", desc: "Активность, звёзды репозиториев и реальный код." },
   { icon: Gauge, title: "Балл теста", desc: "Итоговый балл 0–100 по результатам ИИ-интервью." },
   { icon: Users, title: "Soft skills", desc: "Оценка коммуникабельности и умения работать в команде." },
 ];
 
 const PRICING = [
-  { name: "Start", price: "15 000", features: ["50 тестов в месяц", "5 000 токенов для доступа к базе", "Базовый античит-контроль", "Доступ к базе верифицированных"] },
-  { name: "Pro", price: "30 000", features: ["200 тестов в месяц", "20 000 токенов", "Приоритетная поддержка", "Расширенная аналитика"], featured: true },
-  { name: "Enterprise", price: "80 000", features: ["Безлимитные тесты", "Безлимит токенов", "Выделенный менеджер", "SLA и кастомные интеграции"] },
+  { name: "Start", price: "15 000 ₽", desc: "Для небольших команд и стартапов.", features: ["50 тестов в месяц", "5 000 токенов для доступа к базе", "Базовый античит-контроль", "Доступ к базе верифицированных"], featured: false },
+  { name: "Pro", price: "30 000 ₽", desc: "Для растущих компаний с активным наймом.", features: ["200 тестов в месяц", "20 000 токенов", "Приоритетная поддержка", "Расширенная аналитика"], featured: true },
+  { name: "Enterprise", price: "80 000 ₽", desc: "Для крупных компаний с большим потоком.", features: ["Безлимитные тесты", "Безлимит токенов", "Выделенный менеджер", "SLA и кастомные интеграции"], featured: false },
 ];
 
 const WHY_US = [
-  { icon: Bot, title: "ИИ-судья", desc: "Оценивает архитектурное мышление и работу с кодом." },
+  { icon: Brain, title: "ИИ-судья", desc: "Оценивает архитектурное мышление и работу с кодом." },
   { icon: ShieldCheck, title: "4 уровня античита", desc: "Камера, микрофон, фокус, блокировка DevTools." },
   { icon: Database, title: "Матчинг по 7 осям", desc: "Стек, грейд, зарплата, GitHub, soft skills." },
-  { icon: UserCheck, title: "Ручная модерация", desc: "Каждый профиль проверяется человеком." },
+  { icon: Lock, title: "Ручная модерация", desc: "Каждый профиль проверяется человеком." },
   { icon: Zap, title: "Результат за 3 дня", desc: "Вместо 2–3 недель скрининга." },
-  { icon: Target, title: "Реальные инженеры", desc: "Вайбкодеры отсеиваются на этапе теста." },
+  { icon: Users, title: "Реальные инженеры", desc: "Вайбкодеры отсеиваются на этапе теста." },
 ];
 
 const COMPARISON = [
@@ -237,8 +140,8 @@ const COMPARISON = [
 
 const TEST_STAGES = [
   { num: "01", title: "AI-Driven Prompting", desc: "Написание ТЗ для ИИ-копилота под Highload", time: "15 мин", icon: Bot },
-  { num: "02", title: "Ревью ИИ-кода", desc: "Поиск скрытого бага в коде от нейросети", time: "10 мин", icon: Search },
-  { num: "03", title: "Стресс-тест", desc: "Диагностика аварии по логам и отказ от плохого совета ИИ", time: "10 мин", icon: Zap },
+  { num: "02", title: "Ревью ИИ-кода", desc: "Поиск скрытого бага в коде от нейросети", time: "10 мин", icon: ScanSearch },
+  { num: "03", title: "Стресс-тест", desc: "Диагностика аварии по логам и отказ от плохого совета ИИ", time: "10 мин", icon: Siren },
   { num: "04", title: "Reverse Engineering", desc: "Промпт для рефакторинга легаси-кода", time: "10 мин", icon: Code2 },
 ];
 
@@ -252,8 +155,8 @@ const TEST_RESULTS = [
 ];
 
 const NAV_METHODS = [
-  { badge: "Способ 01", title: "Интеграция для своих кандидатов", desc: "Уже нашли человека сами (на hh.ru, по рекомендациям)? Отправьте ему ссылку на тест — он пройдёт его заново под вашу вакансию.", icon: Link2, steps: ["Создаёте вакансию в ЛК Верума", "Получаете короткую ссылку /v/abc123", "Отправляете ссылку кандидату", "Кандидат проходит тест за 45–60 минут", "Составляется топ откликов на вакансию", "Открываете контакты только прошедших"] },
-  { badge: "Способ 02", title: "Найм из базы Верум", desc: "Алгоритм сам подбирает кандидатов по вашим требованиям. Вы открываете контакты только тех, кто подошёл.", icon: Users, steps: ["Заполняете профиль компании в Веруме", "В поиске указываете стек, грейд, вилку", "Алгоритм подбирает по 7 осям матчинга", "Смотрите профили: балл, видео, компетенции", "Открываете контакты за токены", "Связываетесь с кандидатом напрямую"] },
+  { badge: "Способ 1", title: "Интеграция для своих кандидатов", desc: "Уже нашли человека сами (на hh.ru, по рекомендациям)? Отправьте ему ссылку на тест — он пройдёт его заново под вашу вакансию.", icon: ExternalLink, featured: true, steps: ["Создаёте вакансию в ЛК Верума", "Получаете короткую ссылку /v/abc123", "Отправляете ссылку кандидату", "Кандидат проходит тест за 45–60 минут", "Составляется топ откликов на вакансию", "Открываете контакты только прошедших"] },
+  { badge: "Способ 2", title: "Найм из базы Верум", desc: "Алгоритм сам подбирает кандидатов по вашим требованиям. Вы открываете контакты только тех, кто подошёл.", icon: UserPlus, featured: false, steps: ["Заполняете профиль компании в Веруме", "В поиске указываете стек, грейд, вилку", "Алгоритм подбирает по 7 осям матчинга", "Смотрите профили: балл, видео, компетенции", "Открываете контакты за токены", "Связываетесь с кандидатом напрямую"] },
 ];
 
 const TOKEN_COSTS = [
@@ -262,9 +165,6 @@ const TOKEN_COSTS = [
   { grade: "Senior", tokens: "350 токенов" },
 ];
 
-// ═══════════════════════════════════════════════════════════════
-// ГЛАВНЫЙ КОМПОНЕНТ
-// ═══════════════════════════════════════════════════════════════
 export function Landing() {
   const navigate = useNavigate();
   const user = useAppStore((s) => s.user);
@@ -283,682 +183,290 @@ export function Landing() {
   };
 
   return (
-    <div style={{ background: C.bg, color: C.text, fontFamily: "Inter, sans-serif", minHeight: "100vh" }}>
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/* NAVIGATION — LIQUID GLASS */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <nav style={{
-        position: "sticky",
-        top: 0,
-        zIndex: 100,
-        ...glassLight,
-        borderRadius: 0,
-        borderBottom: "1px solid rgba(224,221,213,0.5)"
-      }}>
-        <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "20px 40px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "22px", fontWeight: 500, color: C.primary, letterSpacing: "-0.01em" }}>
-            Verum
-          </div>
-          <div style={{ display: "flex", gap: "8px" }}>
-            <button onClick={() => setAudience("company")} style={{
-              background: audience === "company" ? C.primary : "transparent",
-              color: audience === "company" ? C.bg : C.text2,
-              border: "none",
-              borderRadius: "6px",
-              padding: "8px 16px",
-              fontSize: "14px",
-              fontWeight: 500,
-              fontFamily: "Inter, sans-serif",
-              cursor: "pointer",
-              transition: "all 200ms linear"
-            }}>
-              Компаниям
-            </button>
-            <button onClick={() => setAudience("developer")} style={{
-              background: audience === "developer" ? C.primary : "transparent",
-              color: audience === "developer" ? C.bg : C.text2,
-              border: "none",
-              borderRadius: "6px",
-              padding: "8px 16px",
-              fontSize: "14px",
-              fontWeight: 500,
-              fontFamily: "Inter, sans-serif",
-              cursor: "pointer",
-              transition: "all 200ms linear"
-            }}>
-              Разработчикам
-            </button>
-          </div>
-        </div>
-      </nav>
-
-      {/* ═══════════════════════════════════════════════════════════════ */}
+    <div className="w-full bg-bg overflow-hidden text-ink font-sans">
       {/* HERO */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <section style={{ padding: "120px 40px 120px", maxWidth: "1200px", margin: "0 auto" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "64px", alignItems: "center" }}>
-          <div>
-            <Overline>{audience === "company" ? "Для компаний" : "Для разработчиков"}</Overline>
-            <h1 style={{
-              fontFamily: "'Playfair Display', 'Lora', Georgia, serif",
-              fontWeight: 500,
-              fontSize: "clamp(36px, 5vw, 56px)",
-              lineHeight: 1.1,
-              letterSpacing: "-0.02em",
-              color: C.text,
-              margin: "0 0 24px 0"
-            }}>
-              Нанимайте только<br />проверенных разработчиков
-            </h1>
-            <p style={{
-              fontSize: "17px",
-              lineHeight: 1.65,
-              color: C.text2,
-              margin: "0 0 40px 0",
-              maxWidth: "480px"
-            }}>
-              Скрининг через ИИ-интервью с античитом и записью видео. Отсеиваем 70% кандидатов и экономим до 1.5 млн ₽ в год.
-            </p>
-            <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
-              <Button onClick={goCompany} primary>
-                {audience === "company" ? "Подключить компанию" : "Нанять"} <ArrowRight size={16} />
-              </Button>
-              <Button onClick={goDev} primary={false}>
-                Я разработчик
-              </Button>
-            </div>
-          </div>
-          <div style={{
-            position: "relative",
-            borderRadius: "8px",
-            overflow: "hidden"
-          }}>
-            {/* Декоративная подложка вместо изображения */}
-            <div style={{
-              background: C.bgGreen,
-              borderRadius: "8px",
-              padding: "48px",
-              position: "relative"
-            }}>
-              <div style={{ position: "absolute", top: "8px", left: "8px", right: "-8px", bottom: "-8px", background: C.line, borderRadius: "8px", zIndex: -1 }} />
-              <div style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "64px", fontWeight: 500, color: C.primary, lineHeight: 1, marginBottom: "16px" }}>
-                70%
-              </div>
-              <div style={{ fontSize: "14px", letterSpacing: "0.08em", textTransform: "uppercase", color: C.text2, marginBottom: "32px" }}>
-                Кандидатов отсеивается
-              </div>
-              <div style={{ height: "1px", background: C.line, margin: "24px 0" }} />
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
-                <div>
-                  <div style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "32px", fontWeight: 500, color: C.primary, lineHeight: 1 }}>3 дня</div>
-                  <div style={{ fontSize: "12px", letterSpacing: "0.08em", textTransform: "uppercase", color: C.text3, marginTop: "8px" }}>До шортлиста</div>
-                </div>
-                <div>
-                  <div style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "32px", fontWeight: 500, color: C.primary, lineHeight: 1 }}>80%</div>
-                  <div style={{ fontSize: "12px", letterSpacing: "0.08em", textTransform: "uppercase", color: C.text3, marginTop: "8px" }}>Экономия времени</div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <section className="relative pt-24 pb-16 md:pt-32 md:pb-24 overflow-hidden">
+        <div className="absolute inset-0 bg-grid-pattern opacity-20 md:opacity-50 pointer-events-none -z-10" />
+        <div className="absolute inset-0 pointer-events-none -z-10">
+          <motion.div animate={{ opacity: [0.05, 0.1, 0.05] }} transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] md:w-[900px] md:h-[900px] bg-accent rounded-full blur-[80px] md:blur-[140px]" />
         </div>
-      </section>
-
-      <SectionDivider />
-
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/* ROLE SELECTION */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <section style={{ padding: "120px 40px", maxWidth: "1200px", margin: "0 auto" }}>
-        <div style={{ textAlign: "center", marginBottom: "48px" }}>
-          <Overline>Кто вы</Overline>
-          <H2>Выберите свою роль</H2>
-          <p style={{ fontSize: "17px", color: C.text2, marginTop: "16px", maxWidth: "480px", margin: "16px auto 0" }}>
-            Мы покажем только то, что важно именно для вас.
+        <div className="max-w-[1000px] mx-auto px-6 text-center relative z-10 flex flex-col items-center">
+          <h1 className="font-heading font-extrabold text-[clamp(40px,6vw,76px)] leading-[1.1] tracking-tight text-ink mb-6 max-w-[900px]">
+            Нанимайте только <span className="text-accent">проверенных</span> разработчиков
+          </h1>
+          <p className="text-[17px] md:text-[21px] text-ink-2 font-medium leading-relaxed mb-10 max-w-[680px]">
+            Скрининг через ИИ-интервью с античитом и записью видео. Отсеиваем 70% кандидатов и экономим до 1.5 млн ₽ в год.
           </p>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
-          {[
-            { key: "company" as const, icon: Building2, title: "Ищу разработчика", desc: "Хочу быстро находить проверенных инженеров и экономить время на скрининге." },
-            { key: "developer" as const, icon: User, title: "Ищу работу", desc: "Хочу попасть в базу проверенных инженеров и получать предложения напрямую." }
-          ].map((role) => {
-            const active = audience === role.key;
-            return (
-              <button
-                key={role.key}
-                onClick={() => setAudience(role.key)}
-                style={{
-                  background: C.bgAlt,
-                  border: `1px solid ${active ? C.primary : C.line}`,
-                  borderRadius: "10px",
-                  padding: "40px 32px",
-                  textAlign: "left",
-                  cursor: "pointer",
-                  transition: "all 200ms linear",
-                  position: "relative",
-                  overflow: "hidden"
-                }}
-              >
-                <IconBadge icon={role.icon} />
-                <div style={{
-                  fontFamily: "'Playfair Display', Georgia, serif",
-                  fontSize: "22px",
-                  fontWeight: 500,
-                  color: C.text,
-                  marginBottom: "12px",
-                  lineHeight: 1.3
-                }}>
-                  {role.title}
-                </div>
-                <p style={{ fontSize: "15px", color: C.text2, lineHeight: 1.6, margin: "0 0 24px 0" }}>
-                  {role.desc}
-                </p>
-                <div style={{
-                  fontSize: "14px",
-                  fontWeight: 500,
-                  color: active ? C.primary : C.text3,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px"
-                }}>
-                  {active ? "Выбрано" : "Выбрать"} <ArrowRight size={14} />
-                </div>
-              </button>
-            );
-          })}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 w-full mt-2">
+            <button onClick={goCompany} className="group h-[56px] px-10 rounded-xl bg-accent text-white font-heading font-bold text-[15px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2 w-full sm:w-auto shadow-xl shadow-accent/20 hover:-translate-y-0.5">
+              Нанять <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+            </button>
+            <button onClick={goDev} className="group text-ink-2 hover:text-ink font-medium text-[15px] transition-colors h-[56px] px-4 w-full sm:w-auto flex items-center justify-center relative">
+              Я разработчик
+              <span className="absolute bottom-[14px] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] h-px bg-ink scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-center"></span>
+            </button>
+          </div>
         </div>
       </section>
 
-      <SectionDivider />
+      {/* ROLE SELECTION */}
+      <section className="py-16 md:py-20 relative">
+        <div className="max-w-[1100px] mx-auto px-6">
+          <div className="text-center mb-10 max-w-2xl mx-auto">
+            <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">Кто вы?</div>
+            <h2 className="font-heading text-[clamp(28px,3.5vw,40px)] font-extrabold leading-tight text-ink mb-3">Выберите свою роль</h2>
+            <p className="text-[16.0px] md:text-[16px] text-ink-3 font-medium leading-relaxed">Мы покажем только то, что важно именно для вас.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+            <motion.div initial="hidden" whileInView="visible" viewport={viewportSafe} variants={slideInLeft}>
+              <button onClick={() => setAudience("company")} className={`w-full h-full group relative text-left p-6 md:p-8 rounded-[14px] border-2 transition-all duration-300 overflow-hidden ${audience === "company" ? "border-accent bg-surface shadow-xl shadow-accent/10" : "border-line bg-surface hover:border-accent/40"}`}>
+                <div className={`relative w-14 h-14 rounded-xl flex items-center justify-center mb-5 transition-colors ${audience === "company" ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}><Building2 size={26} /></div>
+                <h3 className="relative font-heading text-[22px] font-bold text-ink mb-2">Ищу разработчика</h3>
+                <p className="relative text-[15.0px] text-ink-3 font-medium leading-relaxed mb-4">Хочу быстро находить проверенных инженеров и экономить время на скрининге.</p>
+                <div className={`relative inline-flex items-center gap-2 text-[14.0px] font-bold font-heading ${audience === "company" ? "text-accent" : "text-ink-3"}`}>{audience === "company" ? "Выбрано" : "Выбрать"}<ArrowRight size={14} /></div>
+              </button>
+            </motion.div>
+            <motion.div initial="hidden" whileInView="visible" viewport={viewportSafe} variants={slideInRight}>
+              <button onClick={() => setAudience("developer")} className={`w-full h-full group relative text-left p-6 md:p-8 rounded-[14px] border-2 transition-all duration-300 overflow-hidden ${audience === "developer" ? "border-accent bg-surface shadow-xl shadow-accent/10" : "border-line bg-surface hover:border-accent/40"}`}>
+                <div className={`relative w-14 h-14 rounded-xl flex items-center justify-center mb-5 transition-colors ${audience === "developer" ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}><User size={26} /></div>
+                <h3 className="relative font-heading text-[22px] font-bold text-ink mb-2">Ищу работу</h3>
+                <p className="relative text-[15.0px] text-ink-3 font-medium leading-relaxed mb-4">Хочу попасть в базу проверенных инженеров и получать предложения напрямую.</p>
+                <div className={`relative inline-flex items-center gap-2 text-[14.0px] font-bold font-heading ${audience === "developer" ? "text-accent" : "text-ink-3"}`}>{audience === "developer" ? "Выбрано" : "Выбрать"}<ArrowRight size={14} /></div>
+              </button>
+            </motion.div>
+          </div>
+        </div>
+      </section>
 
-      <AnimatePresence mode="wait">
+      <AnimatePresence>
         <motion.div key={audience} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
           {audience === "company" ? (
             <>
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              {/* ВЕРУМ VS ОБЫЧНЫЙ НАЙМ */}
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              <section style={{ padding: "120px 40px", background: C.bgAlt }}>
-                <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-                  <div style={{ textAlign: "center", marginBottom: "48px" }}>
-                    <Overline>Сравнение</Overline>
-                    <H2>Верум vs Обычный найм</H2>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
-                    <Card>
-                      <div style={{ fontSize: "12px", letterSpacing: "0.18em", textTransform: "uppercase", color: C.text3, marginBottom: "24px" }}>Обычный найм</div>
-                      <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                        {COMPARISON.map((row, i) => (
-                          <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: "16px", padding: "16px 0", borderBottom: i < COMPARISON.length - 1 ? `1px solid ${C.line}` : "none" }}>
-                            <div style={{ width: "20px", height: "20px", borderRadius: "50%", background: C.bgGreen, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: "2px" }}>
-                              <X size={12} strokeWidth={2} style={{ color: C.text3 }} />
-                            </div>
-                            <span style={{ fontSize: "15px", color: C.text2, lineHeight: 1.5 }}>{row[0]}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </Card>
-                    <Card glass>
-                      <div style={{ fontSize: "12px", letterSpacing: "0.18em", textTransform: "uppercase", color: C.primaryHover, marginBottom: "24px" }}>С Верум</div>
-                      <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                        {COMPARISON.map((row, i) => (
-                          <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: "16px", padding: "16px 0", borderBottom: i < COMPARISON.length - 1 ? `1px solid rgba(224,221,213,0.5)` : "none" }}>
-                            <div style={{ width: "20px", height: "20px", borderRadius: "50%", background: C.primary, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: "2px" }}>
-                              <Check size={12} strokeWidth={2.5} style={{ color: C.bg }} />
-                            </div>
-                            <span style={{ fontSize: "15px", color: C.text, lineHeight: 1.5, fontWeight: 500 }}>{row[1]}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </Card>
-                  </div>
-                </div>
-              </section>
-
-              <SectionDivider />
-
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              {/* ЦИФРЫ */}
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              <section style={{ padding: "120px 40px", background: C.bgGreen }}>
-                <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-                  <div style={{ textAlign: "center", marginBottom: "48px" }}>
-                    <Overline>Цифры</Overline>
-                    <H2>Результаты в деньгах и времени</H2>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "24px" }}>
+              <SectionDivider icon={TrendingUp} />
+              <section className="py-16 md:py-20 bg-bg">
+                <div className="max-w-[1400px] mx-auto px-6">
+                  <div className="text-center mb-14 max-w-2xl mx-auto"><AccentTitle>Результаты в деньгах и времени</AccentTitle></div>
+                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12">
                     {METRICS.map((m, i) => (
-                      <div key={i} style={{ textAlign: "center", padding: "24px" }}>
-                        <div style={{
-                          fontFamily: "'Playfair Display', Georgia, serif",
-                          fontSize: "clamp(40px, 5vw, 64px)",
-                          fontWeight: 500,
-                          color: C.primary,
-                          lineHeight: 1,
-                          marginBottom: "16px"
-                        }}>
-                          {m.value}
-                        </div>
-                        <div style={{
-                          fontSize: "14px",
-                          letterSpacing: "0.08em",
-                          textTransform: "uppercase",
-                          color: C.text2
-                        }}>
-                          {m.label}
-                        </div>
-                      </div>
+                      <motion.div variants={fadeUp} key={i} className="text-center">
+                        <div className="w-14 h-14 rounded-[14px] bg-accent/10 flex items-center justify-center text-accent mx-auto mb-4"><m.icon size={26} /></div>
+                        <div className="font-heading text-[36px] md:text-[44px] font-extrabold text-ink leading-none mb-2">{m.value}</div>
+                        <div className="text-[14.0px] md:text-[15.0px] font-semibold text-ink-3">{m.label}</div>
+                      </motion.div>
                     ))}
+                  </motion.div>
+                </div>
+              </section>
+
+              <SectionDivider icon={Scale} />
+              <section className="py-16 md:py-20 bg-bg">
+                <div className="max-w-[1200px] mx-auto px-6">
+                  <div className="text-center mb-12"><AccentTitle>Верум vs Обычный найм</AccentTitle></div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                    <motion.div initial="hidden" whileInView="visible" viewport={viewportSafe} variants={slideInLeft} className="bg-surface border border-line rounded-[14px] p-6 md:p-8">
+                      <h3 className="font-heading text-[18px] font-bold text-ink-3 mb-6 pb-4 border-b border-line">Обычный найм</h3>
+                      <ul className="space-y-4">{COMPARISON.map((row, i) => (<li key={i} className="flex items-start gap-3"><div className="w-6 h-6 rounded-full bg-ink-4/10 flex items-center justify-center shrink-0 mt-0.5"><XCircle size={14} className="text-ink-4" /></div><span className="text-[16.0px] text-ink-3 font-medium leading-relaxed">{row[0]}</span></li>))}</ul>
+                    </motion.div>
+                    <motion.div initial="hidden" whileInView="visible" viewport={viewportSafe} variants={slideInRight} className="bg-surface border-2 border-accent rounded-[14px] p-6 md:p-8 relative overflow-hidden">
+                      <h3 className="font-heading text-[18px] font-bold text-accent mb-6 pb-4 border-b border-line flex items-center gap-2"><ShieldCheck size={20} /> С Верум</h3>
+                      <ul className="space-y-4">{COMPARISON.map((row, i) => (<li key={i} className="flex items-start gap-3"><div className="w-6 h-6 rounded-full bg-accent/15 flex items-center justify-center shrink-0 mt-0.5"><Check size={14} className="text-accent" /></div><span className="text-[15px] text-ink font-semibold leading-relaxed">{row[1]}</span></li>))}</ul>
+                    </motion.div>
                   </div>
                 </div>
               </section>
 
-              <SectionDivider />
-
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              {/* ТЕХНОЛОГИЯ */}
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              <section style={{ padding: "120px 40px" }}>
-                <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-                  <div style={{ textAlign: "center", marginBottom: "48px" }}>
-                    <Overline>Технология</Overline>
-                    <H2>Заменяет 20 часов собеседований</H2>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "24px" }}>
-                    {WHY_US.map((f, i) => (
-                      <Card key={i}>
-                        <IconBadge icon={f.icon} />
-                        <div style={{
-                          fontFamily: "'Playfair Display', Georgia, serif",
-                          fontSize: "22px",
-                          fontWeight: 500,
-                          color: C.text,
-                          marginBottom: "12px",
-                          lineHeight: 1.3
-                        }}>
-                          {f.title}
-                        </div>
-                        <p style={{ fontSize: "15px", color: C.text2, lineHeight: 1.6, margin: 0 }}>
-                          {f.desc}
-                        </p>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              </section>
-
-              <SectionDivider />
-
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              {/* 4 ШАГА */}
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              <section style={{ padding: "120px 40px", background: C.bgAlt }}>
-                <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-                  <div style={{ textAlign: "center", marginBottom: "48px" }}>
-                    <Overline>Процесс</Overline>
-                    <H2>От вакансии до финалиста — 4 шага</H2>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "24px" }}>
+              <SectionDivider icon={Route} />
+              <section className="py-16 md:py-20 bg-bg">
+                <div className="max-w-[1400px] mx-auto px-6">
+                  <div className="text-center mb-16"><AccentTitle>От вакансии до финалиста — 4 шага</AccentTitle></div>
+                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-4 gap-8 md:gap-4 relative">
                     {STEPS.map((step, i) => (
-                      <div key={i} style={{ position: "relative" }}>
-                        <div style={{
-                          fontFamily: "'Playfair Display', Georgia, serif",
-                          fontSize: "48px",
-                          fontWeight: 500,
-                          color: C.sage,
-                          lineHeight: 1,
-                          marginBottom: "16px"
-                        }}>
-                          {step.num}
-                        </div>
-                        <IconBadge icon={step.icon} />
-                        <div style={{
-                          fontFamily: "'Playfair Display', Georgia, serif",
-                          fontSize: "20px",
-                          fontWeight: 500,
-                          color: C.text,
-                          marginBottom: "8px",
-                          lineHeight: 1.3
-                        }}>
-                          {step.title}
-                        </div>
-                        <p style={{ fontSize: "15px", color: C.text2, lineHeight: 1.6, margin: 0 }}>
-                          {step.desc}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </section>
-
-              <SectionDivider />
-
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              {/* ЦЕНЫ */}
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              <section style={{ padding: "120px 40px" }}>
-                <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-                  <div style={{ textAlign: "center", marginBottom: "48px" }}>
-                    <Overline>Тарифы</Overline>
-                    <H2>Прозрачные цены без скрытых платежей</H2>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "24px" }}>
-                    {PRICING.map((plan, i) => (
-                      <Card key={i} glass={plan.featured} style={{
-                        position: "relative",
-                        display: "flex",
-                        flexDirection: "column"
-                      }}>
-                        {plan.featured && (
-                          <div style={{
-                            position: "absolute",
-                            top: "-12px",
-                            left: "50%",
-                            transform: "translateX(-50%)",
-                            background: C.primary,
-                            color: C.bg,
-                            fontSize: "11px",
-                            fontWeight: 500,
-                            letterSpacing: "0.18em",
-                            textTransform: "uppercase",
-                            padding: "6px 16px",
-                            borderRadius: "6px"
-                          }}>
-                            Популярный
+                      <motion.div variants={fadeUp} key={i} className="relative flex flex-col items-center text-center">
+                        <motion.div variants={scaleIn} className="relative mb-6">
+                          <div className="w-20 h-20 rounded-full bg-surface border-2 border-line flex items-center justify-center relative z-10"><step.icon size={30} style={{ color: step.color }} /></div>
+                          <div className="absolute -top-1 -right-1 w-8 h-8 rounded-full bg-accent text-white flex items-center justify-center font-mono text-[12px] font-bold z-20">{step.num}</div>
+                        </motion.div>
+                        <h3 className="font-heading text-[17px] font-bold text-ink mb-2">{step.title}</h3>
+                        <p className="text-[14.5px] text-ink-3 leading-relaxed font-medium">{step.desc}</p>
+                        {i < STEPS.length - 1 && (
+                          <div className="hidden md:flex absolute top-[38px] -right-[24px] w-12 items-center z-0">
+                            <div className="flex-1 h-[2px] bg-accent/30" />
+                            <ChevronRight size={16} className="text-accent/50 -ml-1" />
                           </div>
                         )}
-                        <div style={{
-                          fontFamily: "'Playfair Display', Georgia, serif",
-                          fontSize: "22px",
-                          fontWeight: 500,
-                          color: C.text,
-                          marginBottom: "8px"
-                        }}>
-                          {plan.name}
-                        </div>
-                        <div style={{
-                          fontFamily: "'Playfair Display', Georgia, serif",
-                          fontSize: "48px",
-                          fontWeight: 500,
-                          color: C.primary,
-                          lineHeight: 1,
-                          marginBottom: "24px"
-                        }}>
-                          {plan.price} <span style={{ fontSize: "16px", color: C.text3, fontFamily: "Inter, sans-serif" }}>₽/мес</span>
-                        </div>
-                        <div style={{ height: "1px", background: C.line, margin: "0 0 24px 0" }} />
-                        <ul style={{ listStyle: "none", padding: 0, margin: "0 0 32px 0", flex: 1 }}>
-                          {plan.features.map((f, j) => (
-                            <li key={j} style={{ display: "flex", alignItems: "flex-start", gap: "12px", padding: "8px 0", fontSize: "15px", color: C.text2 }}>
-                              <div style={{ width: "6px", height: "6px", borderRadius: "50%", background: C.primary, flexShrink: 0, marginTop: "7px" }} />
-                              {f}
-                            </li>
-                          ))}
-                        </ul>
-                        <Button onClick={goCompany} primary={plan.featured}>
-                          Подключить
-                        </Button>
-                      </Card>
+                      </motion.div>
                     ))}
-                  </div>
+                  </motion.div>
                 </div>
               </section>
 
-              <SectionDivider />
+              <SectionDivider icon={Target} />
+              <section className="py-16 md:py-20 bg-bg">
+                <div className="mb-12 max-w-2xl"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
+                <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                  {COMPETENCIES.map((c, i) => (
+                    <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-[14px] p-5 hover:border-accent/40">
+                      <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center text-accent mb-4"><c.icon size={22} /></div>
+                      <h3 className="font-heading text-[15px] font-bold text-ink mb-2">{c.title}</h3>
+                      <p className="text-[14.0px] text-ink-3 leading-relaxed">{c.desc}</p>
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </section>
 
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              {/* КАК НАНИМАТЬ */}
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              <section style={{ padding: "120px 40px", background: C.bgAlt }}>
-                <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-                  <div style={{ textAlign: "center", marginBottom: "48px" }}>
-                    <Overline>Методы</Overline>
-                    <H2>Как нанимать через Верум</H2>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "48px" }}>
-                    {NAV_METHODS.map((method, i) => (
-                      <Card key={i}>
-                        <div style={{ fontSize: "12px", letterSpacing: "0.18em", textTransform: "uppercase", color: C.primaryHover, marginBottom: "16px" }}>
-                          {method.badge}
-                        </div>
-                        <IconBadge icon={method.icon} />
-                        <div style={{
-                          fontFamily: "'Playfair Display', Georgia, serif",
-                          fontSize: "22px",
-                          fontWeight: 500,
-                          color: C.text,
-                          marginBottom: "12px",
-                          lineHeight: 1.3
-                        }}>
-                          {method.title}
-                        </div>
-                        <p style={{ fontSize: "15px", color: C.text2, lineHeight: 1.6, margin: "0 0 24px 0" }}>
-                          {method.desc}
-                        </p>
-                        <div style={{ height: "1px", background: C.line, margin: "0 0 24px 0" }} />
-                        <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                          {method.steps.map((text, j) => (
-                            <li key={j} style={{ display: "flex", alignItems: "flex-start", gap: "16px", padding: "8px 0", fontSize: "15px", color: C.text2 }}>
-                              <span style={{
-                                fontFamily: "'Playfair Display', Georgia, serif",
-                                fontSize: "14px",
-                                color: C.sage,
-                                fontWeight: 500,
-                                flexShrink: 0,
-                                minWidth: "20px"
-                              }}>
-                                {String(j + 1).padStart(2, "0")}
-                              </span>
-                              {text}
-                            </li>
-                          ))}
-                        </ol>
-                      </Card>
-                    ))}
-                  </div>
-                  <Card>
-                    <div style={{
-                      fontFamily: "'Playfair Display', Georgia, serif",
-                      fontSize: "22px",
-                      fontWeight: 500,
-                      color: C.text,
-                      marginBottom: "24px"
-                    }}>
-                      Стоимость открытия контактов
-                    </div>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "24px" }}>
-                      {TOKEN_COSTS.map((item, i) => (
-                        <div key={i} style={{ textAlign: "center", padding: "24px", borderRight: i < 2 ? `1px solid ${C.line}` : "none" }}>
-                          <div style={{ fontSize: "12px", letterSpacing: "0.18em", textTransform: "uppercase", color: C.primaryHover, marginBottom: "12px" }}>
-                            {item.grade}
-                          </div>
-                          <div style={{
-                            fontFamily: "'Playfair Display', Georgia, serif",
-                            fontSize: "28px",
-                            fontWeight: 500,
-                            color: C.text
-                          }}>
-                            {item.tokens}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </Card>
+              <SectionDivider icon={GitMerge} />
+              <section className="py-16 md:py-20 bg-bg">
+                <div className="mb-12 max-w-2xl"><AccentTitle>Матчинг по 7 осям</AccentTitle></div>
+                <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+                  {MATCHING.map((m, i) => (
+                    <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-xl p-5 hover:border-accent/40">
+                      <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-3"><m.icon size={20} /></div>
+                      <h3 className="font-heading text-[15px] font-bold text-ink mb-2">{m.title}</h3>
+                      <p className="text-[14.0px] text-ink-3 leading-relaxed">{m.desc}</p>
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </section>
+
+              <SectionDivider icon={CircleDollarSign} />
+              <section className="py-16 md:py-20 bg-bg">
+                <div className="text-center mb-14"><AccentTitle>Прозрачные цены без скрытых платежей</AccentTitle></div>
+                <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {PRICING.map((plan, i) => (
+                    <motion.div variants={fadeUp} key={i} className={`rounded-[14px] p-8 flex flex-col relative ${plan.featured ? "bg-surface border-2 border-accent shadow-xl" : "bg-surface border border-line"}`}>
+                      {plan.featured && <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-accent text-white text-[11px] font-bold uppercase tracking-wider z-10">Популярный</div>}
+                      <h3 className="font-heading text-[20px] font-bold text-ink mb-2">{plan.name}</h3>
+                      <p className="text-[14.0px] text-ink-3 font-medium mb-6">{plan.desc}</p>
+                      <div className="font-heading text-[36px] font-extrabold text-ink mb-6">{plan.price}<span className="text-[15.0px] text-ink-3 font-medium">/мес</span></div>
+                      <ul className="space-y-3 mb-8 flex-1">{plan.features.map((f, j) => (<li key={j} className="flex items-start gap-2.5"><Check size={16} className="text-accent shrink-0 mt-0.5" /><span className="text-[15.0px] text-ink-2 font-medium">{f}</span></li>))}</ul>
+                      <button onClick={goCompany} className={`h-[48px] rounded-xl font-heading font-bold text-[14px] transition-colors flex items-center justify-center gap-2 ${plan.featured ? "bg-accent text-white hover:bg-accent-2" : "bg-surface-2 border border-line text-ink hover:bg-surface-3"}`}>Подключить <ArrowRight size={16} /></button>
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </section>
+
+              <SectionDivider icon={ExternalLink} />
+              <section className="py-16 md:py-20 bg-bg">
+                <div className="text-center mb-14"><AccentTitle>Как нанимать через Верум</AccentTitle></div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                  {NAV_METHODS.map((method, idx) => (
+                    <motion.div initial="hidden" whileInView="visible" viewport={viewportSafe} variants={idx === 0 ? slideInLeft : slideInRight} key={idx} className={`rounded-[14px] p-8 relative overflow-hidden ${method.featured ? "bg-surface border-2 border-accent" : "bg-surface border border-line"}`}>
+                      <div className="flex items-center gap-3 mb-5"><div className={`w-12 h-12 rounded-xl flex items-center justify-center ${method.featured ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}><method.icon size={22} /></div><div><div className={`text-[12.0px] font-bold uppercase ${method.featured ? "text-accent" : "text-ink-3"}`}>{method.badge}</div><h3 className="font-heading text-[20px] font-bold text-ink">{method.title}</h3></div></div>
+                      <p className="text-[15.5px] text-ink-2 mb-5">{method.desc}</p>
+                      <ol className="space-y-3">{method.steps.map((text, i) => (<li key={i} className="flex items-start gap-3"><span className={`w-6 h-6 rounded-full text-[13.0px] font-bold flex items-center justify-center shrink-0 ${method.featured ? "bg-accent text-white" : "bg-surface-2 text-ink-2"}`}>{i + 1}</span><span className="text-[15.0px] text-ink-2 font-medium">{text}</span></li>))}</ol>
+                    </motion.div>
+                  ))}
                 </div>
+                <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={fadeUp} className="bg-surface border border-line rounded-[14px] p-8">
+                  <h3 className="font-heading text-[20px] font-bold text-ink mb-4">Стоимость открытия контактов</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {TOKEN_COSTS.map((item, i) => (<div key={i} className="bg-surface-2 border border-line rounded-xl p-5 text-center"><div className="text-[12px] text-accent mb-2">{item.grade}</div><div className="font-heading text-[24px] font-extrabold text-ink">{item.tokens}</div></div>))}
+                  </div>
+                </motion.div>
+              </section>
+
+              <SectionDivider icon={ShieldCheck} />
+              <section className="py-16 md:py-20 bg-bg">
+                <div className="mb-12 max-w-2xl"><AccentTitle>Технология, которая заменяет 20 часов собеседований</AccentTitle></div>
+                <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
+                  {WHY_US.map((f, i) => (
+                    <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-xl p-6">
+                      <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center text-accent mb-4"><f.icon size={22} /></div>
+                      <h3 className="font-heading text-[17px] font-bold text-ink mb-2">{f.title}</h3>
+                      <p className="text-[15.0px] text-ink-3 leading-relaxed font-medium">{f.desc}</p>
+                    </motion.div>
+                  ))}
+                </motion.div>
               </section>
             </>
           ) : (
             <>
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              {/* ЧТО ПРОИСХОДИТ ЗА 45–60 МИНУТ */}
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              <section style={{ padding: "120px 40px", background: C.bgAlt }}>
-                <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-                  <div style={{ textAlign: "center", marginBottom: "48px" }}>
-                    <Overline>Процесс</Overline>
-                    <H2>Что происходит за 45–60 минут</H2>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "24px" }}>
+              <SectionDivider icon={Timer} />
+              <section className="py-16 md:py-20 bg-bg">
+                <div className="max-w-[1400px] mx-auto px-6">
+                  <div className="mb-12 max-w-2xl"><AccentTitle>Что происходит за 45–60 минут</AccentTitle></div>
+                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 md:gap-5">
                     {TEST_STAGES.map((s, i) => (
-                      <Card key={i}>
-                        <div style={{
-                          fontFamily: "'Playfair Display', Georgia, serif",
-                          fontSize: "48px",
-                          fontWeight: 500,
-                          color: C.sage,
-                          lineHeight: 1,
-                          marginBottom: "16px"
-                        }}>
-                          {s.num}
-                        </div>
-                        <IconBadge icon={s.icon} />
-                        <div style={{ fontSize: "12px", letterSpacing: "0.18em", textTransform: "uppercase", color: C.primaryHover, marginBottom: "8px" }}>
-                          {s.time}
-                        </div>
-                        <div style={{
-                          fontFamily: "'Playfair Display', Georgia, serif",
-                          fontSize: "20px",
-                          fontWeight: 500,
-                          color: C.text,
-                          marginBottom: "8px",
-                          lineHeight: 1.3
-                        }}>
-                          {s.title}
-                        </div>
-                        <p style={{ fontSize: "15px", color: C.text2, lineHeight: 1.6, margin: 0 }}>
-                          {s.desc}
-                        </p>
-                      </Card>
+                      <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-[14px] p-6 flex flex-col">
+                        <motion.div variants={scaleIn} className="w-12 h-12 rounded-full bg-accent text-white flex items-center justify-center font-mono text-[14px] font-bold mb-5 shadow-lg shadow-accent/20">{s.num}</motion.div>
+                        <div className="flex items-center gap-2 mb-3"><s.icon size={16} className="text-accent" /><span className="text-[12px] font-bold text-accent bg-accent/10 px-2 py-0.5 rounded">{s.time}</span></div>
+                        <h3 className="font-heading text-[15px] font-bold text-ink mb-2">{s.title}</h3>
+                        <p className="text-[14.0px] text-ink-3 mt-auto">{s.desc}</p>
+                      </motion.div>
                     ))}
-                  </div>
-                </div>
-              </section>
-
-              <SectionDivider />
-
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              {/* ВОТ КАК ПРОХОДИТ СОБЕСЕДОВАНИЕ */}
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              <section style={{ padding: "120px 40px" }}>
-                <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-                  <div style={{ textAlign: "center", marginBottom: "48px" }}>
-                    <Overline>Формат</Overline>
-                    <H2>Вот как проходит собеседование</H2>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "64px", alignItems: "start" }}>
-                    <div>
-                      <p style={{ fontSize: "17px", color: C.text2, lineHeight: 1.65, margin: "0 0 32px 0" }}>
-                        Вы отвечаете на вопросы ИИ-судьи. Каждое интервью записывается — видео, экран, аудио. После теста модератор проверяет запись и подтверждает результат.
-                      </p>
-                      <div style={{ height: "1px", background: C.line, margin: "0 0 24px 0" }} />
-                      <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                        {["12 вопросов по вашему стеку", "Запись экрана и камеры", "Античит: фокус, DevTools, копирование", "Ручная модерация каждого теста"].map((item, i) => (
-                          <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: "16px", padding: "12px 0", fontSize: "15px", color: C.text }}>
-                            <div style={{ width: "6px", height: "6px", borderRadius: "50%", background: C.primary, flexShrink: 0, marginTop: "7px" }} />
-                            {item}
-                          </li>
+                  </motion.div>
+                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={fadeUp} className="mt-8 bg-surface border border-line rounded-[14px] p-6 md:p-7 flex flex-col md:flex-row items-start md:items-center gap-5">
+                    <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center text-accent shrink-0"><ShieldCheck size={24} /></div>
+                    <div className="flex-1">
+                      <h3 className="font-heading text-[17px] font-bold text-ink mb-1">Античит работает всё время</h3>
+                      <p className="text-[15.0px] text-ink-3">Камера и микрофон записываются, детектируется переключение вкладок, блокируются DevTools и копирование.</p>
+                      <div className="grid grid-cols-4 gap-3 mt-4">
+                        {[
+                          { Icon: Camera, label: "Камера" },
+                          { Icon: Mic, label: "Микрофон" },
+                          { Icon: Eye, label: "Фокус" },
+                          { Icon: MonitorOff, label: "DevTools" }
+                        ].map((item, i) => (
+                          <motion.div key={i} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="bg-bg-2 border-2 border-line rounded-[14px] p-3 text-center">
+                            <div className="w-6 h-6 mx-auto mb-1 flex items-center justify-center text-accent"><item.Icon size={18} /></div>
+                            <div className="text-[10px] text-ink-3 font-semibold">{item.label}</div>
+                          </motion.div>
                         ))}
-                      </ul>
+                      </div>
                     </div>
-                    <Card>
-                      <div style={{ fontSize: "12px", letterSpacing: "0.18em", textTransform: "uppercase", color: C.text3, marginBottom: "24px" }}>
-                        Пример вопроса
-                      </div>
-                      <div style={{
-                        background: C.bg,
-                        border: `1px solid ${C.line}`,
-                        borderRadius: "8px",
-                        padding: "24px",
-                        fontFamily: "'JetBrains Mono', monospace",
-                        fontSize: "13px",
-                        color: C.text2,
-                        marginBottom: "24px"
-                      }}>
-                        <div style={{ color: C.text3, marginBottom: "8px" }}>{"// Найдите проблему:"}</div>
-                        <div><span style={{ color: C.primary }}>async def</span> get_user(user_id: int):</div>
-                        <div style={{ paddingLeft: "16px" }}>query = f"SELECT * FROM users WHERE id = {'{user_id}'}"</div>
-                        <div style={{ paddingLeft: "16px" }}><span style={{ color: C.primary }}>return</span> await db.execute(query)</div>
-                      </div>
-                      <div style={{ fontSize: "14px", color: C.text3 }}>
-                        Ответ оценивает ИИ-судья по 5 компетенциям
-                      </div>
-                    </Card>
-                  </div>
+                  </motion.div>
                 </div>
               </section>
 
-              <SectionDivider />
-
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              {/* ЧТО ВЫ ПОЛУЧАЕТЕ ПОСЛЕ ТЕСТА */}
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              <section style={{ padding: "120px 40px", background: C.bgGreen }}>
-                <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-                  <div style={{ textAlign: "center", marginBottom: "48px" }}>
-                    <Overline>Результат</Overline>
-                    <H2>Что вы получаете после теста</H2>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "24px" }}>
+              <SectionDivider icon={ClipboardCheck} />
+              <section className="py-16 md:py-20 bg-bg">
+                <div className="max-w-[1400px] mx-auto px-6">
+                  <div className="text-center mb-12"><AccentTitle>Что вы получаете после теста</AccentTitle></div>
+                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
                     {TEST_RESULTS.map((f, i) => (
-                      <Card key={i}>
-                        <IconBadge icon={f.icon} />
-                        <div style={{
-                          fontFamily: "'Playfair Display', Georgia, serif",
-                          fontSize: "20px",
-                          fontWeight: 500,
-                          color: C.text,
-                          marginBottom: "8px",
-                          lineHeight: 1.3
-                        }}>
-                          {f.title}
-                        </div>
-                        <p style={{ fontSize: "15px", color: C.text2, lineHeight: 1.6, margin: 0 }}>
-                          {f.desc}
-                        </p>
-                      </Card>
+                      <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-xl p-6">
+                        <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center text-accent mb-4"><f.icon size={22} /></div>
+                        <h3 className="font-heading text-[17px] font-bold text-ink mb-2">{f.title}</h3>
+                        <p className="text-[15.0px] text-ink-3 leading-relaxed">{f.desc}</p>
+                      </motion.div>
                     ))}
-                  </div>
+                  </motion.div>
                 </div>
               </section>
 
-              <SectionDivider />
+              <SectionDivider icon={Target} />
+              <section className="py-16 md:py-20 bg-bg">
+                <div className="mb-12 max-w-2xl"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
+                <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                  {COMPETENCIES.map((c, i) => (
+                    <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-[14px] p-5 hover:border-accent/40">
+                      <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center text-accent mb-4"><c.icon size={22} /></div>
+                      <h3 className="font-heading text-[15px] font-bold text-ink mb-2">{c.title}</h3>
+                      <p className="text-[14.0px] text-ink-3 leading-relaxed">{c.desc}</p>
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </section>
 
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              {/* ХОТИТЕ В БАЗУ */}
-              {/* ═══════════════════════════════════════════════════════════════ */}
-              <section style={{ padding: "120px 40px" }}>
-                <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-                  <Card glass style={{ padding: "64px" }}>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "64px", alignItems: "center" }}>
+              <SectionDivider icon={UserCheck} />
+              <section className="py-16 md:py-20 bg-bg">
+                <div className="max-w-[1200px] mx-auto px-6">
+                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={fadeUp} className="bg-surface border-2 border-accent rounded-[14px] p-8 md:p-12 relative overflow-hidden">
+                    <div className="grid lg:grid-cols-2 gap-10 items-center relative z-10">
                       <div>
-                        <Overline>Следующий шаг</Overline>
-                        <h2 style={{
-                          fontFamily: "'Playfair Display', Georgia, serif",
-                          fontWeight: 500,
-                          fontSize: "clamp(28px, 4vw, 40px)",
-                          lineHeight: 1.2,
-                          letterSpacing: "-0.01em",
-                          color: C.text,
-                          margin: "0 0 32px 0"
-                        }}>
-                          Хотите в базу проверенных инженеров?
-                        </h2>
-                        <Button onClick={goDev} primary>
-                          Пройти тест <ArrowRight size={16} />
-                        </Button>
+                        <h2 className="font-heading text-[clamp(32px,4vw,48px)] font-extrabold leading-tight text-ink mb-4">Хотите в базу проверенных инженеров?</h2>
+                        <button onClick={goDev} className="h-[52px] px-7 rounded-xl bg-accent text-white font-heading font-bold text-[15px] hover:bg-accent-2 transition-colors flex items-center justify-center gap-2 w-full sm:w-auto">Пройти тест <ArrowRight size={18} /></button>
                       </div>
-                      <div>
-                        <div style={{ height: "1px", background: C.line, marginBottom: "24px" }} />
-                        <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                          {["Бесплатное прохождение теста", "Верифицированный профиль в базе", "Прямые контакты с компаниями", "Никаких резюме и самопрезентаций", "Тест всего за 45–60 минут"].map((item, i) => (
-                            <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: "16px", padding: "12px 0", fontSize: "15px", color: C.text }}>
-                              <div style={{ width: "6px", height: "6px", borderRadius: "50%", background: C.primary, flexShrink: 0, marginTop: "7px" }} />
-                              {item}
-                            </li>
-                          ))}
-                        </ul>
+                      <div className="space-y-3">
+                        {["Бесплатное прохождение теста", "Верифицированный профиль в базе", "Прямые контакты с компаниями", "Никаких резюме и самопрезентаций", "Тест всего за 45–60 минут"].map((item, i) => (
+                          <div key={i} className="flex items-start gap-3 bg-surface-2 border border-line rounded-xl p-4">
+                            <Check size={14} className="text-accent shrink-0 mt-0.5" />
+                            <span className="text-[15.5px] text-ink-2 font-semibold">{item}</span>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  </Card>
+                  </motion.div>
                 </div>
               </section>
             </>
@@ -966,64 +474,27 @@ export function Landing() {
         </motion.div>
       </AnimatePresence>
 
-      <SectionDivider />
-
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/* FINAL CTA */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <section style={{ padding: "120px 40px", background: C.bgAlt }}>
-        <div style={{ maxWidth: "800px", margin: "0 auto", textAlign: "center" }}>
-          <Overline>Начните сейчас</Overline>
-          <h2 style={{
-            fontFamily: "'Playfair Display', Georgia, serif",
-            fontWeight: 500,
-            fontSize: "clamp(28px, 4vw, 40px)",
-            lineHeight: 1.2,
-            letterSpacing: "-0.01em",
-            color: C.text,
-            margin: "0 0 40px 0"
-          }}>
-            {audience === "company"
-              ? "Перестаньте тратить часы на собеседования"
-              : "Получите верифицированный профиль за 45 минут"}
+      <SectionDivider icon={Sparkles} />
+      <motion.section initial="hidden" whileInView="visible" viewport={viewportConfig} variants={fadeUp} className="py-20 md:py-28 bg-bg">
+        <div className="max-w-[900px] mx-auto px-6 text-center">
+          <h2 className="font-heading text-[clamp(36px,5vw,60px)] font-extrabold leading-[1.1] text-ink mb-6">
+            {audience === "company" ? "Перестаньте тратить часы на собеседования" : "Получите верифицированный профиль за 45 минут"}
           </h2>
-          <div style={{ display: "flex", gap: "16px", justifyContent: "center", flexWrap: "wrap" }}>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
             {audience === "company" ? (
               <>
-                <Button onClick={goCompany} primary>
-                  Подключить компанию <ArrowRight size={16} />
-                </Button>
-                <Button onClick={() => setAudience("developer")} primary={false}>
-                  Я разработчик
-                </Button>
+                <button onClick={goCompany} className="h-[56px] px-8 rounded-xl bg-accent text-white font-heading font-bold text-[15px] hover:bg-accent-2 transition-colors flex items-center justify-center gap-2">Подключить компанию <ArrowRight size={18} /></button>
+                <button onClick={() => setAudience("developer")} className="h-[56px] px-8 rounded-xl bg-surface border border-line text-ink font-heading font-bold text-[15px] hover:bg-surface-2 transition-colors flex items-center justify-center gap-2">Я разработчик <ChevronRight size={18} /></button>
               </>
             ) : (
               <>
-                <Button onClick={goDev} primary>
-                  Пройти тест <ArrowRight size={16} />
-                </Button>
-                <Button onClick={() => setAudience("company")} primary={false}>
-                  Я компания
-                </Button>
+                <button onClick={goDev} className="h-[56px] px-8 rounded-xl bg-accent text-white font-heading font-bold text-[15px] hover:bg-accent-2 transition-colors flex items-center justify-center gap-2">Пройти тест <ArrowRight size={18} /></button>
+                <button onClick={() => setAudience("company")} className="h-[56px] px-8 rounded-xl bg-surface border border-line text-ink font-heading font-bold text-[15px] hover:bg-surface-2 transition-colors flex items-center justify-center gap-2">Я компания <ChevronRight size={18} /></button>
               </>
             )}
           </div>
         </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/* FOOTER */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <footer style={{ borderTop: `1px solid ${C.line}`, padding: "40px" }}>
-        <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "14px", color: C.text3 }}>
-          <div style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: "18px", color: C.primary }}>
-            Verum
-          </div>
-          <div>
-            © 2026 VerumSkills. Все права защищены.
-          </div>
-        </div>
-      </footer>
+      </motion.section>
     </div>
   );
 }
