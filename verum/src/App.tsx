@@ -89,7 +89,7 @@ function Layout() {
 export default function App() {
     const theme = useAppStore((s) => s.theme);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         document.documentElement.setAttribute("data-theme", theme);
     }, [theme]);
 
