@@ -7,7 +7,7 @@ import {
   ArrowRight, ChevronRight, ShieldCheck, FileText, Search,
   CheckCircle2, Brain, Eye, XCircle, Check, Database,
   Clock, TrendingUp, Wallet, Users, Code2,
-  Lock, Zap, Gauge, Target, Sparkles,
+  BarChart3, Lock, Zap, Gauge, Target, Sparkles,
   MessageSquare, Star, Code, Layers, ExternalLink,
   UserPlus, Timer, ClipboardCheck, UserCheck, Building2, User,
   Route, GitMerge, CircleDollarSign, Scale, Award, AlertCircle, Github, Banknote,
@@ -15,16 +15,8 @@ import {
 } from "lucide-react";
 
 const EASE = [0.16, 0.84, 0.44, 1] as const;
-
-// Только fade — без bounce/spring/парения
-const fadeUp = {
-  hidden: { opacity: 0, y: 14 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } }
-};
-const staggerContainer = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.06, delayChildren: 0.04 } }
-};
+const fadeUp = { hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } } };
+const staggerContainer = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.06, delayChildren: 0.04 } } };
 const viewportConfig = { once: true, amount: 0.15, margin: "0px 0px -60px 0px" };
 
 function SectionDivider({ icon: Icon }: { icon: any }) {
@@ -42,11 +34,7 @@ function SectionDivider({ icon: Icon }: { icon: any }) {
 }
 
 function AccentTitle({ children }: { children: ReactNode }) {
-  return (
-    <h2 className="font-heading text-[clamp(26px,3.5vw,40px)] font-bold leading-tight text-ink mb-4">
-      {children}
-    </h2>
-  );
+  return <h2 className="font-heading text-[clamp(28px,3.5vw,42px)] font-bold leading-tight text-ink mb-4">{children}</h2>;
 }
 
 const METRICS = [
@@ -148,22 +136,21 @@ export function Landing() {
   };
 
   return (
-    <div className="w-full bg-bg overflow-hidden text-ink font-sans">
-      {/* HERO — чистый, без орбов и плавающих иконок */}
+    <div className="w-full bg-bg text-ink font-sans">
+      {/* HERO */}
       <section className="relative pt-24 pb-16 md:pt-32 md:pb-24">
-        <div className="absolute inset-0 bg-grid-pattern opacity-20 md:opacity-40 pointer-events-none -z-10" />
-        <div className="max-w-[1000px] mx-auto px-4 md:px-8 lg:px-12 text-center relative z-10 flex flex-col items-center">
-          <h1 className="font-heading font-extrabold text-[clamp(34px,5.5vw,64px)] leading-[1.1] tracking-tight text-ink mb-6 max-w-[860px]">
+        <div className="max-w-[1000px] mx-auto px-4 md:px-8 lg:px-12 text-center">
+          <h1 className="font-heading font-extrabold text-[clamp(36px,5.5vw,68px)] leading-[1.1] tracking-tight text-ink mb-6">
             Нанимайте только <span className="text-accent">проверенных</span> разработчиков
           </h1>
-          <p className="text-[16px] md:text-[19px] text-ink-2 font-medium leading-relaxed mb-10 max-w-[640px]">
+          <p className="text-[16px] md:text-[19px] text-ink-2 font-medium leading-relaxed mb-10 max-w-[640px] mx-auto">
             Скрининг через ИИ-интервью с античитом и записью видео. Отсеиваем 70% кандидатов и экономим до 1.5 млн ₽ в год.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full">
-            <button onClick={goCompany} className="h-[48px] px-8 rounded-md bg-accent text-white font-heading font-semibold text-[14px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5">
+            <button onClick={goCompany} className="h-[48px] px-8 rounded-md bg-accent text-white font-heading font-semibold text-[14px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2">
               Нанять <ArrowRight size={16} />
             </button>
-            <button onClick={goDev} className="h-[48px] px-6 rounded-md border border-line text-ink-2 hover:text-ink hover:border-ink-3 font-medium text-[14px] transition-colors w-full sm:w-auto flex items-center justify-center">
+            <button onClick={goDev} className="h-[48px] px-6 rounded-md border border-line text-ink-2 hover:text-ink hover:border-ink-3 font-medium text-[14px] transition-colors">
               Я разработчик
             </button>
           </div>
@@ -173,10 +160,10 @@ export function Landing() {
       {/* ROLE SELECTION */}
       <section className="py-16 md:py-20 border-t border-line">
         <div className="max-w-[1100px] mx-auto px-4 md:px-8 lg:px-12">
-          <div className="text-center mb-10 max-w-2xl mx-auto">
+          <div className="text-center mb-10">
             <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent mb-3">Кто вы?</div>
-            <h2 className="font-heading text-[clamp(24px,3vw,34px)] font-bold leading-tight text-ink mb-3">Выберите свою роль</h2>
-            <p className="text-[15px] text-ink-3 font-medium leading-relaxed">Мы покажем только то, что важно именно для вас.</p>
+            <h2 className="font-heading text-[clamp(26px,3vw,36px)] font-bold text-ink mb-3">Выберите свою роль</h2>
+            <p className="text-[15px] text-ink-3">Мы покажем только то, что важно именно для вас.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {([
@@ -186,18 +173,11 @@ export function Landing() {
               const active = audience === role.key;
               return (
                 <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} key={role.key}>
-                  <button
-                    onClick={() => setAudience(role.key)}
-                    className={`w-full h-full text-left p-6 md:p-7 rounded-[14px] border transition-colors duration-200 ${active ? "border-accent bg-surface" : "border-line bg-surface hover:border-accent/50"}`}
-                  >
-                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center mb-4 ${active ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}>
-                      <role.icon size={22} />
-                    </div>
+                  <button onClick={() => setAudience(role.key)} className={`w-full text-left p-6 md:p-7 rounded-[14px] border-2 transition-colors duration-200 ${active ? "border-accent bg-surface" : "border-line bg-surface hover:border-accent/50"}`}>
+                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center mb-4 ${active ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}><role.icon size={22} /></div>
                     <h3 className="font-heading text-[19px] font-bold text-ink mb-2">{role.title}</h3>
-                    <p className="text-[14px] text-ink-3 font-medium leading-relaxed mb-4">{role.desc}</p>
-                    <div className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${active ? "text-accent" : "text-ink-3"}`}>
-                      {active ? "Выбрано" : "Выбрать"} <ArrowRight size={13} />
-                    </div>
+                    <p className="text-[14px] text-ink-3 mb-4">{role.desc}</p>
+                    <div className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${active ? "text-accent" : "text-ink-3"}`}>{active ? "Выбрано" : "Выбрать"} <ArrowRight size={12} /></div>
                   </button>
                 </motion.div>
               );
@@ -213,11 +193,11 @@ export function Landing() {
               <SectionDivider icon={TrendingUp} />
               <section className="py-16 md:py-20">
                 <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
-                  <div className="text-center mb-14 max-w-2xl mx-auto"><AccentTitle>Результаты в деньгах и времени</AccentTitle></div>
-                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
+                  <div className="text-center mb-14"><AccentTitle>Результаты в деньгах и времени</AccentTitle></div>
+                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-10">
                     {METRICS.map((m, i) => (
                       <motion.div variants={fadeUp} key={i} className="text-center">
-                        <div className="w-12 h-12 rounded-lg bg-accent/10 flex items-center justify-center text-accent mx-auto mb-4"><m.icon size={22} /></div>
+                        <div className="w-12 h-12 rounded-lg bg-accent/10 flex items-center justify-center text-accent mx-auto mb-3"><m.icon size={22} /></div>
                         <div className="font-heading text-[32px] md:text-[40px] font-extrabold text-ink leading-none mb-2">{m.value}</div>
                         <div className="text-[13px] md:text-[14px] font-semibold text-ink-3">{m.label}</div>
                       </motion.div>
@@ -233,21 +213,11 @@ export function Landing() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="bg-surface border border-line rounded-[14px] p-6 md:p-8">
                       <h3 className="font-heading text-[17px] font-bold text-ink-3 mb-6 pb-4 border-b border-line">Обычный найм</h3>
-                      <ul className="space-y-4">{COMPARISON.map((row, i) => (
-                        <li key={i} className="flex items-start gap-3">
-                          <div className="w-5 h-5 rounded-md bg-ink-4/10 flex items-center justify-center shrink-0 mt-0.5"><XCircle size={12} className="text-ink-4" /></div>
-                          <span className="text-[15px] text-ink-3 font-medium leading-relaxed">{row[0]}</span>
-                        </li>
-                      ))}</ul>
+                      <ul className="space-y-3">{COMPARISON.map((row, i) => (<li key={i} className="flex items-start gap-2.5"><div className="w-5 h-5 rounded-md bg-ink-4/10 flex items-center justify-center shrink-0 mt-0.5"><XCircle size={12} className="text-ink-4" /></div><span className="text-[14px] text-ink-3">{row[0]}</span></li>))}</ul>
                     </motion.div>
                     <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="bg-surface border-2 border-accent rounded-[14px] p-6 md:p-8">
                       <h3 className="font-heading text-[17px] font-bold text-accent mb-6 pb-4 border-b border-line flex items-center gap-2"><ShieldCheck size={18} /> С Верум</h3>
-                      <ul className="space-y-4">{COMPARISON.map((row, i) => (
-                        <li key={i} className="flex items-start gap-3">
-                          <div className="w-5 h-5 rounded-md bg-accent/15 flex items-center justify-center shrink-0 mt-0.5"><Check size={12} className="text-accent" /></div>
-                          <span className="text-[15px] text-ink font-semibold leading-relaxed">{row[1]}</span>
-                        </li>
-                      ))}</ul>
+                      <ul className="space-y-3">{COMPARISON.map((row, i) => (<li key={i} className="flex items-start gap-2.5"><div className="w-5 h-5 rounded-md bg-accent/15 flex items-center justify-center shrink-0 mt-0.5"><Check size={12} className="text-accent" /></div><span className="text-[14px] text-ink font-semibold">{row[1]}</span></li>))}</ul>
                     </motion.div>
                   </div>
                 </div>
@@ -260,12 +230,12 @@ export function Landing() {
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                     {STEPS.map((step, i) => (
                       <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-[14px] p-6 hover:border-accent/50 transition-colors">
-                        <div className="flex items-center justify-between mb-5">
+                        <div className="flex items-center justify-between mb-4">
                           <div className="w-11 h-11 rounded-lg bg-accent/10 flex items-center justify-center text-accent"><step.icon size={20} /></div>
                           <span className="font-mono text-[12px] font-bold text-ink-4">{step.num}</span>
                         </div>
                         <h3 className="font-heading text-[16px] font-bold text-ink mb-2">{step.title}</h3>
-                        <p className="text-[13.5px] text-ink-3 leading-relaxed font-medium">{step.desc}</p>
+                        <p className="text-[13.5px] text-ink-3">{step.desc}</p>
                       </motion.div>
                     ))}
                   </motion.div>
@@ -275,29 +245,13 @@ export function Landing() {
               <SectionDivider icon={Target} />
               <section className="py-16 md:py-20">
                 <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
-                  <div className="mb-12 max-w-2xl"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
+                  <div className="mb-12"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                     {COMPETENCIES.map((c, i) => (
                       <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-lg p-5 hover:border-accent/50 transition-colors">
-                        <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-4"><c.icon size={20} /></div>
+                        <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-3"><c.icon size={20} /></div>
                         <h3 className="font-heading text-[14px] font-bold text-ink mb-2">{c.title}</h3>
-                        <p className="text-[13px] text-ink-3 leading-relaxed">{c.desc}</p>
-                      </motion.div>
-                    ))}
-                  </motion.div>
-                </div>
-              </section>
-
-              <SectionDivider icon={GitMerge} />
-              <section className="py-16 md:py-20">
-                <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
-                  <div className="mb-12 max-w-2xl"><AccentTitle>Матчинг по 7 осям</AccentTitle></div>
-                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {MATCHING.map((m, i) => (
-                      <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-lg p-5 hover:border-accent/50 transition-colors">
-                        <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-3"><m.icon size={18} /></div>
-                        <h3 className="font-heading text-[14px] font-bold text-ink mb-2">{m.title}</h3>
-                        <p className="text-[13px] text-ink-3 leading-relaxed">{m.desc}</p>
+                        <p className="text-[13px] text-ink-3">{c.desc}</p>
                       </motion.div>
                     ))}
                   </motion.div>
@@ -313,12 +267,10 @@ export function Landing() {
                       <motion.div variants={fadeUp} key={i} className={`rounded-[14px] p-7 flex flex-col relative border ${plan.featured ? "border-2 border-accent bg-surface" : "border-line bg-surface"}`}>
                         {plan.featured && <div className="absolute -top-2.5 left-6 px-2.5 py-0.5 rounded-sm bg-accent text-white text-[10px] font-bold uppercase tracking-wider">Популярный</div>}
                         <h3 className="font-heading text-[19px] font-bold text-ink mb-1.5">{plan.name}</h3>
-                        <p className="text-[13px] text-ink-3 font-medium mb-6">{plan.desc}</p>
+                        <p className="text-[13px] text-ink-3 mb-6">{plan.desc}</p>
                         <div className="font-heading text-[32px] font-extrabold text-ink mb-6">{plan.price}<span className="text-[14px] text-ink-3 font-medium">/мес</span></div>
-                        <ul className="space-y-2.5 mb-8 flex-1">{plan.features.map((f, j) => (
-                          <li key={j} className="flex items-start gap-2.5"><Check size={14} className="text-accent shrink-0 mt-0.5" /><span className="text-[14px] text-ink-2 font-medium">{f}</span></li>
-                        ))}</ul>
-                        <button onClick={goCompany} className={`h-[44px] rounded-md font-heading font-semibold text-[13px] transition-colors flex items-center justify-center gap-2 ${plan.featured ? "bg-accent text-white hover:bg-accent-2" : "bg-surface-2 border border-line text-ink hover:bg-surface-3"}`}>Подключить <ArrowRight size={14} /></button>
+                        <ul className="space-y-2.5 mb-8 flex-1">{plan.features.map((f, j) => (<li key={j} className="flex items-start gap-2"><Check size={14} className="text-accent shrink-0 mt-0.5" /><span className="text-[14px] text-ink-2">{f}</span></li>))}</ul>
+                        <button onClick={goCompany} className={`h-[44px] rounded-md font-heading font-semibold text-[13px] transition-colors ${plan.featured ? "bg-accent text-white hover:bg-accent-2" : "bg-surface-2 border border-line text-ink hover:bg-surface-3"}`}>Подключить <ArrowRight size={14} /></button>
                       </motion.div>
                     ))}
                   </motion.div>
@@ -332,32 +284,22 @@ export function Landing() {
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5 mb-5">
                     {NAV_METHODS.map((method, idx) => (
                       <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} key={idx} className={`rounded-[14px] p-7 border ${method.featured ? "border-2 border-accent bg-surface" : "border-line bg-surface"}`}>
-                        <div className="flex items-center gap-3 mb-5">
-                          <div className={`w-11 h-11 rounded-lg flex items-center justify-center ${method.featured ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}><method.icon size={20} /></div>
+                        <div className="flex items-center gap-2.5 mb-4">
+                          <div className={`w-10 h-10 rounded-md flex items-center justify-center ${method.featured ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}><method.icon size={20} /></div>
                           <div>
                             <div className={`text-[11px] font-bold uppercase ${method.featured ? "text-accent" : "text-ink-3"}`}>{method.badge}</div>
                             <h3 className="font-heading text-[18px] font-bold text-ink">{method.title}</h3>
                           </div>
                         </div>
                         <p className="text-[14px] text-ink-2 mb-5">{method.desc}</p>
-                        <ol className="space-y-2.5">{method.steps.map((text, i) => (
-                          <li key={i} className="flex items-start gap-3">
-                            <span className={`w-5 h-5 rounded-md text-[11px] font-bold flex items-center justify-center shrink-0 ${method.featured ? "bg-accent text-white" : "bg-surface-2 text-ink-2"}`}>{i + 1}</span>
-                            <span className="text-[14px] text-ink-2 font-medium">{text}</span>
-                          </li>
-                        ))}</ol>
+                        <ol className="space-y-2">{method.steps.map((text, i) => (<li key={i} className="flex items-start gap-2.5"><span className={`w-5 h-5 rounded-sm text-[11px] font-bold flex items-center justify-center shrink-0 ${method.featured ? "bg-accent text-white" : "bg-surface-2 text-ink-2"}`}>{i + 1}</span><span className="text-[14px] text-ink-2">{text}</span></li>))}</ol>
                       </motion.div>
                     ))}
                   </div>
                   <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="bg-surface border border-line rounded-[14px] p-7">
                     <h3 className="font-heading text-[18px] font-bold text-ink mb-5">Стоимость открытия контактов</h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {TOKEN_COSTS.map((item, i) => (
-                        <div key={i} className="bg-surface-2 border border-line rounded-lg p-5 text-center">
-                          <div className="text-[11px] font-semibold uppercase tracking-wider text-accent mb-2">{item.grade}</div>
-                          <div className="font-heading text-[22px] font-extrabold text-ink">{item.tokens}</div>
-                        </div>
-                      ))}
+                      {TOKEN_COSTS.map((item, i) => (<div key={i} className="bg-surface-2 border border-line rounded-lg p-5 text-center"><div className="text-[11px] font-semibold uppercase tracking-wider text-accent mb-2">{item.grade}</div><div className="font-heading text-[22px] font-extrabold text-ink">{item.tokens}</div></div>))}
                     </div>
                   </motion.div>
                 </div>
@@ -366,13 +308,13 @@ export function Landing() {
               <SectionDivider icon={ShieldCheck} />
               <section className="py-16 md:py-20">
                 <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
-                  <div className="mb-12 max-w-2xl"><AccentTitle>Технология, которая заменяет 20 часов собеседований</AccentTitle></div>
+                  <div className="mb-12"><AccentTitle>Технология, которая заменяет 20 часов собеседований</AccentTitle></div>
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {WHY_US.map((f, i) => (
                       <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-lg p-6 hover:border-accent/50 transition-colors">
                         <div className="w-11 h-11 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-4"><f.icon size={20} /></div>
                         <h3 className="font-heading text-[16px] font-bold text-ink mb-2">{f.title}</h3>
-                        <p className="text-[14px] text-ink-3 leading-relaxed font-medium">{f.desc}</p>
+                        <p className="text-[14px] text-ink-3">{f.desc}</p>
                       </motion.div>
                     ))}
                   </motion.div>
@@ -384,7 +326,7 @@ export function Landing() {
               <SectionDivider icon={Timer} />
               <section className="py-16 md:py-20">
                 <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
-                  <div className="mb-12 max-w-2xl"><AccentTitle>Что происходит за 45–60 минут</AccentTitle></div>
+                  <div className="mb-12"><AccentTitle>Что происходит за 45–60 минут</AccentTitle></div>
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                     {TEST_STAGES.map((s, i) => (
                       <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-[14px] p-6 flex flex-col hover:border-accent/50 transition-colors">
@@ -398,13 +340,13 @@ export function Landing() {
                       </motion.div>
                     ))}
                   </motion.div>
-                  <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="mt-5 bg-surface border border-line rounded-[14px] p-6 md:p-7">
+                  <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="mt-6 bg-surface border border-line rounded-[14px] p-6 md:p-7">
                     <div className="flex items-start gap-4">
                       <div className="w-11 h-11 rounded-lg bg-accent/10 flex items-center justify-center text-accent shrink-0"><ShieldCheck size={22} /></div>
                       <div className="flex-1">
                         <h3 className="font-heading text-[16px] font-bold text-ink mb-1">Античит работает всё время</h3>
-                        <p className="text-[14px] text-ink-3">Камера и микрофон записываются, детектируется переключение вкладок, блокируются DevTools и копирование.</p>
-                        <div className="grid grid-cols-4 gap-2 mt-4">
+                        <p className="text-[14px] text-ink-3 mb-4">Камера и микрофон записываются, детектируется переключение вкладок, блокируются DevTools и копирование.</p>
+                        <div className="grid grid-cols-4 gap-2">
                           {[
                             { Icon: Camera, label: "Камера" },
                             { Icon: Mic, label: "Микрофон" },
@@ -430,9 +372,9 @@ export function Landing() {
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {TEST_RESULTS.map((f, i) => (
                       <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-lg p-6 hover:border-accent/50 transition-colors">
-                        <div className="w-11 h-11 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-4"><f.icon size={20} /></div>
+                        <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-3"><f.icon size={20} /></div>
                         <h3 className="font-heading text-[16px] font-bold text-ink mb-2">{f.title}</h3>
-                        <p className="text-[14px] text-ink-3 leading-relaxed">{f.desc}</p>
+                        <p className="text-[14px] text-ink-3">{f.desc}</p>
                       </motion.div>
                     ))}
                   </motion.div>
@@ -442,13 +384,13 @@ export function Landing() {
               <SectionDivider icon={Target} />
               <section className="py-16 md:py-20">
                 <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
-                  <div className="mb-12 max-w-2xl"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
+                  <div className="mb-12"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                     {COMPETENCIES.map((c, i) => (
                       <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-lg p-5 hover:border-accent/50 transition-colors">
-                        <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-4"><c.icon size={20} /></div>
+                        <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-3"><c.icon size={20} /></div>
                         <h3 className="font-heading text-[14px] font-bold text-ink mb-2">{c.title}</h3>
-                        <p className="text-[13px] text-ink-3 leading-relaxed">{c.desc}</p>
+                        <p className="text-[13px] text-ink-3">{c.desc}</p>
                       </motion.div>
                     ))}
                   </motion.div>
@@ -461,17 +403,10 @@ export function Landing() {
                   <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="bg-surface border-2 border-accent rounded-[14px] p-7 md:p-10">
                     <div className="grid lg:grid-cols-2 gap-8 items-center">
                       <div>
-                        <h2 className="font-heading text-[clamp(26px,3.5vw,38px)] font-bold leading-tight text-ink mb-5">Хотите в базу проверенных инженеров?</h2>
-                        <button onClick={goDev} className="h-[48px] px-7 rounded-md bg-accent text-white font-heading font-semibold text-[14px] hover:bg-accent-2 transition-colors flex items-center justify-center gap-2 w-full sm:w-auto">Пройти тест <ArrowRight size={16} /></button>
+                        <h2 className="font-heading text-[clamp(28px,3.5vw,42px)] font-bold text-ink mb-5">Хотите в базу проверенных инженеров?</h2>
+                        <button onClick={goDev} className="h-[48px] px-6 rounded-md bg-accent text-white font-heading font-semibold text-[14px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2">Пройти тест <ArrowRight size={16} /></button>
                       </div>
-                      <div className="space-y-2.5">
-                        {["Бесплатное прохождение теста", "Верифицированный профиль в базе", "Прямые контакты с компаниями", "Никаких резюме и самопрезентаций", "Тест всего за 45–60 минут"].map((item, i) => (
-                          <div key={i} className="flex items-start gap-2.5 bg-surface-2 border border-line rounded-lg p-3.5">
-                            <Check size={13} className="text-accent shrink-0 mt-0.5" />
-                            <span className="text-[14px] text-ink-2 font-semibold">{item}</span>
-                          </div>
-                        ))}
-                      </div>
+                      <div className="space-y-2.5">{["Бесплатное прохождение теста", "Верифицированный профиль в базе", "Прямые контакты с компаниями", "Никаких резюме и самопрезентаций", "Тест всего за 45–60 минут"].map((item, i) => (<div key={i} className="flex items-start gap-2.5 bg-surface-2 border border-line rounded-lg p-3.5"><Check size={12} className="text-accent shrink-0 mt-0.5" /><span className="text-[14px] text-ink-2 font-semibold">{item}</span></div>))}</div>
                     </div>
                   </motion.div>
                 </div>
@@ -484,19 +419,19 @@ export function Landing() {
       <SectionDivider icon={Sparkles} />
       <motion.section variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="py-20 md:py-24">
         <div className="max-w-[900px] mx-auto px-4 md:px-8 text-center">
-          <h2 className="font-heading text-[clamp(28px,4vw,44px)] font-extrabold leading-[1.15] text-ink mb-8">
+          <h2 className="font-heading text-[clamp(32px,4.5vw,52px)] font-extrabold leading-[1.1] text-ink mb-8">
             {audience === "company" ? "Перестаньте тратить часы на собеседования" : "Получите верифицированный профиль за 45 минут"}
           </h2>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             {audience === "company" ? (
               <>
-                <button onClick={goCompany} className="h-[48px] px-7 rounded-md bg-accent text-white font-heading font-semibold text-[14px] hover:bg-accent-2 transition-colors flex items-center justify-center gap-2">Подключить компанию <ArrowRight size={16} /></button>
-                <button onClick={() => setAudience("developer")} className="h-[48px] px-7 rounded-md bg-surface border border-line text-ink font-heading font-semibold text-[14px] hover:bg-surface-2 transition-colors flex items-center justify-center gap-2">Я разработчик <ChevronRight size={16} /></button>
+                <button onClick={goCompany} className="h-[48px] px-7 rounded-md bg-accent text-white font-heading font-semibold text-[14px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2">Подключить компанию <ArrowRight size={16} /></button>
+                <button onClick={() => setAudience("developer")} className="h-[48px] px-7 rounded-md bg-surface border border-line text-ink font-heading font-semibold text-[14px] hover:bg-surface-2 transition-colors inline-flex items-center justify-center gap-2">Я разработчик <ChevronRight size={16} /></button>
               </>
             ) : (
               <>
-                <button onClick={goDev} className="h-[48px] px-7 rounded-md bg-accent text-white font-heading font-semibold text-[14px] hover:bg-accent-2 transition-colors flex items-center justify-center gap-2">Пройти тест <ArrowRight size={16} /></button>
-                <button onClick={() => setAudience("company")} className="h-[48px] px-7 rounded-md bg-surface border border-line text-ink font-heading font-semibold text-[14px] hover:bg-surface-2 transition-colors flex items-center justify-center gap-2">Я компания <ChevronRight size={16} /></button>
+                <button onClick={goDev} className="h-[48px] px-7 rounded-md bg-accent text-white font-heading font-semibold text-[14px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2">Пройти тест <ArrowRight size={16} /></button>
+                <button onClick={() => setAudience("company")} className="h-[48px] px-7 rounded-md bg-surface border border-line text-ink font-heading font-semibold text-[14px] hover:bg-surface-2 transition-colors inline-flex items-center justify-center gap-2">Я компания <ChevronRight size={16} /></button>
               </>
             )}
           </div>
