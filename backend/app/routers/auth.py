@@ -995,7 +995,7 @@ async def send_verify_email(
                     "retry_after": retry_after,
                 },
             )
-token = secrets.token_urlsafe(32)
+    token = secrets.token_urlsafe(32)
     user.verification_token = token
     user.token_expires_at = utcnow_naive() + timedelta(hours=24)
     user.last_verify_sent_at = now
