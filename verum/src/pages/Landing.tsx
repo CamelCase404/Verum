@@ -23,11 +23,11 @@ function SectionDivider({ icon: Icon }: { icon: any }) {
   return (
     <div className="relative py-10 md:py-14 flex items-center justify-center">
       <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12 w-full flex items-center gap-6">
-        <div className="flex-1 h-px bg-line-2/60" />
+        <div className="flex-1 h-px bg-line-2" />
         <div className="relative w-10 h-10 rounded-full bg-surface border border-line flex items-center justify-center text-accent shrink-0">
           <Icon size={18} />
         </div>
-        <div className="flex-1 h-px bg-line-2/60" />
+        <div className="flex-1 h-px bg-line-2" />
       </div>
     </div>
   );
