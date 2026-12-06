@@ -13,6 +13,15 @@ from .interview_constants import STAGE0_QUESTIONS, STAGE1_QUESTIONS
 
 router_analytics = APIRouter()
 
+_GAP_HINTS = {
+    "Архитектурное мышление": "Архитектура: разберите границы компонентов и trade-offs на 2-3 реальных кейсах (очереди vs синхронные вызовы, границы транзакций); потренируйтесь объяснять выбор письменно.",
+    "Понимание кода": "Понимание кода: возьмите 3-5 сниппетов AI-кода с скрытыми дефектами контрактов библиотек, найдите баг и объясните нарушенный инвариант; сверяйтесь с документацией API.",
+    "Работа с ИИ": "Prompting: тренируйте ТЗ для ИИ-копилота по схеме вход/выход/ограничения/проверка результата; сравнивайте генерации по чек-листу edge cases.",
+    "Адаптивность": "Диагностика аварий: разберите реальные stacktrace и логи пулов/таймаутов, учитесь выводить первопричину из логов и критиковать советы ИИ.",
+    "Soft Skills": "Коммуникация: структурируйте ответы по схеме «проблема → причина → решение → проверка», избегайте обрывочных формулировок.",
+}
+
+
 class _Report(BaseModel):
     summary: str = "Резюме отсутствует."
     stages: list[StageScore] = Field(default_factory=list)
@@ -119,7 +128,7 @@ async def report(
         _strengths, _gaps = [], []
         for name, v in [("Архитектурное мышление", arch), ("Понимание кода", code), ("Работа с ИИ", prompting), ("Адаптивность", adapt), ("Soft Skills", soft)]:
             if v >= 70: _strengths.append(name)
-            elif v < 40: _gaps.append(name)
+            elif v < 40: _gaps.append(_GAP_HINTS.get(name, name))
         parsed = _Report(
             summary=f"Кандидат показал общий балл {total}/100. Сильные стороны: {', '.join(_strengths) if _strengths else 'не выявлены'}. Зоны роста: {', '.join(_gaps) if _gaps else 'не выявлены'}.",
             stages=fallback_stages,
@@ -155,7 +164,7 @@ async def report(
     if not parsed.strengths:
         parsed.strengths = [sc.skill.replace("_", " ").title() for sc in skill_parsed.skill_comments if sc.verdict == "strong"] or ["Базовое понимание кода"]
     if not parsed.gaps:
-        parsed.gaps = [sc.comment for sc in skill_parsed.skill_comments if sc.verdict == "weak"][:3] or ["Требуется больше практики"]
+        parsed.gaps = [sc.comment for sc in skill_parsed.skill_comments if sc.verdict == "weak"][:3] or [_GAP_HINTS["Понимание кода"]]
     if not skill_parsed.top_strengths:
         skill_parsed.top_strengths = parsed.strengths[:2]
     if not skill_parsed.top_gaps:

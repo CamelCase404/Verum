@@ -16,6 +16,16 @@ from .interview_agents import _evaluate_answer, _generate_pure_question
 
 router_flow = APIRouter()
 
+def _ensure_prompt_task(q_data: dict, stage: int) -> dict:
+    """Этап 0: задание ВСЕГДА требует написать промпт для ИИ, а не код."""
+    if stage == 0:
+        q = (q_data.get("question") or "").strip()
+        if "промпт" not in q.lower():
+            q_data["question"] = q + "\n\nНапишите промпт для ИИ-ассистента, который реализует описанный механизм."
+    return q_data
+
+
+
 from .interview_constants import (
     STAGE0_QUESTIONS,
     STAGE1_QUESTIONS,
@@ -163,7 +173,7 @@ async def start(
         job_id=req.job_id,
         library_id=req.library_id,
     )
-    q_data = await _generate_pure_question(0, it)
+    q_data = _ensure_prompt_task(await _generate_pure_question(0, it), 0)
 
     content_str = q_data["question"]
     if q_data.get("code"):
@@ -327,7 +337,7 @@ async def answer(
         await save(it)
         return AnswerResponse(stage=2, stage_name=STAGE_NAMES[2], finished=True)
 
-    q_data = await _generate_pure_question(it.stage, it)
+    q_data = _ensure_prompt_task(await _generate_pure_question(it.stage, it), it.stage)
     content_str = q_data["question"]
     if q_data.get("code"):
         content_str += "\n\nКод:\n" + q_data["code"]
