@@ -54,7 +54,7 @@ export default function Interview({
 
     const [totalSeconds, setTotalSeconds] = useState(0);
     const interviewStartTime = useRef<number>(Date.now());
-    const [answerSeconds, setAnswerSeconds] = useState(0);
+    const [, setAnswerSeconds] = useState(0);
     const questionStartTime = useRef<number>(Date.now());
 
     const scroller = useRef<HTMLDivElement>(null);
@@ -129,7 +129,7 @@ export default function Interview({
     if (DISABLE_ANTICHEAT) return;
     e.preventDefault();
 };
-    const blockSelect = (e: React.MouseEvent | React.TouchEvent) => {
+    const blockSelect = (e: React.SyntheticEvent) => {
     if (DISABLE_ANTICHEAT) return;
     const target = e.target as HTMLElement;
     if (target && target.tagName === "TEXTAREA") return;
@@ -503,7 +503,7 @@ export default function Interview({
         );
     return (
         <div
-            className="max-w-6xl w-full overflow-hidden mx-auto px-4 py-10 relative" onCopy={DISABLE_ANTICHEAT ? undefined : blockCopy} onCut={DISABLE_ANTICHEAT ? undefined : blockCopy} onPaste={DISABLE_ANTICHEAT ? undefined : blockCopy} onSelectStart={DISABLE_ANTICHEAT ? undefined : blockSelect} onDragStart={DISABLE_ANTICHEAT ? undefined : blockCopy}
+            className="max-w-6xl w-full overflow-hidden mx-auto px-4 py-10 relative" onCopy={DISABLE_ANTICHEAT ? undefined : blockCopy} onCut={DISABLE_ANTICHEAT ? undefined : blockCopy} onPaste={DISABLE_ANTICHEAT ? undefined : blockCopy} onSelect={DISABLE_ANTICHEAT ? undefined : blockSelect} onDragStart={DISABLE_ANTICHEAT ? undefined : blockCopy}
         >
             {showSkipModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">

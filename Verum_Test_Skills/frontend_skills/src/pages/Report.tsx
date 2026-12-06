@@ -10,7 +10,7 @@ import { motion } from "framer-motion";
 import type { ReportResponse } from "../types";
 import { SkillRadar } from "../components/SkillRadar";
 
-export default function Report({ report }: { report: ReportResponse }) {
+export default function Report({ report }: { report: ReportResponse; onRestart?: () => void }) {
     const goToDashboard = () => {
         window.location.href = "https://verumskills.ru";
     };

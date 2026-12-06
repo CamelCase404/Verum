@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader2, AlertTriangle, XCircle, FileText, CheckCircle2, ExternalLink } from "lucide-react";
+import { Loader2, AlertTriangle, XCircle, CheckCircle2, ExternalLink } from "lucide-react";
 import { api, ApiError } from "../api";
 import type { LevelId, ReportResponse } from "../types";
 
@@ -12,12 +12,7 @@ interface Props {
 
 type Phase = "pending" | "failed" | "not_found";
 
-export default function Processing({
-    interviewId,
-    level,
-    onReady,
-    onAbort,
-}: Props) {
+export default function Processing({interviewId, onReady}: Props) {
     const [phase, setPhase] = useState<Phase>("pending");
     const [elapsed, setElapsed] = useState(0);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);

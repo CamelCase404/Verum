@@ -129,11 +129,20 @@ async def report(
         for name, v in [("Архитектурное мышление", arch), ("Понимание кода", code), ("Работа с ИИ", prompting), ("Адаптивность", adapt), ("Soft Skills", soft)]:
             if v >= 70: _strengths.append(name)
             elif v < 40: _gaps.append(_GAP_HINTS.get(name, name))
+                if len(_gaps) < 2:
+            _lowest = sorted(
+                [("Архитектурное мышление", arch), ("Понимание кода", code),
+                 ("Работа с ИИ", prompting), ("Адаптивность", adapt), ("Soft Skills", soft)],
+                key=lambda kv: kv[1])[:2]
+            for _nm, _vv in _lowest:
+                _h = _GAP_HINTS.get(_nm, _nm)
+                if _h not in _gaps:
+                    _gaps.append(_h)
         parsed = _Report(
             summary=f"Кандидат показал общий балл {total}/100. Сильные стороны: {', '.join(_strengths) if _strengths else 'не выявлены'}. Зоны роста: {', '.join(_gaps) if _gaps else 'не выявлены'}.",
             stages=fallback_stages,
             strengths=_strengths or ["Ответы зафиксированы в системе."],
-            gaps=_gaps or ["Детальная ИИ-аналитика недоступна."],
+            gaps=_gaps or [_GAP_HINTS["Понимание кода"], _GAP_HINTS["Работа с ИИ"]],
             recommendation="insufficient_evidence",
         )
 
@@ -164,11 +173,15 @@ async def report(
     if not parsed.strengths:
         parsed.strengths = [sc.skill.replace("_", " ").title() for sc in skill_parsed.skill_comments if sc.verdict == "strong"] or ["Базовое понимание кода"]
     if not parsed.gaps:
-        parsed.gaps = [sc.comment for sc in skill_parsed.skill_comments if sc.verdict == "weak"][:3] or [_GAP_HINTS["Понимание кода"]]
+        parsed.gaps = [sc.comment for sc in skill_parsed.skill_comments if sc.verdict == "weak"][:3] or [_GAP_HINTS["Понимание кода"], _GAP_HINTS["Работа с ИИ"]]
     if not skill_parsed.top_strengths:
         skill_parsed.top_strengths = parsed.strengths[:2]
     if not skill_parsed.top_gaps:
         skill_parsed.top_gaps = parsed.gaps[:2]
+    if len(skill_parsed.top_gaps) < 2:
+        for _h in [_GAP_HINTS["Понимание кода"], _GAP_HINTS["Работа с ИИ"], _GAP_HINTS["Архитектурное мышление"]]:
+            if _h not in skill_parsed.top_gaps: skill_parsed.top_gaps.append(_h)
+            if len(skill_parsed.top_gaps) >= 2: break
     if not skill_parsed.ai_resume:
         skill_parsed.ai_resume = parsed.summary
     return ReportResponse(
