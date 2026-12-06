@@ -79,9 +79,13 @@ export default function Interview({
         const startCamera = async () => {
             try {
                 stream = await navigator.mediaDevices.getUserMedia({
-                    video: true,
-                    audio: true,
-                });
+                video: {
+                    width: { ideal: 640 },
+                    height: { ideal: 480 },
+                    frameRate: { ideal: 15, max: 20 },
+                },
+                audio: true,
+            });
 
                 if (!active) {
                     stream.getTracks().forEach((t) => t.stop());
@@ -91,8 +95,10 @@ export default function Interview({
                 setMediaStream(stream);
 
                 const recorder = new MediaRecorder(stream, {
-                    mimeType: "video/webm;codecs=vp8,opus",
-                });
+                mimeType: "video/webm;codecs=vp8,opus",
+                videoBitsPerSecond: 600_000,
+                audioBitsPerSecond: 64_000,
+            });
                 recorder.ondataavailable = (e) => {
                     if (e.data.size > 0) chunksRef.current.push(e.data);
                 };
@@ -329,15 +335,23 @@ export default function Interview({
                                 ? { Authorization: `Bearer ${__token}` }
                                 : {},
                         });
-                    doUpload()
-                        .then(async (r) => {
-                            console.log("[video] upload status:", r.status);
-                            if (!r.ok) {
-                                const r2 = await doUpload();
-                                console.log("[video] retry status:", r2.status);
-                            }
-                        })
-                        .catch((e) => console.error("[video] upload error", e));
+                    setMsgs((m) => [
+                        ...m,
+                        {
+                            role: "ai",
+                            text: "Загружаю видео на сервер… Не закрывайте вкладку.",
+                        },
+                    ]);
+                    try {
+                        const r = await doUpload();
+                        console.log("[video] upload status:", r.status);
+                        if (!r.ok) {
+                            const r2 = await doUpload();
+                            console.log("[video] retry status:", r2.status);
+                        }
+                    } catch (e) {
+                        console.error("[video] upload error", e);
+                    }
                 } else {
                     console.warn(
                         "[video] нет чанков для отправки (или интервью rejected)",
