@@ -129,7 +129,7 @@ async def report(
         for name, v in [("Архитектурное мышление", arch), ("Понимание кода", code), ("Работа с ИИ", prompting), ("Адаптивность", adapt), ("Soft Skills", soft)]:
             if v >= 70: _strengths.append(name)
             elif v < 40: _gaps.append(_GAP_HINTS.get(name, name))
-                if len(_gaps) < 2:
+        if len(_gaps) < 2:
             _lowest = sorted(
                 [("Архитектурное мышление", arch), ("Понимание кода", code),
                  ("Работа с ИИ", prompting), ("Адаптивность", adapt), ("Soft Skills", soft)],
