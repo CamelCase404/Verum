@@ -101,9 +101,9 @@ class SkillComment(BaseModel):
 
 
 class AnswerResponse(BaseModel):
-    @field_validator("strengths", "gaps", "top_strengths", "top_gaps", mode="before")
+    @field_validator("top_strengths", "top_gaps", mode="before")
     @classmethod
-    def _flat_report_lists(cls, v):
+    def _flat_answer_lists(cls, v):
         return _as_text_list(v)
 
     stage: int
