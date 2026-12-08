@@ -27,7 +27,7 @@ interface Props {
 
 const TOTAL_STAGES = 3;
 const TOTAL_QUESTIONS = 10;
-const DISABLE_ANTICHEAT = true;
+const DISABLE_ANTICHEAT = false;
 
 export default function Interview({
     payload,
@@ -191,7 +191,7 @@ export default function Interview({
 
     // ---------- Таймеры ----------
     useEffect(() => {
-        if (finished || failed || !isCameraReady || DISABLE_ANTICHEAT) return;
+        if (finished || failed || !isCameraReady) return;
         const timer = window.setInterval(() => {
             setTotalSeconds(
                 Math.floor((Date.now() - interviewStartTime.current) / 1000),
@@ -503,7 +503,7 @@ export default function Interview({
         );
     return (
         <div
-            className="max-w-6xl w-full overflow-hidden mx-auto px-4 py-10 relative" onCopy={DISABLE_ANTICHEAT ? undefined : blockCopy} onCut={DISABLE_ANTICHEAT ? undefined : blockCopy} onPaste={DISABLE_ANTICHEAT ? undefined : blockCopy} onSelect={DISABLE_ANTICHEAT ? undefined : blockSelect} onDragStart={DISABLE_ANTICHEAT ? undefined : blockCopy}
+            className={`max-w-6xl w-full overflow-hidden mx-auto px-4 py-10 relative ${DISABLE_ANTICHEAT ? "" : "select-none"}`} onCopy={DISABLE_ANTICHEAT ? undefined : blockCopy} onCut={DISABLE_ANTICHEAT ? undefined : blockCopy} onPaste={DISABLE_ANTICHEAT ? undefined : blockCopy} onSelect={DISABLE_ANTICHEAT ? undefined : blockSelect} onDragStart={DISABLE_ANTICHEAT ? undefined : blockCopy}
         >
             {showSkipModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
