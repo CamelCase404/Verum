@@ -24,8 +24,8 @@ export function CommandPalette() {
   const items = ACTIONS.filter((a) => !q || a.t.toLowerCase().includes(q.toLowerCase()));
   return (
     <>
-      <div onClick={togglePalette} className={cn("fixed inset-0 z-[240] bg-ink/50 backdrop-blur-sm transition-opacity", paletteOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none")} />
-      <div className={cn("fixed top-[18vh] left-1/2 -translate-x-1/2 z-[241] w-[min(560px,calc(100vw-32px))] bg-surface border border-line rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all", paletteOpen ? "opacity-100" : "opacity-0 -translate-y-2 pointer-events-none")}>
+      <div onClick={togglePalette} className={cn("fixed inset-0 z-[240] bg-ink/50 transition-opacity", paletteOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none")} />
+      <div className={cn("fixed top-[18vh] left-1/2 -translate-x-1/2 z-[241] w-[min(560px,calc(100vw-32px))] bg-surface border border-line rounded-2xl flex flex-col overflow-hidden transition-all", paletteOpen ? "opacity-100" : "opacity-0 -translate-y-2 pointer-events-none")}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск..." className="border-none px-5 py-4 text-base bg-transparent outline-none border-b border-line" />
         <div className="p-2">
           {items.map((a) => (

@@ -57,11 +57,11 @@ export function HireConfirmModal({
     };
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="bg-surface border border-line rounded-2xl p-6 sm:p-8 w-full max-w-md shadow-2xl relative"
+                className="bg-surface border border-line rounded-2xl p-6 sm:p-8 w-full max-w-md relative"
             >
                 <button onClick={onClose} className="absolute top-4 right-4 text-ink-3 hover:text-ink">
                     <X size={20} />

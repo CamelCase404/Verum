@@ -68,14 +68,14 @@ export function Drawer() {
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={toggleDrawer}
-                            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
+                            className="fixed inset-0 bg-black/60 z-[100]"
                         />
                         <motion.aside
                             initial={{ x: "-100%" }}
                             animate={{ x: 0 }}
                             exit={{ x: "-100%" }}
                             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-                            className="fixed top-0 left-0 bottom-0 w-[300px] bg-surface border-r border-line z-[101] flex flex-col shadow-2xl"
+                            className="fixed top-0 left-0 bottom-0 w-[300px] bg-surface border-r border-line z-[101] flex flex-col"
                         >
                             <div className="p-5 flex items-center justify-between border-b border-line">
                                 <Link to="/" onClick={toggleDrawer} className="font-bold text-xl">
@@ -143,13 +143,13 @@ export function Drawer() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+                        className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4"
                     >
                         <motion.div
                             initial={{ scale: 0.95, opacity: 0, y: 20 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.95, opacity: 0, y: 20 }}
-                            className="bg-surface border border-line rounded-[22px] p-6 sm:p-8 w-full max-w-md shadow-2xl relative"
+                            className="bg-surface border border-line rounded-[22px] p-6 sm:p-8 w-full max-w-md relative"
                         >
                             <div className="w-14 h-14 rounded-full bg-warn-soft text-warn flex items-center justify-center mx-auto mb-5">
                                 <Trash2 size={28} />

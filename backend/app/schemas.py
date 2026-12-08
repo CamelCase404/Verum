@@ -9,6 +9,34 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 Level = Literal["Junior", "Middle", "Senior"]
 
 
+def _as_text_list(v):
+    """LLM иногда отдаёт [{'topic':...}] вместо ['текст'] — приводим к строкам."""
+    if not isinstance(v, list):
+        return v
+    out = []
+    for item in v:
+        if isinstance(item, str):
+            t = item.strip()
+        elif isinstance(item, dict):
+            head = next((str(item[k]).strip() for k in ("topic", "title", "skill", "name", "gap", "strength") if item.get(k)), "")
+            tail = next((str(item[k]).strip() for k in ("recommendation", "comment", "description", "detail", "action", "advice", "why") if item.get(k)), "")
+            t = f"{head}: {tail}" if head and tail else (head or tail or "; ".join(
+                str(x).strip() for x in item.values() if isinstance(x, (str, int, float)) and str(x).strip()))
+        else:
+            t = str(item).strip()
+        if t:
+            out.append(t)
+    return out
+
+
+def _as_text(v):
+    if isinstance(v, dict):
+        return " ".join(str(x).strip() for x in v.values() if isinstance(x, (str, int, float)) and str(x).strip())
+    if isinstance(v, list):
+        return " ".join(str(x).strip() for x in v if str(x).strip())
+    return v if v is not None else ""
+
+
 class CatalogOption(BaseModel):
     id: str
     name: str
@@ -61,6 +89,11 @@ class AnswerRequest(BaseModel):
 
 
 class SkillComment(BaseModel):
+    @field_validator("comment", mode="before")
+    @classmethod
+    def _flat_comment(cls, v):
+        return _as_text(v)
+
     skill: str
     score: int = Field(default=0, ge=0, le=100)
     comment: str = ""
@@ -68,6 +101,11 @@ class SkillComment(BaseModel):
 
 
 class AnswerResponse(BaseModel):
+    @field_validator("strengths", "gaps", "top_strengths", "top_gaps", mode="before")
+    @classmethod
+    def _flat_report_lists(cls, v):
+        return _as_text_list(v)
+
     stage: int
     stage_name: str
     question: Optional[str] = None
@@ -86,6 +124,11 @@ class AnswerResponse(BaseModel):
 
 
 class StageScore(BaseModel):
+    @field_validator("evidence", "gaps", mode="before")
+    @classmethod
+    def _flat_stage_lists(cls, v):
+        return _as_text_list(v)
+
     stage: int
     stage_name: str
     score: int = Field(default=0, ge=0, le=100)
@@ -95,6 +138,11 @@ class StageScore(BaseModel):
 
 
 class ReportResponse(BaseModel):
+    @field_validator("strengths", "gaps", "top_strengths", "top_gaps", mode="before")
+    @classmethod
+    def _flat_report_lists(cls, v):
+        return _as_text_list(v)
+
     interview_id: str
     job_id: str | None = None
     library_id: str | None = None

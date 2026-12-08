@@ -509,7 +509,7 @@ export function PublicProfile() {
 
                                     {skills.summary && (
                                         <div className="bg-surface-2 border border-line p-4 rounded-xl space-y-4 mt-6">
-                                            {skills.ai_resume && (
+                                            {skills.ai_resume && skills.ai_resume.trim() !== (skills.summary || "").trim() && (
                                                 <div className="bg-accent-soft border border-line p-3 rounded-lg">
                                                     <h4 className="text-[13px] font-bold uppercase tracking-wider text-accent mb-1 flex items-center gap-2">
                                                         <Sparkles size={16} />{" "}

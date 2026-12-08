@@ -91,7 +91,7 @@ export function UniversalSearch() {
             <div className="w-full flex justify-center relative z-20">
                 <button 
                     onClick={handleOpen}
-                    className="w-full h-[60px] bg-surface border border-line rounded-2xl shadow-xl flex items-center px-6 gap-4 hover:border-accent transition-colors group"
+                    className="w-full h-[60px] bg-surface border border-line rounded-2xl shadow-lg flex items-center px-6 gap-4 hover:border-accent transition-colors group"
                 >
                     <Search size={20} className="text-ink-3 group-hover:text-accent transition-colors shrink-0" />
                     <span className="text-ink-2 text-[14px] sm:text-[16px] truncate text-left font-medium">Умный поиск вакансий или специалистов...</span>
@@ -102,8 +102,8 @@ export function UniversalSearch() {
             {createPortal(
                 <AnimatePresence>
                     {isOpen && (
-                        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-surface border border-line rounded-[22px] p-6 sm:p-8 w-full max-w-2xl shadow-2xl relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+                        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4">
+                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-surface border border-line rounded-[22px] p-6 sm:p-8 w-full max-w-2xl relative max-h-[90vh] overflow-y-auto custom-scrollbar">
                             <button onClick={() => setIsOpen(false)} className="absolute top-4 right-4 text-ink-3 hover:text-ink"><X size={20} /></button>
                             
                             <div className="mb-6">
@@ -120,7 +120,7 @@ export function UniversalSearch() {
                                     </button>
                                     <AnimatePresence>
                                         {openStack && (
-                                            <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1 bg-surface border border-line rounded-xl shadow-xl z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
+                                            <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1 bg-surface border border-line rounded-xl shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
                                                 <button onClick={() => handleStackSelect("")} className="w-full text-left px-4 py-2.5 text-[13px] hover:bg-surface-2">Любой</button>
                                                 {STACKS.map(s => (
                                                     <button key={s} onClick={() => handleStackSelect(s)} className="w-full text-left px-4 py-2.5 text-[13px] hover:bg-surface-2">{s}</button>
@@ -138,7 +138,7 @@ export function UniversalSearch() {
                                     </button>
                                     <AnimatePresence>
                                         {openLevel && (
-                                            <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1 bg-surface border border-line rounded-xl shadow-xl z-50 py-1">
+                                            <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1 bg-surface border border-line rounded-xl shadow-lg z-50 py-1">
                                                 <button onClick={() => { setLevel(""); setOpenLevel(false); }} className="w-full text-left px-4 py-2.5 text-[13px] hover:bg-surface-2">Любой</button>
                                                 {LEVELS.map(l => (
                                                     <button key={l} onClick={() => { setLevel(l); setOpenLevel(false); }} className="w-full text-left px-4 py-2.5 text-[13px] hover:bg-surface-2">{l}</button>
@@ -157,7 +157,7 @@ export function UniversalSearch() {
                                         </button>
                                         <AnimatePresence>
                                             {openFormat && (
-                                                <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1 bg-surface border border-line rounded-xl shadow-xl z-50 py-1">
+                                                <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1 bg-surface border border-line rounded-xl shadow-lg z-50 py-1">
                                                     <button onClick={() => { setFormat(""); setOpenFormat(false); }} className="w-full text-left px-4 py-2.5 text-[13px] hover:bg-surface-2">Любой</button>
                                                     {FORMATS.map(f => (
                                                         <button key={f} onClick={() => { setFormat(f); setOpenFormat(false); }} className="w-full text-left px-4 py-2.5 text-[13px] hover:bg-surface-2">{f}</button>
@@ -174,7 +174,7 @@ export function UniversalSearch() {
                                         </button>
                                         <AnimatePresence>
                                             {openLang && (
-                                                <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1 bg-surface border border-line rounded-xl shadow-xl z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
+                                                <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1 bg-surface border border-line rounded-xl shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
                                                     <button onClick={() => { setLang(""); setOpenLang(false); }} className="w-full text-left px-4 py-2.5 text-[13px] hover:bg-surface-2">Любой</button>
                                                     {availableLangs.map(l => (
                                                         <button key={l} onClick={() => { setLang(l); setOpenLang(false); }} className="w-full text-left px-4 py-2.5 text-[13px] hover:bg-surface-2">{l.toUpperCase()}</button>

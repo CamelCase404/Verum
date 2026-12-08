@@ -2,7 +2,7 @@ from __future__ import annotations
 import logging
 logger = logging.getLogger(__name__)
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from ..auth import UserDB, get_current_user
 from ..gigachat_client import ask_chat
 from ..interview_store import get
@@ -22,7 +22,69 @@ _GAP_HINTS = {
 }
 
 
+def _flatten_items(v):
+    """LLM иногда отдаёт [{'topic':...,'recommendation':...}] вместо ['текст']."""
+    if not isinstance(v, list):
+        return v
+    out = []
+    for item in v:
+        if isinstance(item, str):
+            t = item.strip()
+        elif isinstance(item, dict):
+            head = next((str(item[k]).strip() for k in
+                         ("topic", "title", "skill", "name", "gap", "strength")
+                         if item.get(k)), "")
+            tail = next((str(item[k]).strip() for k in
+                         ("recommendation", "comment", "description", "detail",
+                          "action", "advice", "why") if item.get(k)), "")
+            if head and tail:
+                t = f"{head}: {tail}"
+            else:
+                t = head or tail or "; ".join(
+                    str(x).strip() for x in item.values()
+                    if isinstance(x, (str, int, float)) and str(x).strip())
+        else:
+            t = str(item).strip()
+        if t:
+            out.append(t)
+    return out
+
+
+_SKILL_TEXT = {
+    "architecture": {
+        "strong": "Уверенно выделяет границы компонентов и обосновывает выбор через trade-offs; аргументация опирается на ограничения по данным и нагрузке.",
+        "ok": "Структуру решения видит, но обоснование выбора поверхностное: не хватает учёта границ транзакций и поведения под нагрузкой.",
+        "weak": "Описывает реализацию вместо архитектурного решения: границы ответственности компонентов и альтернативы не разбирает.",
+    },
+    "code_understanding": {
+        "strong": "Точно локализует дефект в чужом коде, называет нарушенный контракт библиотеки и предлагает корректный патч.",
+        "ok": "Направление проблемы находит, но причину формулирует общими словами; контракт API проверяет не всегда.",
+        "weak": "Дефект не локализует: рассуждает о симптомах, не сверяясь с контрактами и порядком вызовов библиотеки.",
+    },
+    "prompting": {
+        "strong": "Пишет ТЗ для ИИ-копилота с явными входами/выходами, ограничениями и способом проверки результата.",
+        "ok": "Требования формулирует, но edge cases и критерии приёмки проработаны частично — генерация останется неоднозначной.",
+        "weak": "Промпт сводится к пересказу задачи: нет ограничений, форматов данных и проверки корректности результата.",
+    },
+    "adaptability": {
+        "strong": "Выводит первопричину из логов, отсекает вредный совет ИИ и предлагает системное решение с проверяемым эффектом.",
+        "ok": "Диагноз ставит верно, но системное решение подменяет точечной заплаткой; совет ИИ критикует без разбора причины.",
+        "weak": "По логам первопричину не выводит; принимает рекомендацию ИИ без проверки её влияния на инцидент.",
+    },
+    "soft_skills": {
+        "strong": "Излагает по схеме проблема → причина → решение → проверка; сложные вещи объясняет ясно и без потери деталей.",
+        "ok": "Мысль прослеживается, но структура ответа рыхлая: часть выводов приходится домысливать ревьюеру.",
+        "weak": "Ответы обрывочные и несвязные: позицию защитить сложно, терминология используется неточно.",
+    },
+}
+
+
 class _Report(BaseModel):
+    @field_validator("strengths", "gaps", mode="before")
+    @classmethod
+    def _norm_report_lists(cls, v):
+        return _flatten_items(v)
+
     summary: str = "Резюме отсутствует."
     stages: list[StageScore] = Field(default_factory=list)
     strengths: list[str] = Field(default_factory=list)
@@ -37,6 +99,11 @@ class _Report(BaseModel):
     final_grade: str | None = None
 
 class _SkillReport(BaseModel):
+    @field_validator("top_strengths", "top_gaps", mode="before")
+    @classmethod
+    def _norm_skill_lists(cls, v):
+        return _flatten_items(v)
+
     skill_comments: list[SkillComment] = Field(default_factory=list)
     top_strengths: list[str] = Field(default_factory=list)
     top_gaps: list[str] = Field(default_factory=list)
@@ -125,6 +192,27 @@ async def report(
         parsed.stages = fallback_stages
     except Exception as e:
         print(f"⚠️ SYSTEM_REPORT упал: {e}")
+    if parsed is None:
+        _strengths, _gaps = [], []
+        for name, v in [("Архитектурное мышление", arch), ("Понимание кода", code), ("Работа с ИИ", prompting), ("Адаптивность", adapt), ("Soft Skills", soft)]:
+            if v >= 70: _strengths.append(name)
+            elif v < 40: _gaps.append(_GAP_HINTS.get(name, name))
+        if len(_gaps) < 2:
+            _lowest = sorted(
+                [("Архитектурное мышление", arch), ("Понимание кода", code),
+                 ("Работа с ИИ", prompting), ("Адаптивность", adapt), ("Soft Skills", soft)],
+                key=lambda kv: kv[1])[:2]
+            for _nm, _vv in _lowest:
+                _h = _GAP_HINTS.get(_nm, _nm)
+                if _h not in _gaps:
+                    _gaps.append(_h)
+        parsed = _Report(
+            summary=f"Кандидат показал общий балл {total}/100. Сильные стороны: {', '.join(_strengths) if _strengths else 'не выявлены'}. Зоны роста: {', '.join(_gaps) if _gaps else 'не выявлены'}.",
+            stages=fallback_stages,
+            strengths=_strengths or ["Ответы зафиксированы в системе."],
+            gaps=_gaps or [_GAP_HINTS["Понимание кода"], _GAP_HINTS["Работа с ИИ"]],
+            recommendation="insufficient_evidence",
+        )
         _strengths, _gaps = [], []
         for name, v in [("Архитектурное мышление", arch), ("Понимание кода", code), ("Работа с ИИ", prompting), ("Адаптивность", adapt), ("Soft Skills", soft)]:
             if v >= 70: _strengths.append(name)
@@ -153,6 +241,7 @@ async def report(
     elif initial_level == "middle" and grade == "Senior":
         grade = "Middle"
 
+    skill_parsed = None
     try:
         skill_user = (
             f"Уровень: {it.level}. Итоговый балл: {total}/100. Грейд: {grade}.\n"
@@ -163,11 +252,21 @@ async def report(
         raw_skill = await ask_chat(SYSTEM_SKILL_REPORT, history, skill_user)
         skill_parsed = _SkillReport.model_validate(_parse_json(raw_skill))
     except Exception:
+        pass
+    if skill_parsed is None:
         def _mk(sk, v):
-            return SkillComment(skill=sk, score=v, comment="Оценка по ответам.", verdict="strong" if v >= 75 else "ok" if v >= 40 else "weak")
+            vd = "strong" if v >= 75 else "ok" if v >= 40 else "weak"
+            txt = _SKILL_TEXT.get(sk, {}).get(vd, "Оценка сформирована по ответам кандидата.")
+            return SkillComment(skill=sk, score=v, comment=txt, verdict=vd)
         skill_parsed = _SkillReport(
             skill_comments=[_mk("architecture", arch), _mk("code_understanding", code), _mk("prompting", prompting), _mk("adaptability", adapt), _mk("soft_skills", soft)],
-            top_strengths=parsed.strengths[:2], top_gaps=parsed.gaps[:2], ai_resume=parsed.summary,
+            top_strengths=parsed.strengths[:2], top_gaps=parsed.gaps[:2],
+        ai_resume=(
+            f"Специалист уровня {grade}, общий балл {total}/100. "
+            f"Сильнее всего: {', '.join(parsed.strengths[:2]) or 'базовые навыки'}. "
+            f"Зона роста: {', '.join(parsed.gaps[:2]) or 'больше практики'}. "
+            f"На рынке закрывает задачи своего грейда; сложные архитектурные решения пока требуют ревью."
+        ),
         )
 
     if not parsed.strengths:

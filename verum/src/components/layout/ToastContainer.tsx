@@ -48,7 +48,7 @@ export function ToastContainer() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
             transition={{ type: "spring", stiffness: 400, damping: 25 }}
-            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-2xl border min-w-[280px] max-w-sm backdrop-blur-md ${
+            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border min-w-[280px] max-w-sm ${
               t.type === "success" 
                 ? "bg-surface border-line text-ink" 
                 : "bg-surface border-line text-ink"

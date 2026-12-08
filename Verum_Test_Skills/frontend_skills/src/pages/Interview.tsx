@@ -506,8 +506,8 @@ export default function Interview({
             className={`max-w-6xl w-full overflow-hidden mx-auto px-4 py-10 relative ${DISABLE_ANTICHEAT ? "" : "select-none"}`} onCopy={DISABLE_ANTICHEAT ? undefined : blockCopy} onCut={DISABLE_ANTICHEAT ? undefined : blockCopy} onPaste={DISABLE_ANTICHEAT ? undefined : blockCopy} onSelect={DISABLE_ANTICHEAT ? undefined : blockSelect} onDragStart={DISABLE_ANTICHEAT ? undefined : blockCopy}
         >
             {showSkipModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-                    <div className="bg-card rounded-[22px] shadow-xl p-6 max-w-sm w-full mx-4 animate-in zoom-in-95 duration-200">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+                    <div className="bg-card rounded-[22px] shadow-lg p-6 max-w-sm w-full mx-4 animate-in zoom-in-95 duration-200">
                         <AlertTriangle
                             className="text-amber-500 mx-auto mb-3"
                             size={32}

@@ -86,8 +86,8 @@ export function PublicVacancy() {
             </div>
 
             {showConfirm && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-                    <div className="bg-surface border border-line rounded-[22px] p-6 sm:p-8 w-full max-w-md shadow-2xl relative">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+                    <div className="bg-surface border border-line rounded-[22px] p-6 sm:p-8 w-full max-w-md relative">
                         <h3 className="text-xl font-bold mb-4">Начать собеседование?</h3>
                         <p className="text-ink-2 text-[14px] leading-relaxed mb-6">
                             Вы уже зарегистрированы на Verum. Для отклика на эту вакансию вам нужно будет пройти собеседование заново, даже если вы проходили его недавно.<br/><br/>

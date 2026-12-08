@@ -88,6 +88,42 @@ def _extract_json_fields(text: str) -> dict:
     return out
 
 
+def _strip_json_comments(text: str) -> str:
+    """Убирает // и /* */ комментарии вне строковых литералов."""
+    out, i, n = [], 0, len(text)
+    in_str, esc = False, False
+    while i < n:
+        ch = text[i]
+        if in_str:
+            out.append(ch)
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            i += 1
+            continue
+        if ch == '"':
+            in_str = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "/" and i + 1 < n and text[i + 1] == "/":
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        if ch == "/" and i + 1 < n and text[i + 1] == "*":
+            i += 2
+            while i + 1 < n and not (text[i] == "*" and text[i + 1] == "/"):
+                i += 1
+            i = min(n, i + 2)
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def _parse_json(content: str) -> dict:
     """Парсит JSON от GigaChat, чинит обрезку, комментарии, trailing comma."""
     if not content:
@@ -97,6 +133,7 @@ def _parse_json(content: str) -> dict:
     text = re.sub(r"\s*```$", "", text)
     text = re.sub(r',\s*([}\]])', r'\1', text)
 
+    text = _strip_json_comments(text)
     s = text.find("{")
     if s == -1:
         return {}
@@ -241,6 +278,20 @@ def _is_review_task(question: str) -> bool:
     ))
 
 
+def _repair_question(stage: int, q: dict, it) -> dict:
+    """Гарантирует инварианты этапа, не выбрасывая ответ LLM."""
+    text = (q.get("question") or "").strip()
+    low = text.lower()
+    if stage == 0 and "промпт" not in low:
+        text += "\n\nНапишите промпт для ИИ-ассистента, который реализует описанный механизм."
+    elif stage == 1 and not _is_review_task(text):
+        text = "Найдите дефект в приведённом коде, укажите нарушенный контракт и причину.\n\n" + text
+    elif stage == 2 and not _has_ai_advice(text):
+        text += "\n\nИИ-ассистент предлагает просто увеличить таймаут и повторить запрос."
+    q["question"] = text
+    return q
+
+
 async def _generate_pure_question(stage: int, it) -> dict:
     stage_desc = STAGE_DESCRIPTIONS[stage].format(
         langs=it.language_id,
@@ -329,7 +380,7 @@ async def _generate_pure_question(stage: int, it) -> dict:
                     if stage == 2 and not _has_ai_advice(parsed.get("question") or ""):
                         print(f"⚠️ attempt {attempt+1}: stage 2 без совета ИИ")
                         continue
-                return parsed
+                return _repair_question(stage, parsed, it)
         except Exception as e:
             print(f"⚠️ Generator attempt {attempt+1} error: {e}")
 
@@ -440,6 +491,32 @@ async def _evaluate_answer(
             print(f"ℹ️ score regex loose: {score}")
             return score
 
+    # ── Попытка 5: повтор с жёстким требованием JSON ──
+    if len((answer or "").strip()) > 80:
+        try:
+            _strict = prompt + "\n\nВЕРНИ ТОЛЬКО JSON: {\"rubric\": [...], \"total_score\": N}. Без markdown, без комментариев //, без текста снаружи."
+            raw2 = (await ask_chat(sys_prompt, clean_history, _strict, temperature=0.2)).strip()
+            p2 = _parse_json(raw2)
+            if p2 and "total_score" in p2:
+                try:
+                    sc2 = int(p2["total_score"])
+                    print(f"ℹ️ score после повторного запроса: {sc2}")
+                    return max(0, min(100, sc2))
+                except (ValueError, TypeError):
+                    pass
+            m2 = re.search(r'"total_score"\s*:\s*(\d+)', raw2)
+            if m2:
+                sc2 = int(m2.group(1))
+                print(f"ℹ️ score regex после повтора: {sc2}")
+                return max(0, min(100, sc2))
+            aw2 = re.findall(r'"awarded"\s*:\s*(\d+)', raw2)
+            if aw2:
+                t2 = sum(int(x) for x in aw2)
+                if 0 < t2 <= 100:
+                    print(f"ℹ️ score rubric после повтора: {t2}")
+                    return t2
+        except Exception as _e2:
+            print(f"⚠️ повтор оценщика не удался: {_e2}")
     # ── Фоллбэк: НЕ ставим 0 за содержательный ответ! ──
     answer_len = len((answer or "").strip())
     if answer_len > 80:

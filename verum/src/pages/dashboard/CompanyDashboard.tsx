@@ -227,7 +227,7 @@ export function CompanyDashboard({
             </button>
 
             {open && (
-                <div className="absolute top-full right-0 mt-1.5 w-full min-w-[140px] bg-surface border border-line rounded-xl shadow-xl z-50 py-1 overflow-hidden max-h-60 overflow-y-auto">
+                <div className="absolute top-full right-0 mt-1.5 w-full min-w-[140px] bg-surface border border-line rounded-xl shadow-lg z-50 py-1 overflow-hidden max-h-60 overflow-y-auto">
                     <button
                         onClick={() => { onChange(""); setOpen(false); }}
                         className="w-full text-left px-3.5 py-2 text-[13px] hover:bg-surface-2 flex items-center justify-between transition-colors text-ink-2"
@@ -457,7 +457,7 @@ export function CompanyDashboard({
                                             <ChevronDown size={14} className={`transition-transform ${openJob ? "rotate-180" : ""}`} />
                                         </button>
                                         {openJob && (
-                                            <div className="absolute top-full left-0 right-0 mt-1 bg-surface border border-line rounded-xl shadow-xl z-50 py-1 max-h-60 overflow-y-auto">
+                                            <div className="absolute top-full left-0 right-0 mt-1 bg-surface border border-line rounded-xl shadow-lg z-50 py-1 max-h-60 overflow-y-auto">
                                                 <button onClick={() => { resetFilters(); setOpenJob(false); }} className="w-full text-left px-3.5 py-2 text-[13px] hover:bg-surface-2 flex justify-between items-center text-ink-2">
                                                     Все {filterType === "vacancies" ? "вакансии" : "кейсы"}
                                                     {!selectedJobId && <Check size={14} className="text-accent" />}
@@ -593,13 +593,13 @@ export function CompanyDashboard({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+                        className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4"
                     >
                         <motion.div
                             initial={{ scale: 0.95, opacity: 0, y: 20 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.95, opacity: 0, y: 20 }}
-                            className="bg-surface border border-line rounded-[22px] p-6 sm:p-8 w-full max-w-md shadow-2xl relative"
+                            className="bg-surface border border-line rounded-[22px] p-6 sm:p-8 w-full max-w-md relative"
                         >
                             <div className="w-14 h-14 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto mb-5">
                                 <AlertTriangle size={28} />

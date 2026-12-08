@@ -14,8 +14,8 @@ export function CompareCandidatesModal({
 
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-surface border border-line rounded-[22px] w-[calc(100vw-2rem)] sm:w-full max-w-5xl shadow-2xl relative max-h-[90vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-surface border border-line rounded-[22px] w-[calc(100vw-2rem)] sm:w-full max-w-5xl relative max-h-[90vh] flex flex-col overflow-hidden">
         <div className="p-3 sm:p-5 border-b border-line flex justify-between items-center bg-surface-2">
           <h2 className="font-bold text-xl">Сравнение кандидатов</h2>
           <button onClick={onClose} className="text-ink-3 hover:text-ink p-1"><X size={24} /></button>

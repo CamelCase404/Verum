@@ -54,7 +54,7 @@ export default function RegisterPage() {
     if (isSuccess) {
         return (
             <div className="min-h-screen bg-bg flex items-center justify-center p-4 sm:p-8 font-sans text-ink relative">
-                <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-md bg-surface rounded-[22px] p-8 md:p-10 shadow-2xl border border-line text-center relative overflow-hidden">
+                <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-md bg-surface rounded-[22px] p-8 md:p-10 shadow-lg border border-line text-center relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-accent/20 via-accent to-accent/20" />
                     
                     <div className="w-20 h-20 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-6">
@@ -77,14 +77,14 @@ export default function RegisterPage() {
 
     return (
         <div className="min-h-screen bg-bg flex items-center justify-center p-4 sm:p-8 font-sans text-ink relative">
-            <motion.button initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} onClick={() => navigate("/")} className="absolute top-4 left-4 md:top-6 md:left-6 flex items-center gap-2 text-sm font-medium text-ink-2 hover:text-accent transition-colors bg-surface/50 backdrop-blur-sm px-4 py-2 rounded-full shadow-sm z-20">
+            <motion.button initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} onClick={() => navigate("/")} className="absolute top-4 left-4 md:top-6 md:left-6 flex items-center gap-2 text-sm font-medium text-ink-2 hover:text-accent transition-colors bg-surface/50 px-4 py-2 rounded-full shadow-sm z-20">
                 <ArrowLeft size={16} /> <span className="hidden sm:inline">Вернуться на сайт</span>
             </motion.button>
 
-            <motion.div initial="hidden" animate="visible" variants={fadeIn} className="w-[calc(100vw-2rem)] max-w-4xl bg-surface rounded-2xl md:rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row md:min-h-[600px] relative z-10 border border-line mt-0">
+            <motion.div initial="hidden" animate="visible" variants={fadeIn} className="w-[calc(100vw-2rem)] max-w-4xl bg-surface rounded-2xl md:rounded-3xl shadow-lg overflow-hidden flex flex-col md:flex-row md:min-h-[600px] relative z-10 border border-line mt-0">
                 <motion.div variants={slideLeft} className="hidden md:flex md:w-[45%] bg-accent p-8 md:p-10 flex-col items-center justify-center text-center text-white relative overflow-hidden">
                     <div className="relative z-10 space-y-2.5 sm:space-y-4">
-                        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.3, type: "spring" }} className="w-14 h-14 md:w-16 md:h-16 bg-white/10 rounded-2xl mx-auto flex items-center justify-center mb-2 md:mb-6 backdrop-blur-sm border border-white/20">
+                        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.3, type: "spring" }} className="w-14 h-14 md:w-16 md:h-16 bg-white/10 rounded-2xl mx-auto flex items-center justify-center mb-2 md:mb-6 border border-white/20">
                             <ShieldCheck size={28} className="md:w-8 md:h-8" />
                         </motion.div>
                         <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Добро пожаловать!</h2>
