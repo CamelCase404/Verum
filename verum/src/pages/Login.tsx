@@ -40,11 +40,11 @@ export default function LoginPage() {
 
     return (
         <div className="min-h-screen bg-bg flex items-center justify-center p-4 sm:p-8 font-sans text-ink relative">
-            <motion.button initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} onClick={() => navigate("/")} className="absolute top-4 left-4 md:top-6 md:left-6 flex items-center gap-2 text-sm font-medium text-ink-2 hover:text-accent transition-colors bg-surface/50 px-4 py-2 rounded-full shadow-sm z-20">
+            <motion.button initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} onClick={() => navigate("/")} className="absolute top-4 left-4 md:top-6 md:left-6 flex items-center gap-2 text-sm font-medium text-ink-2 hover:text-accent transition-colors bg-surface/50 px-4 py-2 rounded-full z-20">
                 <ArrowLeft size={16} /> <span className="hidden sm:inline">Вернуться на сайт</span>
             </motion.button>
 
-            <motion.div initial="hidden" animate="visible" variants={fadeIn} className="w-[calc(100vw-2rem)] max-w-4xl bg-surface rounded-2xl md:rounded-3xl shadow-lg overflow-hidden flex flex-col md:flex-row md:min-h-[600px] relative z-10 border border-line mt-0">
+            <motion.div initial="hidden" animate="visible" variants={fadeIn} className="w-[calc(100vw-2rem)] max-w-4xl bg-surface rounded-2xl md:rounded-3xl overflow-hidden flex flex-col md:flex-row md:min-h-[600px] relative z-10 border border-line mt-0">
                 <motion.div variants={slideLeft} className="hidden md:flex md:w-[45%] bg-accent p-8 md:p-10 flex-col items-center justify-center text-center text-white relative overflow-hidden">
                     <div className="relative z-10 space-y-2.5 sm:space-y-4">
                         <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.3, type: "spring" }} className="w-14 h-14 md:w-16 md:h-16 bg-white/10 rounded-2xl mx-auto flex items-center justify-center mb-4 md:mb-6 border border-white/20">
@@ -65,11 +65,11 @@ export default function LoginPage() {
 
                     <motion.form variants={staggerContainer} initial="hidden" animate="visible" onSubmit={handleSubmit} className="space-y-2.5 sm:space-y-4">
                         <motion.div variants={fadeUp} className="relative">
-                            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="Email" className="w-full bg-bg-2 border-none rounded-lg px-3 sm:px-4 py-2 sm:py-3.5 text-sm outline-none focus:ring-2 focus:ring-accent/50 ring-offset-0 transition-shadow duration-200 placeholder:text-ink-4" />
+                            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="Email" className="w-full bg-bg-2 border border-transparent rounded-lg px-3 sm:px-4 py-2 sm:py-3.5 text-sm outline-none focus:border-accent transition-colors duration-150 placeholder:text-ink-4" />
                             <Mail size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-ink-4" />
                         </motion.div>
                         <motion.div variants={fadeUp} className="relative">
-                            <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="Пароль" className="w-full bg-bg-2 border-none rounded-lg px-3 sm:px-4 py-2 sm:py-3.5 text-sm outline-none focus:ring-2 focus:ring-accent/50 ring-offset-0 transition-shadow duration-200 placeholder:text-ink-4" />
+                            <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="Пароль" className="w-full bg-bg-2 border border-transparent rounded-lg px-3 sm:px-4 py-2 sm:py-3.5 text-sm outline-none focus:border-accent transition-colors duration-150 placeholder:text-ink-4" />
                             <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-ink-4 hover:text-ink transition-colors focus:outline-none">
                             <AnimatePresence mode="wait" initial={false}>
                                 <motion.div
@@ -94,7 +94,7 @@ export default function LoginPage() {
                         </AnimatePresence>
 
                         <div className="pt-2 flex flex-col items-center gap-4">
-                            <motion.button type="submit" disabled={loading} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.95 }} className="bg-accent text-white font-semibold py-2.5 sm:py-3 px-10 rounded-full hover:bg-accent-2 transition-colors duration-300 shadow-lg disabled:opacity-60 flex items-center justify-center gap-2 text-sm uppercase tracking-wider w-full sm:w-auto">
+                            <motion.button type="submit" disabled={loading} className="bg-accent text-white font-semibold py-2.5 sm:py-3 px-10 rounded-full hover:bg-accent-2 transition-colors duration-300 disabled:opacity-60 flex items-center justify-center gap-2 text-sm uppercase tracking-wider w-full sm:w-auto">
                                 {loading ? <><Loader2 size={16} className="animate-spin" /> Загрузка...</> : "Войти"}
                             </motion.button>
                             <div className="text-sm text-ink-3 mt-2">
@@ -116,7 +116,7 @@ export default function LoginPage() {
                                     window.location.href = `${import.meta.env.VITE_API_URL}/api/auth/github`;
                                 }}
                                 disabled={githubLoading}
-                                className="w-12 h-12 rounded-full border border-line flex items-center justify-center text-ink-2 hover:text-ink hover:bg-surface-2 hover:border-line-2 transition-all shadow-sm disabled:opacity-50" 
+                                className="w-12 h-12 rounded-full border border-line flex items-center justify-center text-ink-2 hover:text-ink hover:bg-surface-2 hover:border-line-2 transition-all disabled:opacity-50" 
                                 title="Войти через GitHub"
                             >
                                 {githubLoading ? <Loader2 size={22} className="animate-spin text-accent" /> : <Github size={22} />}
