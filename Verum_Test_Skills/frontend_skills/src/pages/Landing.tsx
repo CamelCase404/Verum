@@ -97,6 +97,9 @@ export default function Landing({
                         "devops / sre": "devops",
                         "data / ml": "data",
                         fullstack: "fullstack",
+                    analytics: "analytics",
+                    "data analyst": "analytics",
+                    analyst: "analytics",
                     };
                     if (data.stack)
                         setStackId(
@@ -148,6 +151,8 @@ export default function Landing({
                             pytorch: "pytorch",
                             tensorflow: "tensorflow",
                             sql: "sql",
+                    bi: "bi", "power bi": "bi", powerbi: "bi", tableau: "bi",
+                    postgres: "postgres", clickhouse: "clickhouse", numpy: "numpy", dax: "powerbi",
                         };
                         const langArr = data.languages
                             .split(",")

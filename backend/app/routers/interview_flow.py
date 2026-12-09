@@ -157,9 +157,14 @@ async def start(
                 "frontend": "frontend",
                 "backend": "backend",
                 "fullstack": "fullstack",
+                "analytics": "analytics",
+                "data analyst": "analytics",
                 "gamedev": "gamedev",
                 "devops / sre": "devops",
                 "data / ml": "data",
+                "mobile": "mobile",
+                "devops": "devops",
+                "data": "data",
             }.get(job_stack_str, "backend")
             if req.stack_id != expected_stack:
                 raise HTTPException(400, "Выбранный стек не соответствует вакансии.")

@@ -4,7 +4,7 @@ import { X, Loader2, Sparkles, ChevronDown, Check, Copy, Briefcase, Globe, Link 
 import { authApi } from "@/api";
 import { toast } from "@/components/layout/ToastContainer";
 
-const STACKS = ["Mobile (iOS)","Mobile (Android)","Frontend","Backend", "Fullstack","GameDev","DevOps / SRE","Data / ML"];
+const STACKS = ["Mobile (iOS)","Mobile (Android)","Frontend","Backend", "Fullstack","GameDev","DevOps / SRE","Data / ML", "Data Analyst"];
 const LEVELS = ["Junior", "Middle", "Senior"];
 const FORMATS = ["Удалённо", "Гибрид", "Офис"];
 
@@ -47,6 +47,11 @@ STACK_LANGS["Fullstack"] = [
     ...(STACK_LANGS["Frontend"] || []),
     ...(STACK_LANGS["Backend"] || []),
 ];
+STACK_LANGS["Data Analyst"] = [
+    { id: "sql", name: "SQL", libraries: [{id: "postgres", name: "PostgreSQL"}, {id: "clickhouse", name: "ClickHouse"}] },
+    { id: "python", name: "Python", libraries: [{id: "pandas", name: "Pandas"}, {id: "numpy", name: "NumPy"}] },
+    { id: "bi", name: "BI / Визуализация", libraries: [{id: "powerbi", name: "Power BI (DAX)"}, {id: "tableau", name: "Tableau"}] },
+];
 
 const STACK_MAP: Record<string, string> = {
     "frontend": "Frontend",
@@ -60,6 +65,9 @@ const STACK_MAP: Record<string, string> = {
     "sre": "DevOps / SRE",
     "data": "Data / ML",
     "ml": "Data / ML",
+    "analytics": "Data Analyst",
+    "analyst": "Data Analyst",
+    "data analyst": "Data Analyst",
 };
 
 const STACK_MAX_LANGS: Record<string, number> = {
@@ -71,6 +79,7 @@ const STACK_MAX_LANGS: Record<string, number> = {
     "GameDev": 1,
     "DevOps / SRE": 4,
     "Data / ML": 3,
+    "Data Analyst": 3,
 };
 
 const LANG_ALIASES: Record<string, string> = {

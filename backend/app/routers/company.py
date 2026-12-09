@@ -67,6 +67,43 @@ _STACK_ALIASES = {
     "data science": "data", "ml": "data", "ai": "data",
 }
 
+_LANGS_BY_STACK = {
+    "frontend": ["js", "ts"],
+    "backend": ["python", "node", "go", "java", "csharp", "php"],
+    "fullstack": ["js", "ts", "python", "node", "go", "java", "csharp", "php"],
+    "mobile": ["swift", "kotlin", "js"],
+    "gamedev": ["csharp", "cpp", "gdscript"],
+    "data": ["python", "sql", "r"],
+    "analytics": ["sql", "python", "bi"],
+    "devops": ["docker", "k8s", "terraform", "ansible", "bash"],
+}
+
+_PROMPT_HINT = (
+    "Допустимые стеки и языки. Выбери РОВНО ОДИН язык из списка своего стека:\n"
+    "frontend: js, ts\n"
+    "backend: python, node, go, java, csharp, php\n"
+    "fullstack: js, ts, python, node, go, java, csharp, php\n"
+    "mobile: swift, kotlin, js\n"
+    "gamedev: csharp, cpp, gdscript\n"
+    "data: python, sql, r\n"
+    "analytics: sql, python, bi\n"
+    "devops: docker, k8s, terraform, ansible, bash\n"
+)
+
+_STACK_ALIASES = {
+    "frontend": "frontend", "front-end": "frontend", "front": "frontend", "фронтенд": "frontend",
+    "backend": "backend", "back-end": "backend", "back": "backend", "бэкенд": "backend",
+    "fullstack": "fullstack", "full-stack": "fullstack", "full stack": "fullstack", "фуллстек": "fullstack",
+    "mobile": "mobile", "ios": "mobile", "android": "mobile",
+    "mobile (ios)": "mobile", "mobile (android)": "mobile",
+    "gamedev": "gamedev", "game dev": "gamedev", "games": "gamedev", "игры": "gamedev",
+    "devops": "devops", "sre": "devops", "devops / sre": "devops",
+    "data": "data", "data / ml": "data", "data-science": "data", "datascience": "data",
+    "data science": "data", "ml": "data", "ai": "data",
+    "analytics": "analytics", "analyst": "analytics", "data analyst": "analytics",
+    "data analytics": "analytics", "аналитик": "analytics", "аналитик данных": "analytics", "bi": "analytics",
+}
+
 _LANG_ALIASES = {
     "javascript": "js", "js": "js", "ecmascript": "js",
     "react": "js", "react native": "js", "reactnative": "js",
@@ -75,7 +112,7 @@ _LANG_ALIASES = {
     "typescript": "ts", "ts": "ts",
     "python": "python", "py": "python", "python3": "python",
     "django": "python", "fastapi": "python", "flask": "python",
-    "pandas": "python", "pytorch": "python", "tensorflow": "python",
+    "pandas": "python", "numpy": "python",
     "node": "node", "nodejs": "node", "node.js": "node",
     "express": "node", "nestjs": "node",
     "go": "go", "golang": "go", "gin": "go", "fiber": "go",
@@ -89,8 +126,9 @@ _LANG_ALIASES = {
     "php": "php", "laravel": "php", "symfony": "php",
     "swift": "swift", "swiftui": "swift", "uikit": "swift", "objective-c": "swift",
     "kotlin": "kotlin", "jetpack compose": "kotlin", "compose": "kotlin",
-    "sql": "sql", "postgresql": "sql", "mysql": "sql",
+    "sql": "sql", "postgresql": "sql", "postgres": "sql", "mysql": "sql", "clickhouse": "sql",
     "r": "r", "tidyverse": "r",
+    "bi": "bi", "power bi": "bi", "powerbi": "bi", "tableau": "bi", "looker": "bi", "dax": "bi",
     "docker": "docker", "k8s": "k8s", "kubernetes": "k8s",
     "terraform": "terraform", "ansible": "ansible", "bash": "bash", "shell": "bash",
 }
@@ -101,11 +139,11 @@ _CROSS_STACK_LANG = {
     ("mobile", "java"): "kotlin",
     ("gamedev", "java"): "csharp",
     ("data", "java"): "python",
+    ("analytics", "java"): "python",
 }
 
 
 def _match_lang(raw: str):
-    """Точное совпадение, затем по целым словам (длинные алиасы первыми)."""
     text = (raw or "").strip().lower()
     if not text:
         return None
@@ -123,7 +161,6 @@ def _match_lang(raw: str):
 
 
 def _normalize_parse_result(data: dict) -> dict:
-    """Приводит stack и language к id, существующим в каталоге и в форме вакансии."""
     raw_stack = (data.get("stack") or "").strip().lower()
     stack = _STACK_ALIASES.get(raw_stack)
     if not stack:

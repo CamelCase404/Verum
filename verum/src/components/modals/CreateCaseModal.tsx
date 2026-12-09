@@ -4,7 +4,7 @@ import { X, Loader2, Sparkles, ChevronDown, Check } from "lucide-react";
 import { authApi } from "@/api";
 import { toast } from "@/components/layout/ToastContainer";
 
-const STACKS = ["Mobile (iOS)","Mobile (Android)","Frontend","Backend", "Fullstack","GameDev","DevOps / SRE","Data / ML"];
+const STACKS = ["Mobile (iOS)","Mobile (Android)","Frontend","Backend", "Fullstack","GameDev","DevOps / SRE","Data / ML", "Data Analyst"];
 const LEVELS = ["Junior", "Middle", "Senior"];
 const STACK_LANGS: Record<string, string[]> = {
     "Mobile (iOS)": ["Swift", "Objective-C", "SwiftUI", "UIKit", "Combine"],
@@ -20,6 +20,7 @@ STACK_LANGS["Fullstack"] = [
     ...(STACK_LANGS["Frontend"] || []),
     ...(STACK_LANGS["Backend"] || []),
 ];
+STACK_LANGS["Data Analyst"] = ["SQL", "Python", "Pandas", "NumPy", "Power BI", "Tableau", "ClickHouse"];
 
 const STACK_MAP: Record<string, string> = {
     "frontend": "Frontend",
@@ -33,6 +34,8 @@ const STACK_MAP: Record<string, string> = {
     "sre": "DevOps / SRE",
     "data": "Data / ML",
     "ml": "Data / ML",
+    "analytics": "Data Analyst",
+    "analyst": "Data Analyst",
 };
 
 const STACK_MAX_LANGS: Record<string, number> = {
@@ -44,6 +47,7 @@ const STACK_MAX_LANGS: Record<string, number> = {
     "GameDev": 1,
     "DevOps / SRE": 4,
     "Data / ML": 3,
+    "Data Analyst": 3,
 };
 
 export function CreateCaseModal({ onClose, backendUser, onRefresh }: { onClose: () => void, backendUser: any, onRefresh: () => void }) {

@@ -183,6 +183,7 @@ export function PublicProfile() {
         mobile: Smartphone,
         devops: Cloud,
         "data / ml": Database,
+        analytics: Database,
     };
 
     const LANG_ICONS: Record<string, any> = {
