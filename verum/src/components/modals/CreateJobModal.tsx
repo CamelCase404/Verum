@@ -50,7 +50,6 @@ STACK_LANGS["Fullstack"] = [
 STACK_LANGS["Data Analyst"] = [
     { id: "sql", name: "SQL", libraries: [{id: "postgres", name: "PostgreSQL"}, {id: "clickhouse", name: "ClickHouse"}] },
     { id: "python", name: "Python", libraries: [{id: "pandas", name: "Pandas"}, {id: "numpy", name: "NumPy"}] },
-    { id: "bi", name: "BI / Визуализация", libraries: [{id: "powerbi", name: "Power BI (DAX)"}, {id: "tableau", name: "Tableau"}] },
 ];
 
 const STACK_MAP: Record<string, string> = {
@@ -79,7 +78,7 @@ const STACK_MAX_LANGS: Record<string, number> = {
     "GameDev": 1,
     "DevOps / SRE": 4,
     "Data / ML": 3,
-    "Data Analyst": 3,
+    "Data Analyst": 2,
 };
 
 const LANG_ALIASES: Record<string, string> = {

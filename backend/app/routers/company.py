@@ -53,6 +53,8 @@ _PROMPT_HINT = (
     "gamedev: csharp, cpp, gdscript\n"
     "data: python, sql, r\n"
     "devops: docker, k8s, terraform, ansible, bash\n"
+    "analytics — это аналитик данных: SQL, метрики, дашборды, A/B-тесты, отчётность (НЕ обучение моделей).\n"
+    "data — это Data/ML: обучение моделей и ML-пайплайны.\n"
 )
 
 _STACK_ALIASES = {
@@ -74,7 +76,7 @@ _LANGS_BY_STACK = {
     "mobile": ["swift", "kotlin", "js"],
     "gamedev": ["csharp", "cpp", "gdscript"],
     "data": ["python", "sql", "r"],
-    "analytics": ["sql", "python", "bi"],
+    "analytics": ["sql", "python"],
     "devops": ["docker", "k8s", "terraform", "ansible", "bash"],
 }
 
@@ -86,7 +88,7 @@ _PROMPT_HINT = (
     "mobile: swift, kotlin, js\n"
     "gamedev: csharp, cpp, gdscript\n"
     "data: python, sql, r\n"
-    "analytics: sql, python, bi\n"
+    "analytics: sql, python\n"
     "devops: docker, k8s, terraform, ansible, bash\n"
 )
 
@@ -128,7 +130,6 @@ _LANG_ALIASES = {
     "kotlin": "kotlin", "jetpack compose": "kotlin", "compose": "kotlin",
     "sql": "sql", "postgresql": "sql", "postgres": "sql", "mysql": "sql", "clickhouse": "sql",
     "r": "r", "tidyverse": "r",
-    "bi": "bi", "power bi": "bi", "powerbi": "bi", "tableau": "bi", "looker": "bi", "dax": "bi",
     "docker": "docker", "k8s": "k8s", "kubernetes": "k8s",
     "terraform": "terraform", "ansible": "ansible", "bash": "bash", "shell": "bash",
 }
@@ -160,7 +161,36 @@ def _match_lang(raw: str):
     return None
 
 
-def _normalize_parse_result(data: dict) -> dict:
+_ANALYTICS_WORDS = (
+    "аналитик данных", "data analyst", "дата-аналитик", "дата аналитик",
+    "би-аналитик", "bi-аналитик", "business intelligence",
+    "дашборд", "dashboard", "отчетност", "отчётност", "визуализаци",
+    "метрик", "kpi", "ab-тест", "a/b-тест", "когорт", "воронк",
+    "sql-запрос", "сводн", "срезы данных",
+)
+_ML_WORDS = (
+    "машинное обучение", "machine learning", "ml-модел", "мл-модел",
+    "нейросет", "нейронн", "deep learning", "обучение модели",
+    "классификаци", "кластеризаци", "рекомендательн",
+    "pytorch", "tensorflow", "catboost", "xgboost",
+)
+
+
+def _stack_override(description: str, current: str) -> str:
+    """Если LLM назвал data/ml, уточняем по ключевым словам описания."""
+    if current not in ("data", "analytics"):
+        return current
+    text = (description or "").lower()
+    a = sum(1 for w in _ANALYTICS_WORDS if w in text)
+    m = sum(1 for w in _ML_WORDS if w in text)
+    if a >= 2 and a > m:
+        return "analytics"
+    if m >= 2 and m > a:
+        return "data"
+    return current
+
+
+def _normalize_parse_result(data: dict, description: str = "") -> dict:
     raw_stack = (data.get("stack") or "").strip().lower()
     stack = _STACK_ALIASES.get(raw_stack)
     if not stack:
@@ -170,6 +200,7 @@ def _normalize_parse_result(data: dict) -> dict:
             if len(alias) >= 3 and alias in raw_stack:
                 stack = _STACK_ALIASES[alias]
                 break
+    stack = _stack_override(description, stack or "backend")
     stack = stack or "backend"
     data["stack"] = stack
 
@@ -222,7 +253,7 @@ async def parse_job(req: ParseJobReq, user: UserDB = Depends(get_current_user)):
 
         data = json.loads(raw)
         print(f"🔍 parse-job: распарсен JSON: {data}")
-        data = _normalize_parse_result(data)
+        data = _normalize_parse_result(data, req.description)
         return {
             "title": data.get("title", "Разработчик"),
             "stack": data.get("stack", "frontend"),

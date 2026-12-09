@@ -215,11 +215,11 @@ STACKS = [
         max_libraries=0,
         library_required=False,
     ),
-    StackOption(
+    StackOptionStackOption(
         id="analytics",
         name="Data Analyst",
         icon="BarChart",
-        description="Аналитика данных: SQL, метрики, визуализация",
+        description="Аналитика данных: SQL, метрики, A/B-тесты, отчётность",
         languages=[
             _lang("sql", "SQL", "Table", "Запросы, агрегации, оконные функции",
                   libraries=[_opt("postgres", "PostgreSQL", "Boxes", "Реляционная СУБД"),
@@ -227,11 +227,8 @@ STACKS = [
             _lang("python", "Python", "FileCode2", "Анализ и автоматизация",
                   libraries=[_opt("pandas", "Pandas", "Table", "Табличные данные"),
                              _opt("numpy", "NumPy", "Braces", "Числовые вычисления")]),
-            _lang("bi", "BI / Визуализация", "LayoutGrid", "Дашборды и отчётность",
-                  libraries=[_opt("powerbi", "Power BI (DAX)", "LayoutGrid", "Дашборды Microsoft"),
-                             _opt("tableau", "Tableau", "BarChart", "Визуальная аналитика")]),
         ],
-        max_languages=3,
+        max_languages=2,
         max_libraries=1,
         library_required=True,
     ),

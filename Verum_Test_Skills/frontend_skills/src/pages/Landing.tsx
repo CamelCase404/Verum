@@ -151,7 +151,6 @@ export default function Landing({
                             pytorch: "pytorch",
                             tensorflow: "tensorflow",
                             sql: "sql",
-                    bi: "bi", "power bi": "bi", powerbi: "bi", tableau: "bi",
                     postgres: "postgres", clickhouse: "clickhouse", numpy: "numpy", dax: "powerbi",
                         };
                         const langArr = data.languages
