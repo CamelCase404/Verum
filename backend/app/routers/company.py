@@ -222,7 +222,7 @@ def _normalize_parse_result(data: dict, description: str = "") -> dict:
     stack = _stack_override(description, stack or "backend")
     stack = stack or "backend"
     data["stack"] = stack
-    data["stack"] = _stack_override(req.description, data["stack"])
+    data["stack"] = _stack_override(description, data["stack"])
 
     allowed = _LANGS_BY_STACK.get(stack, ["python"])
     raw_lang = (data.get("language") or "").strip()
