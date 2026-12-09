@@ -32,6 +32,8 @@ _LIB_ALIASES = {
     "compose": ("compose", "androidx"),
     "rn": ("reactnative", "react"),
     "spring": ("springframework", "spring"),
+    "laravel": ("laravel", "illuminate", "eloquent", "routeget", "artisan"),
+    "symfony": ("symfony", "httpfoundation", "httpkernel", "containerbuilder"),
     "unreal": ("unreal", "coreuobject"),
     "godot": ("godot", "gdscript", "ready", "process"),
     "unity": ("unityengine", "unity"),

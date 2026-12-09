@@ -10,7 +10,7 @@ const STACK_LANGS: Record<string, string[]> = {
     "Mobile (iOS)": ["Swift", "Objective-C", "SwiftUI", "UIKit", "Combine"],
     "Mobile (Android)": ["Kotlin", "Java", "Jetpack Compose", "Coroutines"],
     "Frontend": ["HTML", "CSS", "JavaScript", "TypeScript", "React", "Vue", "Svelte"],
-    "Backend": ["Python", "FastAPI", "Django", "Go", "Node.js", "Java", "C#", "Next.js"],
+    "Backend": ["Python", "FastAPI", "Django", "Go", "Node.js", "Java", "C#", "Next.js", "PHP", "Laravel", "Symfony"],
     "GameDev": ["Unity (C#)", "Unreal (C++)", "Godot (GDScript)"],
     "DevOps / SRE": ["Docker", "Kubernetes", "Terraform", "Ansible", "Bash"],
     "Data / ML": ["Python", "Pandas", "PyTorch", "TensorFlow", "SQL", "R"]

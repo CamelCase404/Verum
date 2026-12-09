@@ -423,23 +423,23 @@ const handleNext = () => {
                   )}
 
 
-                  {languages.length > 0 && (
+                                    {availableLibraries.length > 0 && (
                       <div>
-                          <label className="text-sm font-medium mb-1 block">Библиотека / Фреймворк</label>
+                          <label className="text-sm font-medium mb-1 block">
+                              Библиотека / Фреймворк{stack === "Fullstack" ? " (необязательно)" : ""}
+                          </label>
                           <div className="flex flex-wrap gap-2">
-                              {languages.map(langId => {
-                                  const langObj = STACK_LANGS[stack]?.find(l => l.id === langId);
-                                  if (!langObj || !langObj.libraries || langObj.libraries.length === 0) return null;
-                                  return langObj.libraries.map(lib => {
+                              {availableLibraries
+                                  .filter((lib, i, self) => self.findIndex((l) => l.id === lib.id) === i)
+                                  .map((lib) => {
                                       const active = library === lib.id;
                                       return (
                                           <button key={lib.id} type="button" onClick={() => setLibrary(lib.id)}
-                                              className={`px-3 py-1.5 rounded-lg text-[13px] font-medium border ${active ? "bg-accent text-white border-accent" : "bg-bg-2 border-line text-ink-2 hover:border-line-2"}`}>
+                                              className={`px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-colors ${active ? "bg-accent text-white border-accent" : "bg-bg-2 border-line text-ink-2 hover:border-line-2"}`}>
                                               {lib.name}
                                           </button>
                                       );
-                                  });
-                              })}
+                                  })}
                           </div>
                       </div>
                   )}
