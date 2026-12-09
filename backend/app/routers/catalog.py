@@ -215,7 +215,7 @@ STACKS = [
         max_libraries=0,
         library_required=False,
     ),
-    StackOptionStackOption(
+    StackOption(
         id="analytics",
         name="Data Analyst",
         icon="BarChart",
