@@ -25,7 +25,7 @@ services:
     depends_on:
       - db
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     restart: always
 
   frontend_main:
@@ -35,7 +35,7 @@ services:
         VITE_API_URL: https://api.verumskills.ru
     container_name: verum_frontend_main
     ports:
-      - "5173:80"
+      - "127.0.0.1:5173:80"
     restart: always
 
   frontend_test:
@@ -45,7 +45,7 @@ services:
         VITE_API_URL: https://api.verumskills.ru
     container_name: verum_frontend_test
     ports:
-      - "5174:80"
+      - "127.0.0.1:5174:80"
     restart: always
 
 volumes:

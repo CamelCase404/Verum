@@ -4,7 +4,7 @@ import { X, Loader2, Sparkles, ChevronDown, Check } from "lucide-react";
 import { authApi } from "@/api";
 import { toast } from "@/components/layout/ToastContainer";
 
-const STACKS = ["Mobile (iOS)","Mobile (Android)","Frontend","Backend","GameDev","DevOps / SRE","Data / ML"];
+const STACKS = ["Mobile (iOS)","Mobile (Android)","Frontend","Backend", "Fullstack","GameDev","DevOps / SRE","Data / ML"];
 const LEVELS = ["Junior", "Middle", "Senior"];
 const STACK_LANGS: Record<string, string[]> = {
     "Mobile (iOS)": ["Swift", "Objective-C", "SwiftUI", "UIKit", "Combine"],
@@ -13,12 +13,18 @@ const STACK_LANGS: Record<string, string[]> = {
     "Backend": ["Python", "FastAPI", "Django", "Go", "Node.js", "Java", "C#", "Next.js"],
     "GameDev": ["Unity (C#)", "Unreal (C++)", "Godot (GDScript)"],
     "DevOps / SRE": ["Docker", "Kubernetes", "Terraform", "Ansible", "Bash"],
-    "Data / ML": ["Python", "Pandas", "PyTorch", "TensorFlow", "SQL"]
+    "Data / ML": ["Python", "Pandas", "PyTorch", "TensorFlow", "SQL", "R"]
 };
+
+STACK_LANGS["Fullstack"] = [
+    ...(STACK_LANGS["Frontend"] || []),
+    ...(STACK_LANGS["Backend"] || []),
+];
 
 const STACK_MAP: Record<string, string> = {
     "frontend": "Frontend",
     "backend": "Backend",
+    "fullstack": "Fullstack",
     "mobile": "Mobile (iOS)",
     "ios": "Mobile (iOS)",
     "android": "Mobile (Android)",
@@ -27,6 +33,17 @@ const STACK_MAP: Record<string, string> = {
     "sre": "DevOps / SRE",
     "data": "Data / ML",
     "ml": "Data / ML",
+};
+
+const STACK_MAX_LANGS: Record<string, number> = {
+    "Frontend": 4,
+    "Backend": 4,
+    "Fullstack": 4,
+    "Mobile (iOS)": 1,
+    "Mobile (Android)": 1,
+    "GameDev": 1,
+    "DevOps / SRE": 4,
+    "Data / ML": 3,
 };
 
 export function CreateCaseModal({ onClose, backendUser, onRefresh }: { onClose: () => void, backendUser: any, onRefresh: () => void }) {
@@ -42,6 +59,7 @@ export function CreateCaseModal({ onClose, backendUser, onRefresh }: { onClose: 
 
   const [openStack, setOpenStack] = useState(false);
   const [openLevel, setOpenLevel] = useState(false);
+    const maxLangs = STACK_MAX_LANGS[stack] ?? 4;
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
@@ -54,20 +72,45 @@ export function CreateCaseModal({ onClose, backendUser, onRefresh }: { onClose: 
     if (!description.trim()) return toast("Сначала вставьте описание задачи");
     setIsAiLoading(true);
     try {
-      const res = await authApi.parseJob(description); // Тот же парсер, что и для вакансий
-      if (res.data.title) setTitle(res.data.title);
-      if (res.data.stack) {
-          const normalized = STACK_MAP[res.data.stack.toLowerCase()] || res.data.stack;
-          setStack(normalized);
-      }
-      if (res.data.level) setLevel(res.data.level);
-      toast("ИИ успешно разобрал задачу!", "success");
+        const res = await authApi.parseJob(description);
+        if (res.data.title) setTitle(res.data.title);
+
+        let nextStack = stack;
+        if (res.data.stack) {
+            const rawStack = String(res.data.stack).trim();
+            const normalized = STACK_MAP[rawStack.toLowerCase()] || rawStack;
+            if (STACKS.includes(normalized)) {
+                if (normalized !== stack) setLanguages([]);
+                setStack(normalized);
+                nextStack = normalized;
+            } else {
+                toast(`Стек «${rawStack}» не распознан — выберите вручную`);
+            }
+        }
+
+        if (res.data.language) {
+            const rawLang = String(res.data.language).trim();
+            const key = rawLang.toLowerCase();
+            const pool = STACK_LANGS[nextStack] || [];
+            const found = pool.find((x) => x.toLowerCase() === key)
+                || (key.length >= 3
+                    ? pool.find((x) => x.toLowerCase().includes(key) || key.includes(x.toLowerCase()))
+                    : undefined);
+            if (found) setLanguages([found]);
+            else toast(`Язык «${rawLang}» не найден в стеке ${nextStack} — выберите вручную`);
+        }
+
+        if (res.data.level) {
+            const lv = LEVELS.find((x) => x.toLowerCase() === String(res.data.level).trim().toLowerCase());
+            if (lv) setLevel(lv);
+        }
+        toast("ИИ успешно разобрал задачу!", "success");
     } catch (e: any) {
-      toast(e.message || "Ошибка ИИ");
+        toast(e.message || "Ошибка ИИ");
     } finally {
-      setIsAiLoading(false);
+        setIsAiLoading(false);
     }
-  };
+};
 
   const budgetNum = parseInt(budget.replace(/\D/g, "") || "0");
 const canPublish = !!title.trim() && !!stack && languages.length > 0 && budgetNum > 0;
@@ -139,7 +182,7 @@ if (budgetNum <= 0) return toast("Укажите бюджет кейса");
                 {openStack && (
                   <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-line rounded-xl shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
                     {STACKS.map(s => (
-                      <button key={s} onClick={() => { setStack(s); setOpenStack(false); }} className="w-full text-left px-3.5 py-2 text-[13px] hover:bg-surface-2 flex items-center justify-between transition-colors text-ink-2">
+                      <button key={s} onClick={() => { setStack(s); setLanguages([]); setOpenStack(false); }} className="w-full text-left px-3.5 py-2 text-[13px] hover:bg-surface-2 flex items-center justify-between transition-colors text-ink-2">
                         {s} {stack === s && <Check size={14} className="text-accent" />}
                       </button>
                     ))}
@@ -170,7 +213,7 @@ if (budgetNum <= 0) return toast("Укажите бюджет кейса");
 
           {stack && STACK_LANGS[stack] && (
               <div>
-                  <label className="text-sm font-medium mb-1 block">Языки (до 4)</label>
+                  <label className="text-sm font-medium mb-1 block">Языки (до {maxLangs})</label>
                   <div className="flex flex-wrap gap-2">
                       {STACK_LANGS[stack].map(lang => {
                           const active = languages.includes(lang);
@@ -180,7 +223,8 @@ if (budgetNum <= 0) return toast("Укажите бюджет кейса");
                                   type="button"
                                   onClick={() => {
                                       if (active) setLanguages(l => l.filter(x => x !== lang));
-                                      else if (languages.length < 4) setLanguages(l => [...l, lang]);
+                                      else if (maxLangs === 1) setLanguages([lang]);
+                                   else if (languages.length < maxLangs) setLanguages(l => [...l, lang]);
                                   }}
                                   className={`px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-colors ${active ? "bg-accent text-white border-accent" : "bg-bg-2 border-line text-ink-2 hover:border-line-2"}`}
                               >

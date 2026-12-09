@@ -4,7 +4,7 @@ import { X, Loader2, Sparkles, ChevronDown, Check, Copy, Briefcase, Globe, Link 
 import { authApi } from "@/api";
 import { toast } from "@/components/layout/ToastContainer";
 
-const STACKS = ["Mobile (iOS)","Mobile (Android)","Frontend","Backend","GameDev","DevOps / SRE","Data / ML"];
+const STACKS = ["Mobile (iOS)","Mobile (Android)","Frontend","Backend", "Fullstack","GameDev","DevOps / SRE","Data / ML"];
 const LEVELS = ["Junior", "Middle", "Senior"];
 const FORMATS = ["Удалённо", "Гибрид", "Офис"];
 
@@ -29,7 +29,8 @@ const STACK_LANGS: Record<string, {id: string, name: string, libraries: {id: str
     ],
     "GameDev": [
         { id: "csharp", name: "C#", libraries: [{id: "unity", name: "Unity"}] },
-        { id: "cpp", name: "C++", libraries: [{id: "unreal", name: "Unreal Engine"}] }
+        { id: "cpp", name: "C++", libraries: [{id: "unreal", name: "Unreal Engine"}] },
+        { id: "gdscript", name: "GDScript", libraries: [{id: "godot", name: "Godot"}] }
     ],
     "DevOps / SRE": [
         { id: "docker", name: "Docker", libraries: [] }, { id: "k8s", name: "Kubernetes", libraries: [] },
@@ -37,13 +38,20 @@ const STACK_LANGS: Record<string, {id: string, name: string, libraries: {id: str
     ],
     "Data / ML": [
         { id: "python", name: "Python", libraries: [{id: "pandas", name: "Pandas"}, {id: "pytorch", name: "PyTorch"}, {id: "tensorflow", name: "TensorFlow"}] },
-        { id: "sql", name: "SQL", libraries: [] }
+        { id: "sql", name: "SQL", libraries: [] },
+        { id: "r", name: "R", libraries: [{id: "tidyverse", name: "Tidyverse"}] }
     ]
 };
+
+STACK_LANGS["Fullstack"] = [
+    ...(STACK_LANGS["Frontend"] || []),
+    ...(STACK_LANGS["Backend"] || []),
+];
 
 const STACK_MAP: Record<string, string> = {
     "frontend": "Frontend",
     "backend": "Backend",
+    "fullstack": "Fullstack",
     "mobile": "Mobile (iOS)",
     "ios": "Mobile (iOS)",
     "android": "Mobile (Android)",
@@ -52,6 +60,34 @@ const STACK_MAP: Record<string, string> = {
     "sre": "DevOps / SRE",
     "data": "Data / ML",
     "ml": "Data / ML",
+};
+
+const STACK_MAX_LANGS: Record<string, number> = {
+    "Frontend": 4,
+    "Backend": 4,
+    "Fullstack": 4,
+    "Mobile (iOS)": 1,
+    "Mobile (Android)": 1,
+    "GameDev": 1,
+    "DevOps / SRE": 4,
+    "Data / ML": 3,
+};
+
+const LANG_ALIASES: Record<string, string> = {
+    "javascript": "js", "ecmascript": "js", "typescript": "ts",
+    "c#": "csharp", "cs": "csharp", "dotnet": "csharp", ".net": "csharp",
+    "c++": "cpp", "cplusplus": "cpp",
+    "node.js": "node", "nodejs": "node", "golang": "go",
+    "py": "python", "python3": "python", "kubernetes": "k8s",
+    "unity": "csharp", "unreal": "cpp", "godot": "gdscript",
+    "react": "js", "react native": "js", "vue": "js", "angular": "js", "next.js": "js",
+    "fastapi": "python", "django": "python", "flask": "python",
+    "pandas": "python", "pytorch": "python", "tensorflow": "python",
+    "express": "node", "nestjs": "node", "gin": "go", "fiber": "go",
+    "spring": "java", "spring boot": "java", "asp.net": "csharp",
+    "laravel": "php", "symfony": "php",
+    "swiftui": "swift", "uikit": "swift",
+    "jetpack compose": "kotlin", "compose": "kotlin", "tidyverse": "r",
 };
 
 export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: { onClose: () => void, backendUser: any, onRefresh: () => void, jobToEdit?: any }) {
@@ -69,6 +105,7 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
   const [format, setFormat] = useState("Удалённо");
   const [languages, setLanguages] = useState<string[]>([]);
   const [library, setLibrary] = useState<string>("");
+    const maxLangs = STACK_MAX_LANGS[stack] ?? 4;
   
   // Зарплата
   const [salaryFrom, setSalaryFrom] = useState("");
@@ -130,39 +167,83 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
     if (!description.trim()) return toast("Сначала вставьте описание вакансии");
     setIsAiLoading(true);
     try {
-      const res = await authApi.parseJob(description);
-      if (res.data.title) setTitle(res.data.title);
-      if (res.data.stack) {
-          const normalized = STACK_MAP[res.data.stack.toLowerCase()] || res.data.stack;
-          setStack(normalized);
-      }
-            if (res.data.language) {
-                setLanguage(String(res.data.language));
-                setLanguages([String(res.data.language)]);
+        const res = await authApi.parseJob(description);
+        if (res.data.title) setTitle(res.data.title);
+
+        const pick = (pool: {id: string, name: string, libraries: {id: string, name: string}[]}[], key: string) => {
+            const alias = LANG_ALIASES[key];
+            return pool.find((l) => l.id.toLowerCase() === key)
+                || pool.find((l) => l.name.toLowerCase() === key)
+                || (alias ? pool.find((l) => l.id === alias) : undefined)
+                || (key.length >= 3
+                    ? pool.find((l) => l.name.toLowerCase().includes(key) || key.includes(l.name.toLowerCase()))
+                    : undefined);
+        };
+
+        let nextStack = stack;
+        if (res.data.stack) {
+            const rawStack = String(res.data.stack).trim();
+            const normalized = STACK_MAP[rawStack.toLowerCase()] || rawStack;
+            if (STACKS.includes(normalized)) {
+                if (normalized !== stack) { setLanguages([]); setLibrary(""); }
+                setStack(normalized);
+                nextStack = normalized;
+            } else {
+                toast(`Стек «${rawStack}» не распознан — выберите вручную`);
             }
-      if (res.data.level) setLevel(res.data.level);
-      if (res.data.format) setFormat(res.data.format);
-      
-      if (res.data.suggested_salary) {
-        const raw = res.data.suggested_salary;
-        const num = typeof raw === 'number'
-          ? raw
-          : parseInt(String(raw).replace(/\D/g, ''));
-        if (!isNaN(num)) setSalaryFrom(num.toString());
-      }
-      toast("ИИ успешно разобрал вакансию!", "success");
+        }
+
+        if (res.data.language) {
+            const rawLang = String(res.data.language).trim();
+            const key = rawLang.toLowerCase();
+            let found = pick(STACK_LANGS[nextStack] || [], key);
+            if (!found && (nextStack === "Mobile (iOS)" || nextStack === "Mobile (Android)")) {
+                const alt = nextStack === "Mobile (iOS)" ? "Mobile (Android)" : "Mobile (iOS)";
+                const altFound = pick(STACK_LANGS[alt] || [], key);
+                if (altFound) {
+                    nextStack = alt; setStack(alt); setLanguages([]); setLibrary("");
+                    found = altFound;
+                }
+            }
+            if (found) {
+                setLanguages([found.id]);
+                setLanguage(found.id);
+                const libs = found.libraries || [];
+                const libMatch = libs.find((lb) =>
+                    lb.id.toLowerCase() === key || lb.name.toLowerCase() === key ||
+                    (key.length >= 3 && lb.name.toLowerCase().includes(key)));
+                setLibrary(libMatch ? libMatch.id : (libs.length === 1 ? libs[0].id : ""));
+            } else {
+                toast(`Язык «${rawLang}» не найден в стеке ${nextStack} — выберите вручную`);
+            }
+        }
+
+        if (res.data.level) {
+            const lv = LEVELS.find((x) => x.toLowerCase() === String(res.data.level).trim().toLowerCase());
+            if (lv) setLevel(lv);
+        }
+        if (res.data.format) {
+            const fm = FORMATS.find((x) => x.toLowerCase() === String(res.data.format).trim().toLowerCase());
+            if (fm) setFormat(fm);
+        }
+        if (res.data.suggested_salary) {
+            const raw = res.data.suggested_salary;
+            const num = typeof raw === 'number' ? raw : parseInt(String(raw).replace(/\D/g, ''));
+            if (!isNaN(num)) setSalaryFrom(num.toString());
+        }
+        toast("ИИ успешно разобрал вакансию!", "success");
     } catch (e: any) {
-      toast(e.message || "Ошибка ИИ");
+        toast(e.message || "Ошибка ИИ");
     } finally {
-      setIsAiLoading(false);
+        setIsAiLoading(false);
     }
-  };
+};
 
   // ── Валидация шага 1 ──
 const availableLibraries = languages.flatMap(
   (langId) => STACK_LANGS[stack]?.find((l) => l.id === langId)?.libraries || []
 );
-const needsLibrary = availableLibraries.length > 0;
+const needsLibrary = availableLibraries.length > 0 && stack !== "Fullstack";
 const salaryFromNum = parseInt(salaryFrom.replace(/\D/g, "") || "0");
 const salaryToNum = parseInt(salaryTo.replace(/\D/g, "") || "0");
 const hasSalary = isNegotiable || salaryFromNum > 0 || salaryToNum > 0;
@@ -318,7 +399,7 @@ const handleNext = () => {
                   {/* Выбор языков */}
                   {stack && STACK_LANGS[stack] && (
                       <div>
-                          <label className="text-sm font-medium mb-1 block">Языки (до 4)</label>
+                          <label className="text-sm font-medium mb-1 block">Языки (до {maxLangs})</label>
                           <div className="flex flex-wrap gap-2">
                               {STACK_LANGS[stack].map(lang => {
                                   const active = languages.includes(lang.id);
@@ -328,7 +409,8 @@ const handleNext = () => {
                                           type="button"
                                           onClick={() => {
                                               if (active) setLanguages(l => l.filter(x => x !== lang.id));
-                                              else if (languages.length < 4) setLanguages(l => [...l, lang.id]);
+                                              else if (maxLangs === 1) setLanguages([lang.id]);
+                                           else if (languages.length < maxLangs) setLanguages(l => [...l, lang.id]);
                                           }}
                                           className={`px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-colors ${active ? "bg-accent text-white border-accent" : "bg-bg-2 border-line text-ink-2 hover:border-line-2"}`}
                                       >

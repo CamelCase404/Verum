@@ -34,74 +34,119 @@ class CreateVerificationReq(BaseModel):
 
 # ═══ Нормализация языка и стека из ответа GigaChat ═══
 # GigaChat может вернуть "TypeScript", "TS", "React TS", а нам нужен существующий language_id
-_LANG_ALIASES = {
-    # frontend — каталог использует "js" и "ts"
-    "ts": "ts", "typescript": "ts", "tscript": "ts",
-    "js": "js", "javascript": "js",
-    "react": "ts", "vue": "ts", "angular": "ts", "svelte": "ts", "next": "ts",
-    # backend
-    "python": "python", "py": "python", "django": "python", "fastapi": "python",
-    "java": "java", "kotlin": "java", "spring": "java",
-    "go": "go", "golang": "go", "gin": "go",
-    "csharp": "csharp", "c#": "csharp", "c_sharp": "csharp", "dotnet": "csharp", "aspnet": "csharp",
-    "rust": "rust",
-    "php": "php", "laravel": "php",
-    "ruby": "ruby", "rails": "ruby",
-    # mobile
-    "swift": "swift", "ios": "swift",
-    "dart": "dart", "flutter": "dart",
-    # data / ml
-    "sql": "sql", "r": "r",
+_LANGS_BY_STACK = {
+    "frontend": ["js", "ts"],
+    "backend": ["python", "node", "go", "java", "csharp", "php"],
+    "fullstack": ["js", "ts", "python", "node", "go", "java", "csharp", "php"],
+    "mobile": ["swift", "kotlin", "js"],
+    "gamedev": ["csharp", "cpp", "gdscript"],
+    "data": ["python", "sql", "r"],
+    "devops": ["docker", "k8s", "terraform", "ansible", "bash"],
 }
+
+_PROMPT_HINT = (
+    "Допустимые стеки и языки. Выбери РОВНО ОДИН язык из списка своего стека:\n"
+    "frontend: js, ts\n"
+    "backend: python, node, go, java, csharp, php\n"
+    "fullstack: js, ts, python, node, go, java, csharp, php\n"
+    "mobile: swift, kotlin, js\n"
+    "gamedev: csharp, cpp, gdscript\n"
+    "data: python, sql, r\n"
+    "devops: docker, k8s, terraform, ansible, bash\n"
+)
 
 _STACK_ALIASES = {
-    "frontend": "frontend", "front-end": "frontend", "фронтенд": "frontend",
-    "backend": "backend", "back-end": "backend", "бэкенд": "backend",
-    "fullstack": "fullstack", "full-stack": "fullstack",
+    "frontend": "frontend", "front-end": "frontend", "front": "frontend", "фронтенд": "frontend",
+    "backend": "backend", "back-end": "backend", "back": "backend", "бэкенд": "backend",
+    "fullstack": "fullstack", "full-stack": "fullstack", "full stack": "fullstack", "фуллстек": "fullstack",
     "mobile": "mobile", "ios": "mobile", "android": "mobile",
-    "devops": "devops", "sre": "devops",
-    "data": "data", "data-science": "data", "ml": "ml", "ai": "ml",
+    "mobile (ios)": "mobile", "mobile (android)": "mobile",
+    "gamedev": "gamedev", "game dev": "gamedev", "games": "gamedev", "игры": "gamedev",
+    "devops": "devops", "sre": "devops", "devops / sre": "devops",
+    "data": "data", "data / ml": "data", "data-science": "data", "datascience": "data",
+    "data science": "data", "ml": "data", "ai": "data",
 }
 
-def _normalize_parse_result(data: dict) -> dict:
-    """Приводит stack и language из ответа GigaChat к существующим id в каталоге."""
-    # Stack
-    raw_stack = (data.get("stack") or "").strip().lower()
-    if raw_stack in _STACK_ALIASES:
-        data["stack"] = _STACK_ALIASES[raw_stack]
-    
-    # Language — ищем по нормализованному имени
-    raw_lang = (data.get("language") or "").strip().lower()
-    # убираем пробелы и дефисы для поиска
-    raw_lang_key = re.sub(r"[^a-z0-9]", "", raw_lang)
-    
-    # Точное совпадение
-    if raw_lang in _LANG_ALIASES:
-        data["language"] = _LANG_ALIASES[raw_lang]
-    # Совпадение по ключу
-    elif raw_lang_key in _LANG_ALIASES:
-        data["language"] = _LANG_ALIASES[raw_lang_key]
-    else:
-        # Проверяем содержит ли имя известный язык
-        for alias, norm in _LANG_ALIASES.items():
-            if alias in raw_lang or alias in raw_lang_key:
-                data["language"] = norm
-                break
-        else:
-            # fallback: если не нашли — ставим типичный для стека
-            stack = data.get("stack", "")
-            default_by_stack = {
-                "frontend": "ts",
-                "backend": "python",
-                "mobile": "swift",
-                "data": "python",
-                "ml": "python",
-            }
-            data["language"] = default_by_stack.get(stack, "python")
-    
-    print(f"🔍 parse-job нормализовано: stack={data.get('stack')!r} language={data.get('language')!r} (исходно: {raw_stack!r}/{raw_lang!r})")
-    return data
+_LANG_ALIASES = {
+    "javascript": "js", "js": "js", "ecmascript": "js",
+    "react": "js", "react native": "js", "reactnative": "js",
+    "vue": "js", "vue.js": "js", "vuejs": "js", "angular": "js",
+    "svelte": "js", "next": "js", "next.js": "js", "nextjs": "js",
+    "typescript": "ts", "ts": "ts",
+    "python": "python", "py": "python", "python3": "python",
+    "django": "python", "fastapi": "python", "flask": "python",
+    "pandas": "python", "pytorch": "python", "tensorflow": "python",
+    "node": "node", "nodejs": "node", "node.js": "node",
+    "express": "node", "nestjs": "node",
+    "go": "go", "golang": "go", "gin": "go", "fiber": "go",
+    "java": "java", "spring": "java", "spring boot": "java", "springboot": "java",
+    "c#": "csharp", "cs": "csharp", "csharp": "csharp", "c sharp": "csharp",
+    ".net": "csharp", "dotnet": "csharp", "asp.net": "csharp", "aspnet": "csharp",
+    "asp.net core": "csharp", "unity": "csharp",
+    "c++": "cpp", "cpp": "cpp", "cplusplus": "cpp",
+    "unreal": "cpp", "unreal engine": "cpp",
+    "gdscript": "gdscript", "godot": "gdscript",
+    "php": "php", "laravel": "php", "symfony": "php",
+    "swift": "swift", "swiftui": "swift", "uikit": "swift", "objective-c": "swift",
+    "kotlin": "kotlin", "jetpack compose": "kotlin", "compose": "kotlin",
+    "sql": "sql", "postgresql": "sql", "mysql": "sql",
+    "r": "r", "tidyverse": "r",
+    "docker": "docker", "k8s": "k8s", "kubernetes": "k8s",
+    "terraform": "terraform", "ansible": "ansible", "bash": "bash", "shell": "bash",
+}
 
+_CROSS_STACK_LANG = {
+    ("frontend", "node"): "js",
+    ("mobile", "node"): "js",
+    ("mobile", "java"): "kotlin",
+    ("gamedev", "java"): "csharp",
+    ("data", "java"): "python",
+}
+
+
+def _match_lang(raw: str):
+    """Точное совпадение, затем по целым словам (длинные алиасы первыми)."""
+    text = (raw or "").strip().lower()
+    if not text:
+        return None
+    if text in _LANG_ALIASES:
+        return _LANG_ALIASES[text]
+    key = re.sub(r"[^a-z0-9+#.]", "", text)
+    if key in _LANG_ALIASES:
+        return _LANG_ALIASES[key]
+    for alias in sorted(_LANG_ALIASES, key=len, reverse=True):
+        if len(alias) < 2:
+            continue
+        if re.search(r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])", text):
+            return _LANG_ALIASES[alias]
+    return None
+
+
+def _normalize_parse_result(data: dict) -> dict:
+    """Приводит stack и language к id, существующим в каталоге и в форме вакансии."""
+    raw_stack = (data.get("stack") or "").strip().lower()
+    stack = _STACK_ALIASES.get(raw_stack)
+    if not stack:
+        stack = _STACK_ALIASES.get(re.sub(r"[^a-z0-9]", "", raw_stack))
+    if not stack:
+        for alias in sorted(_STACK_ALIASES, key=len, reverse=True):
+            if len(alias) >= 3 and alias in raw_stack:
+                stack = _STACK_ALIASES[alias]
+                break
+    stack = stack or "backend"
+    data["stack"] = stack
+
+    allowed = _LANGS_BY_STACK.get(stack, ["python"])
+    raw_lang = (data.get("language") or "").strip()
+    lang = _match_lang(raw_lang)
+    if lang and lang not in allowed:
+        lang = _CROSS_STACK_LANG.get((stack, lang))
+    if not lang or lang not in allowed:
+        lang = allowed[0]
+    data["language"] = lang
+
+    print(f"🔍 parse-job нормализовано: stack={stack!r} language={lang!r} (исходно: {raw_stack!r}/{raw_lang!r})")
+    return data
 
 
 @router.post("/parse-job")
@@ -112,12 +157,13 @@ async def parse_job(req: ParseJobReq, user: UserDB = Depends(get_current_user)):
     sys_prompt = """Ты — опытный HR-аналитик. Твоя задача — извлечь параметры вакансии из текста.
 Выбери домен вакансии (stack), уровень сложности (level), формат работы и примерную зарплату на основе текста."""
 
+    sys_prompt = sys_prompt + _PROMPT_HINT
     prompt = (
         f"Текст вакансии:\n{req.description}\n\n"
         f"Верни ответ СТРОГО в формате JSON без markdown-оберток:\n"
         f"{{\n"
         f'  "title": "название",\n'
-        f'  "stack": "Frontend / Backend / Fullstack / Mobile / DevOps / Data / ML",\n'
+        f'  "stack": "frontend / backend / fullstack / mobile / gamedev / devops / data",\n  "language": "id языка из списка ниже",\n'
         f'  "level": "Junior / Middle / Senior",\n'
         f'  "suggested_salary": 200000,\n'
         f'  "format": "Удалённо / Гибрид / Офис"\n'

@@ -112,6 +112,24 @@ async def start(
         print(f"🎯 start нормализовано: stack={req.stack_id} langs={req.language_ids} level={req.level}")
     except Exception as _e:
         print("⚠️ start normalize:", _e)
+    # ── Лимиты стека: языки и библиотеки ──
+    try:
+        from .catalog import STACKS as _STACKS
+        _st = next((x for x in _STACKS if x.id == req.stack_id), None)
+        if _st:
+            _max_l = getattr(_st, "max_languages", 4) or 4
+            if len(req.language_ids) > _max_l:
+                req.language_ids = req.language_ids[:_max_l]
+                print(f"✂️ языки обрезаны до {_max_l} (стек {req.stack_id})")
+            _avail = {lib.id for lg in _st.languages if lg.id in req.language_ids for lib in (lg.libraries or [])}
+            if getattr(_st, "max_libraries", 1) == 0:
+                req.library_id = None
+            elif req.library_id and req.library_id not in _avail:
+                print(f"⚠️ библиотека {req.library_id} не относится к выбранным языкам — сброшена")
+                req.library_id = None
+    except Exception as _e:
+        print("⚠️ stack limits:", _e)
+
     if user.role != "developer":
         raise HTTPException(403, "Собеседование доступно только для разработчиков")
     is_job_test = bool(req.job_id)
@@ -134,10 +152,11 @@ async def start(
         if target_job:
             job_stack_str = target_job.get("stack", "").lower()
             expected_stack = {
-                "mobile (ios)": "mobile-ios",
-                "mobile (android)": "mobile-android",
+                "mobile (ios)": "mobile",
+                "mobile (android)": "mobile",
                 "frontend": "frontend",
                 "backend": "backend",
+                "fullstack": "fullstack",
                 "gamedev": "gamedev",
                 "devops / sre": "devops",
                 "data / ml": "data",

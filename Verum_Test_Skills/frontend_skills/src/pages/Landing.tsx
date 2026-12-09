@@ -89,14 +89,14 @@ export default function Landing({
                         localStorage.setItem("verum_test_job_id", String(data.job_id));
                     }
                     const STACK_MAP: Record<string, string> = {
-                        "mobile (ios)": "mobile-ios",
-                        "mobile (android)": "mobile-android",
+                        "mobile (ios)": "mobile",
+                        "mobile (android)": "mobile",
                         frontend: "frontend",
                         backend: "backend",
                         gamedev: "gamedev",
                         "devops / sre": "devops",
                         "data / ml": "data",
-                        fullstack: "backend",
+                        fullstack: "fullstack",
                     };
                     if (data.stack)
                         setStackId(
@@ -111,7 +111,7 @@ export default function Landing({
                             ts: "ts", js: "js", python: "python", java: "java",
                             go: "go", csharp: "csharp", cplusplus: "cpp", cpp: "cpp",
                             php: "php", ruby: "ruby", rust: "rust",
-                            swift: "swift", kotlin: "kotlin", dart: "dart",
+                            swift: "swift", kotlin: "kotlin", dart: "dart", gdscript: "gdscript",
                             node: "node",  r: "r",
                             docker: "docker", k8s: "k8s", kubernetes: "k8s",
                             terraform: "terraform", ansible: "ansible", bash: "bash",
@@ -142,7 +142,8 @@ export default function Landing({
                             coroutines: "coroutines",
                             "unity (c#)": "unity",
                             "unreal (c++)": "unreal",
-                            "godot (gdscript)": "godot",
+                            "godot (gdscript)": "gdscript",
+                         "gdscript (godot)": "gdscript",
                             pandas: "pandas",
                             pytorch: "pytorch",
                             tensorflow: "tensorflow",
@@ -199,6 +200,8 @@ export default function Landing({
         () => catalog?.stacks.find((s) => s.id === stackId),
         [catalog, stackId],
     );
+    const maxLangs = stack?.max_languages ?? 4;
+    const libRequired = stack?.library_required ?? true;
     const hasLibraries = Boolean(
         stack &&
         languageIds.some((id) => {
@@ -208,14 +211,35 @@ export default function Landing({
     );
     const canStart =
         Boolean(
-            stackId && languageIds.length > 0 && (!hasLibraries || libraryId),
+            stackId && languageIds.length > 0 && (!hasLibraries || !libRequired || libraryId),
         ) && !loading;
 
     const toggleLanguage = (id: string) => {
-        if (languageIds.includes(id))
-            setLanguageIds((ids) => ids.filter((x) => x !== id));
-        else if (languageIds.length < 4) setLanguageIds((ids) => [...ids, id]);
+        setLanguageIds((ids) => {
+            if (ids.includes(id)) return ids.filter((x) => x !== id);
+            if (maxLangs === 1) return [id];
+            if (ids.length >= maxLangs) return ids;
+            return [...ids, id];
+        });
     };
+
+    // Авто-выбор библиотеки для job-locked (иначе старт заблокирован)
+    useEffect(() => {
+        if (!isJobLocked || !stack || libraryId || languageIds.length === 0) return;
+        const first = stack.languages
+            .filter((l) => languageIds.includes(l.id))
+            .flatMap((l) => l.libraries || [])[0];
+        if (first) setLibraryId(first.id);
+    }, [isJobLocked, stack, languageIds, libraryId]);
+
+    // Библиотека обязана принадлежать выбранным языкам
+    useEffect(() => {
+        if (!libraryId || !stack) return;
+        const ok = stack.languages
+            .filter((l) => languageIds.includes(l.id))
+            .some((l) => (l.libraries || []).some((lib) => lib.id === libraryId));
+        if (!ok) setLibraryId("");
+    }, [stack, languageIds, libraryId]);
     const start = async () => {
         if (!canStart) return;
         setLoading(true);
@@ -339,7 +363,7 @@ export default function Landing({
                     <p className="text-muted mt-2 text-[15px] text-center transition-colors duration-300">
                         {isJobLocked
                             ? "Выбор стека и языков зафиксирован под требования вакансии."
-                            : "Выберите уровень, стек и до 4 языков."}
+                            : "Выберите уровень, стек и языки."}
                     </p>
 
                     {catalogError && (
@@ -481,10 +505,10 @@ export default function Landing({
                                 >
                                     <div className="flex items-center justify-center gap-3">
                                         <h2 className="text-[13px] font-semibold tracking-wide uppercase text-muted">
-                                            Языки (макс. 4)
+                                            Языки (макс. {maxLangs})
                                         </h2>
                                         <span className="text-[12px] font-medium bg-surface-3 px-2 py-0.5 rounded text-muted">
-                                            {languageIds.length} / 4
+                                            {languageIds.length} / {maxLangs}
                                         </span>
                                     </div>
                                     <div className="mt-4 flex flex-wrap justify-center gap-3">
@@ -501,9 +525,9 @@ export default function Landing({
                                                     }
                                                     disabled={
                                                         !active &&
-                                                        languageIds.length >= 4
+                                                        maxLangs > 1 && languageIds.length >= maxLangs
                                                     }
-                                                    className={`flex items-center gap-2 rounded-[22px] border px-4 py-3 transition-all duration-200 active:scale-95 ${active ? "border-accent bg-accent text-white shadow-md shadow-accent/20" : "border-line bg-surface-3 hover:border-line-2 hover:bg-surface-2"} ${!active && languageIds.length >= 4 ? "opacity-40 cursor-not-allowed" : ""}`}
+                                                    className={`flex items-center gap-2 rounded-[22px] border px-4 py-3 transition-all duration-200 active:scale-95 ${active ? "border-accent bg-accent text-white shadow-md shadow-accent/20" : "border-line bg-surface-3 hover:border-line-2 hover:bg-surface-2"} ${!active && maxLangs > 1 && languageIds.length >= maxLangs ? "opacity-40 cursor-not-allowed" : ""}`}
                                                 >
                                                     <span
                                                         className={`inline-flex items-center justify-center w-8 h-8 rounded-lg transition-colors ${active ? "bg-white/20 text-white" : "bg-card text-ink"}`}
@@ -535,7 +559,7 @@ export default function Landing({
                                     className="mt-10"
                                 >
                                     <h2 className="text-[13px] font-semibold tracking-wide uppercase text-muted text-center mb-4">
-                                        Библиотека / Фреймворк
+                                        Библиотека / Фреймворк{!libRequired ? " (необязательно)" : ""}
                                     </h2>
                                     <div className="flex flex-wrap justify-center gap-3">
                                         {stack.languages

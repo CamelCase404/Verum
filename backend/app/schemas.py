@@ -50,6 +50,9 @@ class LanguageOption(CatalogOption):
 
 class StackOption(CatalogOption):
     languages: list[LanguageOption]
+    max_languages: int = 4
+    max_libraries: int = 1
+    library_required: bool = True
 
 
 class CatalogResponse(BaseModel):

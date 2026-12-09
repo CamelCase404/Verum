@@ -33,6 +33,7 @@ _LIB_ALIASES = {
     "rn": ("reactnative", "react"),
     "spring": ("springframework", "spring"),
     "unreal": ("unreal", "coreuobject"),
+    "godot": ("godot", "gdscript", "ready", "process"),
     "unity": ("unityengine", "unity"),
     "tidyverse": ("tidyverse", "dplyr", "ggplot2"),
     "nestjs": ("nestjs",),

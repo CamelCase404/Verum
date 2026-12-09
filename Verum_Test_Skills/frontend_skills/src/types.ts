@@ -12,6 +12,9 @@ export interface LanguageOption extends Option {
 }
 export interface StackOption extends Option {
     languages: LanguageOption[];
+    max_languages?: number;
+    max_libraries?: number;
+    library_required?: boolean;
 }
 export interface CatalogResponse {
     levels: Option[];
