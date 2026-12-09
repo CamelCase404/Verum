@@ -190,6 +190,25 @@ def _stack_override(description: str, current: str) -> str:
     return current
 
 
+
+_ANALYTICS_KEYWORDS = [
+    "аналитик данных", "data analyst", "дата-аналитик", "bi-аналитик",
+    "дашборд", "dashboard", "метрики", "kpi", "когорт", "воронк",
+    "sql-аналитик", "аналитика", "отчётность", "визуализация данных",
+    "power bi", "tableau", "looker", "dax",
+]
+
+def _stack_override(description: str, current: str) -> str:
+    """Если описание явно про аналитика данных — ставим analytics вместо data."""
+    if current not in ("data", "ml", "backend"):
+        return current
+    text = (description or "").lower()
+    score = sum(1 for kw in _ANALYTICS_KEYWORDS if kw in text)
+    if score >= 2:
+        return "analytics"
+    return current
+
+
 def _normalize_parse_result(data: dict, description: str = "") -> dict:
     raw_stack = (data.get("stack") or "").strip().lower()
     stack = _STACK_ALIASES.get(raw_stack)
@@ -203,6 +222,7 @@ def _normalize_parse_result(data: dict, description: str = "") -> dict:
     stack = _stack_override(description, stack or "backend")
     stack = stack or "backend"
     data["stack"] = stack
+    data["stack"] = _stack_override(req.description, data["stack"])
 
     allowed = _LANGS_BY_STACK.get(stack, ["python"])
     raw_lang = (data.get("language") or "").strip()
