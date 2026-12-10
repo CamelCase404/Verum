@@ -176,35 +176,22 @@ _ML_WORDS = (
 )
 
 
+
+
 def _stack_override(description: str, title: str, current: str) -> str:
-    """Решает data vs analytics по title+description, устойчиво к опечаткам."""
+    """data vs analytics по title+description, устойчиво к опечаткам."""
     text = f"{title} {description}".lower()
     a = sum(1 for w in _ANALYTICS_WORDS if w in text)
     m = sum(1 for w in _ML_WORDS if w in text)
-    has_analit = ("аналит" in text) or ("analyst" in text) or ("analytic" in text)
-
-    if has_analit:
-        # явный аналитик; уступаем ML только если ML-сигналов ощутимо больше
-        if not (m >= 3 and m > a + 1):
-            print(f"🔍 override: 'аналит/analyst' в тексте → analytics (a={a}, m={m})")
-            return "analytics"
+    has_analit = ("аналит" in text) or ("алитик" in text) or ("analyst" in text) or ("analytic" in text)
+    if has_analit and not (m >= 3 and m > a + 1):
+        print(f"🔍 override: 'аналит/analyst' в тексте → analytics (a={a}, m={m})")
+        return "analytics"
     if m >= 2 and m > a:
         print(f"🔍 override: ML-сигналы сильнее → data (a={a}, m={m})")
         return "data"
     if a >= 1 and a > m and current in ("data", "ml", "analytics"):
-        print(f"🔍 override: есть слова аналитики → analytics (a={a}, m={m})")
-        return "analytics"
-    return current
-
-
-
-def _stack_override(description: str, current: str) -> str:
-    """Если описание явно про аналитика данных — ставим analytics вместо data."""
-    if current not in ("data", "ml", "backend"):
-        return current
-    text = (description or "").lower()
-    score = sum(1 for kw in _ANALYTICS_KEYWORDS if kw in text)
-    if score >= 2:
+        print(f"🔍 override: слова аналитики → analytics (a={a}, m={m})")
         return "analytics"
     return current
 
@@ -219,10 +206,8 @@ def _normalize_parse_result(data: dict, description: str = "") -> dict:
             if len(alias) >= 3 and alias in raw_stack:
                 stack = _STACK_ALIASES[alias]
                 break
-    stack = _stack_override(description, data.get("title", ""), stack)
     stack = stack or "backend"
     data["stack"] = stack
-    data["stack"] = _stack_override(description, data.get("title", ""), stack)
 
     allowed = _LANGS_BY_STACK.get(stack, ["python"])
     raw_lang = (data.get("language") or "").strip()
@@ -233,6 +218,8 @@ def _normalize_parse_result(data: dict, description: str = "") -> dict:
         lang = allowed[0]
     data["language"] = lang
 
+    stack = _stack_override(description, data.get("title", ""), data.get("stack", ""))
+    data["stack"] = stack
     print(f"🔍 parse-job нормализовано: stack={stack!r} language={lang!r} (исходно: {raw_stack!r}/{raw_lang!r})")
     return data
 
