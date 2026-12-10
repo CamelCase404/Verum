@@ -176,27 +176,27 @@ _ML_WORDS = (
 )
 
 
-def _stack_override(description: str, current: str) -> str:
-    """Если LLM назвал data/ml, уточняем по ключевым словам описания."""
-    if current not in ("data", "analytics"):
-        return current
-    text = (description or "").lower()
+def _stack_override(description: str, title: str, current: str) -> str:
+    """Решает data vs analytics по title+description, устойчиво к опечаткам."""
+    text = f"{title} {description}".lower()
     a = sum(1 for w in _ANALYTICS_WORDS if w in text)
     m = sum(1 for w in _ML_WORDS if w in text)
-    if a >= 2 and a > m:
-        return "analytics"
+    has_analit = ("аналит" in text) or ("analyst" in text) or ("analytic" in text)
+
+    if has_analit:
+        # явный аналитик; уступаем ML только если ML-сигналов ощутимо больше
+        if not (m >= 3 and m > a + 1):
+            print(f"🔍 override: 'аналит/analyst' в тексте → analytics (a={a}, m={m})")
+            return "analytics"
     if m >= 2 and m > a:
+        print(f"🔍 override: ML-сигналы сильнее → data (a={a}, m={m})")
         return "data"
+    if a >= 1 and a > m and current in ("data", "ml", "analytics"):
+        print(f"🔍 override: есть слова аналитики → analytics (a={a}, m={m})")
+        return "analytics"
     return current
 
 
-
-_ANALYTICS_KEYWORDS = [
-    "аналитик данных", "data analyst", "дата-аналитик", "bi-аналитик",
-    "дашборд", "dashboard", "метрики", "kpi", "когорт", "воронк",
-    "sql-аналитик", "аналитика", "отчётность", "визуализация данных",
-    "power bi", "tableau", "looker", "dax",
-]
 
 def _stack_override(description: str, current: str) -> str:
     """Если описание явно про аналитика данных — ставим analytics вместо data."""
@@ -219,10 +219,10 @@ def _normalize_parse_result(data: dict, description: str = "") -> dict:
             if len(alias) >= 3 and alias in raw_stack:
                 stack = _STACK_ALIASES[alias]
                 break
-    stack = _stack_override(description, stack or "backend")
+    stack = _stack_override(description, data.get("title", ""), stack)
     stack = stack or "backend"
     data["stack"] = stack
-    data["stack"] = _stack_override(description, data["stack"])
+    data["stack"] = _stack_override(description, data.get("title", ""), stack)
 
     allowed = _LANGS_BY_STACK.get(stack, ["python"])
     raw_lang = (data.get("language") or "").strip()
