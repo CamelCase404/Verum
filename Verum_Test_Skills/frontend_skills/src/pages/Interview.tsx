@@ -27,7 +27,7 @@ interface Props {
 
 const TOTAL_STAGES = 3;
 const TOTAL_QUESTIONS = 10;
-const DISABLE_ANTICHEAT = true;
+const DISABLE_ANTICHEAT = false;
 
 export default function Interview({
     payload,
