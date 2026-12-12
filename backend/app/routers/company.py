@@ -41,41 +41,6 @@ _LANGS_BY_STACK = {
     "mobile": ["swift", "kotlin", "js"],
     "gamedev": ["csharp", "cpp", "gdscript"],
     "data": ["python", "sql", "r"],
-    "devops": ["docker", "k8s", "terraform", "ansible", "bash"],
-}
-
-_PROMPT_HINT = (
-    "Допустимые стеки и языки. Выбери РОВНО ОДИН язык из списка своего стека:\n"
-    "frontend: js, ts\n"
-    "backend: python, node, go, java, csharp, php\n"
-    "fullstack: js, ts, python, node, go, java, csharp, php\n"
-    "mobile: swift, kotlin, js\n"
-    "gamedev: csharp, cpp, gdscript\n"
-    "data: python, sql, r\n"
-    "devops: docker, k8s, terraform, ansible, bash\n"
-    "analytics — это аналитик данных: SQL, метрики, дашборды, A/B-тесты, отчётность (НЕ обучение моделей).\n"
-    "data — это Data/ML: обучение моделей и ML-пайплайны.\n"
-)
-
-_STACK_ALIASES = {
-    "frontend": "frontend", "front-end": "frontend", "front": "frontend", "фронтенд": "frontend",
-    "backend": "backend", "back-end": "backend", "back": "backend", "бэкенд": "backend",
-    "fullstack": "fullstack", "full-stack": "fullstack", "full stack": "fullstack", "фуллстек": "fullstack",
-    "mobile": "mobile", "ios": "mobile", "android": "mobile",
-    "mobile (ios)": "mobile", "mobile (android)": "mobile",
-    "gamedev": "gamedev", "game dev": "gamedev", "games": "gamedev", "игры": "gamedev",
-    "devops": "devops", "sre": "devops", "devops / sre": "devops",
-    "data": "data", "data / ml": "data", "data-science": "data", "datascience": "data",
-    "data science": "data", "ml": "data", "ai": "data",
-}
-
-_LANGS_BY_STACK = {
-    "frontend": ["js", "ts"],
-    "backend": ["python", "node", "go", "java", "csharp", "php"],
-    "fullstack": ["js", "ts", "python", "node", "go", "java", "csharp", "php"],
-    "mobile": ["swift", "kotlin", "js"],
-    "gamedev": ["csharp", "cpp", "gdscript"],
-    "data": ["python", "sql", "r"],
     "analytics": ["sql", "python"],
     "devops": ["docker", "k8s", "terraform", "ansible", "bash"],
 }
@@ -90,6 +55,8 @@ _PROMPT_HINT = (
     "data: python, sql, r\n"
     "analytics: sql, python\n"
     "devops: docker, k8s, terraform, ansible, bash\n"
+    "analytics — это аналитик данных: SQL, метрики, дашборды, A/B-тесты, отчётность (НЕ обучение моделей).\n"
+    "data — это Data/ML: обучение моделей и ML-пайплайны.\n"
 )
 
 _STACK_ALIASES = {
@@ -176,26 +143,15 @@ _ML_WORDS = (
 )
 
 
-
-
 def _stack_override(description: str, title: str, current: str) -> str:
     """data vs analytics по title+description, устойчиво к опечаткам."""
     text = f"{title} {description}".lower()
     a = sum(1 for w in _ANALYTICS_WORDS if w in text)
     m = sum(1 for w in _ML_WORDS if w in text)
     has_analit = ("аналит" in text) or ("алитик" in text) or ("analyst" in text) or ("analytic" in text)
-<<<<<<< Updated upstream
     if has_analit and not (m >= 3 and m > a + 1):
         print(f"🔍 override: 'аналит/analyst' в тексте → analytics (a={a}, m={m})")
         return "analytics"
-=======
-
-    if has_analit:
-        # явный аналитик; уступаем ML только если ML-сигналов ощутимо больше
-        if not (m >= 3 and m > a + 1):
-            print(f"🔍 override: 'аналит/analyst' в тексте → analytics (a={a}, m={m})")
-            return "analytics"
->>>>>>> Stashed changes
     if m >= 2 and m > a:
         print(f"🔍 override: ML-сигналы сильнее → data (a={a}, m={m})")
         return "data"
@@ -247,7 +203,7 @@ async def parse_job(req: ParseJobReq, user: UserDB = Depends(get_current_user)):
         f"Верни ответ СТРОГО в формате JSON без markdown-оберток:\n"
         f"{{\n"
         f'  "title": "название",\n'
-        f'  "stack": "frontend / backend / fullstack / mobile / gamedev / devops / data",\n  "language": "id языка из списка ниже",\n'
+        f'  "stack": "frontend / backend / fullstack / mobile / gamedev / devops / data / analytics",\n  "language": "id языка из списка ниже",\n'
         f'  "level": "Junior / Middle / Senior",\n'
         f'  "suggested_salary": 200000,\n'
         f'  "format": "Удалённо / Гибрид / Офис"\n'

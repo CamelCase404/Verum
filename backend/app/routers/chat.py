@@ -70,10 +70,10 @@ async def start_chat(req: StartChatReq, user: UserDB = Depends(get_current_user)
                 "Чат не оплачен. Используйте POST /api/company/hire/{developer_id} для списания токенов.",
             )
         TOKEN_COST = 50
-        if company.tokens < TOKEN_COST:
+        if user.tokens < TOKEN_COST:
             raise HTTPException(402, "Недостаточно токенов. Пополните баланс.")
         
-        company.tokens -= TOKEN_COST
+        user.tokens -= TOKEN_COST
         conv = Conversation(company_id=company_id, developer_id=developer_id, tokens_spent=TOKEN_COST)
         db.add(conv)
         

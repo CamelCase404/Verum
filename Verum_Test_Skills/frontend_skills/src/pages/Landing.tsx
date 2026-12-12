@@ -593,9 +593,7 @@ export default function Landing({
                                                 return (
                                                     <button
                                                         key={lib.id}
-                                                        onClick={() =>
-                                                            setLibraryId(lib.id)
-                                                        }
+                                                        onClick={() => toggleLib(lib.id)}
                                                         className={`flex items-center gap-2 rounded-[22px] border px-5 py-3 transition-all duration-200 active:scale-95 ${active ? "border-accent bg-accent text-white shadow-md shadow-accent/20" : "border-line bg-surface-3 hover:border-line-2 hover:bg-surface-2"}`}
                                                     >
                                                         <span className="font-medium text-[14px]">

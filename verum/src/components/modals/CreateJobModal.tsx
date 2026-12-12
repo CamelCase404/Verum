@@ -267,14 +267,13 @@ const nextHint = !title.trim() ? "Введите название ваканси
   : !salaryOrderOk ? "Зарплата «от» больше «до»"
   : "";
 
-// Сбрасываем библиотеку, если она не подходит к выбранным языкам
+// Сбрасываем библиотеки, не подходящие выбранным языкам
 useEffect(() => {
-  if (!library) return;
-  const ok = languages.some((langId) =>
-    (STACK_LANGS[stack]?.find((l) => l.id === langId)?.libraries || []).some((lib) => lib.id === library)
-  );
-  if (!ok) setLibrary("");
-}, [stack, languages, library]);
+    if (!libraries.length) return;
+    const avail = new Set(availableLibraries.map((l) => l.id));
+    const kept = libraries.filter((id) => avail.has(id));
+    if (kept.length !== libraries.length) setLibraries(kept);
+}, [stack, languages]);
 
 const handleNext = () => {
   if (!title.trim()) return toast("Введите название вакансии");
@@ -441,9 +440,9 @@ const handleNext = () => {
                               {availableLibraries
                                   .filter((lib, i, self) => self.findIndex((l) => l.id === lib.id) === i)
                                   .map((lib) => {
-                                      const active = library === lib.id;
+                                      const active = libraries.includes(lib.id);
                                       return (
-                                          <button key={lib.id} type="button" onClick={() => setLibrary(lib.id)}
+                                          <button key={lib.id} type="button" onClick={() => setLibraries(prev => prev.includes(lib.id) ? prev.filter(x => x !== lib.id) : (prev.length >= MAX_LIBS ? prev : [...prev, lib.id]))}
                                               className={`px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-colors ${active ? "bg-accent text-white border-accent" : "bg-bg-2 border-line text-ink-2 hover:border-line-2"}`}>
                                               {lib.name}
                                           </button>
