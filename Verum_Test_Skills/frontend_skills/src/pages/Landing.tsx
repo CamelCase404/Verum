@@ -236,6 +236,14 @@ export default function Landing({
         if (first) setLibraryId(first.id);
     }, [isJobLocked, stack, languageIds, libraryId]);
 
+    const toggleLib = (id: string) => {
+        setLibraryId((prev) => {
+            const arr = prev ? prev.split(",").filter(Boolean) : [];
+            if (arr.includes(id)) return arr.filter((x) => x !== id).join(",");
+            if (arr.length >= 3) return prev;
+            return [...arr, id].join(",");
+        });
+    };
     // Библиотека обязана принадлежать выбранным языкам
     useEffect(() => {
         if (!libraryId || !stack) return;
@@ -416,15 +424,17 @@ export default function Landing({
                                     })}
                                 </div>
                                 {libraryId && (
-                                    <div className="flex gap-2 items-center">
-                                        <span className="text-[13px] font-semibold text-ink-3">
-                                            Библиотека:
+                                <div className="flex gap-2 items-center flex-wrap justify-center">
+                                    <span className="text-[13px] font-semibold text-ink-3">
+                                        Библиотеки:
+                                    </span>
+                                    {libraryId.split(",").filter(Boolean).map((id) => (
+                                        <span key={id} className="px-3 py-1 bg-accent text-white rounded-lg font-medium text-[14px]">
+                                            {stack?.languages.flatMap((l) => l.libraries || []).find((l) => l.id === id)?.name || id}
                                         </span>
-                                        <span className="px-3 py-1 bg-accent text-white rounded-lg font-medium text-[14px]">
-                                            {libraryId}
-                                        </span>
-                                    </div>
-                                )}
+                                    ))}
+                                </div>
+                            )}
                             </div>
                         </div>
                     ) : (

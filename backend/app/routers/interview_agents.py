@@ -301,13 +301,16 @@ def _repair_question(stage: int, q: dict, it) -> dict:
 
 
 async def _generate_pure_question(stage: int, it) -> dict:
+    _libs_all = [x.strip() for x in (it.library_id or "").split(",") if x.strip()]
+    _qnum = len([t for t in it.turns if t.role == "assistant"])
+    _lib_cur = _libs_all[_qnum % len(_libs_all)] if _libs_all else ""
     stage_desc = STAGE_DESCRIPTIONS[stage].format(
         langs=it.language_id,
         level=it.level,
         stack=it.stack_id,
-        libs=it.library_id or "стандартная библиотека",
+        libs=_lib_cur or "стандартная библиотека",
     )
-    _libs = it.library_id or "стандартная библиотека"
+    _libs = _lib_cur or "стандартная библиотека"
     stage_hint = {
         0: (
             f"ОДИН механизм {_libs} ({it.language_id}, стек {it.stack_id}, уровень {it.level}). "
@@ -332,7 +335,7 @@ async def _generate_pure_question(stage: int, it) -> dict:
         level=it.level,
         langs=it.language_id,
         stack=it.stack_id,
-        libs=it.library_id or "стандартная библиотека",
+        libs=_lib_cur or "стандартная библиотека",
         stage_desc=stage_desc,
     )
 
@@ -379,8 +382,8 @@ async def _generate_pure_question(stage: int, it) -> dict:
                 parsed["reference_answer"] = parsed.get("reference_answer", "")
                 parsed["chosen_domain"] = parsed.get("topic", "")
                 if attempt < 2:
-                    if stage == 1 and it.library_id and not _code_uses_lib(parsed.get("code") or "", it.library_id):
-                        print(f"⚠️ attempt {attempt+1}: код без API {it.library_id}")
+                    if stage == 1 and _lib_cur and not _code_uses_lib(parsed.get("code") or "", _lib_cur):
+                        print(f"⚠️ attempt {attempt+1}: код без API {_lib_cur}")
                         continue
                     if stage == 1 and not _is_review_task(parsed.get("question") or ""):
                         print(f"⚠️ attempt {attempt+1}: stage 1 не задание на поиск дефекта")
@@ -395,7 +398,7 @@ async def _generate_pure_question(stage: int, it) -> dict:
     # Фоллбэк по стадиям — на 1/2 всегда есть код/логи
     fallback_by_stage = {
         0: {
-            "question": f"Составьте техническое задание для ИИ-копилота на разработку модуля на {it.language_id} ({it.level}, {it.library_id or 'стандартная библиотека'}). Опишите требования, ограничения и критерии приёмки.",
+            "question": f"Составьте техническое задание для ИИ-копилота на разработку модуля на {it.language_id} ({it.level}, {_lib_cur or 'стандартная библиотека'}). Опишите требования, ограничения и критерии приёмки.",
             "code": "",
             "reference_answer": "Ожидается структурированное ТЗ с архитектурными требованиями и обработкой ошибок.",
             "chosen_domain": "Свободная тема",
@@ -413,14 +416,14 @@ async def _generate_pure_question(stage: int, it) -> dict:
             "chosen_domain": "Свободная тема",
         },
     }
-    if "csharp" in (it.language_id or "").lower() or (it.library_id or "") == "aspnet":
+    if "csharp" in (it.language_id or "").lower() or (_lib_cur or "") == "aspnet":
         fallback_by_stage[1] = {
             "question": f"Найдите скрытую логическую ошибку в следующем коде на {it.language_id}:",
             "code": "var builder = WebApplication.CreateBuilder(args);\nvar app = builder.Build();\nvar users = new List<string> { \"a\", \"b\", \"c\" };\napp.MapGet(\"/user/{i}\", (int i) => users[i]);\napp.Run();",
             "reference_answer": "Ошибка: users[i] без проверки границ → IndexOutOfRangeException при i>=3. Нужна валидация i.",
             "chosen_domain": "Свободная тема",
         }
-    print(f"❌ FALLBACK stage={stage} lib={it.library_id} level={it.level} — генерация не удалась")
+    print(f"❌ FALLBACK stage={stage} lib={_lib_cur} level={it.level} — генерация не удалась")
     return fallback_by_stage.get(stage, fallback_by_stage[0])
 
 

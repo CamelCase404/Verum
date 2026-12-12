@@ -103,7 +103,7 @@ STACKS = [
         description="Клиентская веб-разработка",
         languages=_FRONTEND_LANGS,
         max_languages=4,
-        max_libraries=1,
+        max_libraries=3,
         library_required=True,
     ),
     StackOption(
@@ -113,7 +113,7 @@ STACKS = [
         description="Серверная разработка",
         languages=_BACKEND_LANGS,
         max_languages=4,
-        max_libraries=1,
+        max_libraries=3,
         library_required=True,
     ),
     StackOption(
@@ -123,7 +123,7 @@ STACKS = [
         description="Клиент и сервер: широкий выбор языков",
         languages=_FRONTEND_LANGS + _BACKEND_LANGS,
         max_languages=4,
-        max_libraries=1,
+        max_libraries=3,
         library_required=False,
     ),
     StackOption(
@@ -149,7 +149,7 @@ STACKS = [
             ),
         ],
         max_languages=1,
-        max_libraries=1,
+        max_libraries=3,
         library_required=True,
     ),
     StackOption(
@@ -172,7 +172,7 @@ STACKS = [
             ),
         ],
         max_languages=1,
-        max_libraries=1,
+        max_libraries=3,
         library_required=True,
     ),
     StackOption(
@@ -196,7 +196,7 @@ STACKS = [
             ),
         ],
         max_languages=3,
-        max_libraries=1,
+        max_libraries=3,
         library_required=True,
     ),
     StackOption(
@@ -229,7 +229,7 @@ STACKS = [
                              _opt("numpy", "NumPy", "Braces", "Числовые вычисления")]),
         ],
         max_languages=2,
-        max_libraries=1,
+        max_libraries=3,
         library_required=True,
     ),
 ]

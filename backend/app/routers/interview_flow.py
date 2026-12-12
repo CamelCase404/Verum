@@ -122,8 +122,12 @@ async def start(
                 req.language_ids = req.language_ids[:_max_l]
                 print(f"✂️ языки обрезаны до {_max_l} (стек {req.stack_id})")
             _avail = {lib.id for lg in _st.languages if lg.id in req.language_ids for lib in (lg.libraries or [])}
-            if getattr(_st, "max_libraries", 1) == 0:
+            _max_lib = getattr(_st, "max_libraries", 3) or 3
+            if _max_lib == 0:
                 req.library_id = None
+            elif req.library_id:
+                _kept = [x for x in dict.fromkeys(x.strip() for x in req.library_id.split(",")) if x in _avail]
+                req.library_id = ",".join(_kept[:_max_lib]) or None
             elif req.library_id and req.library_id not in _avail:
                 print(f"⚠️ библиотека {req.library_id} не относится к выбранным языкам — сброшена")
                 req.library_id = None

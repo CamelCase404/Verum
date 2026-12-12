@@ -112,7 +112,8 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
   const [level, setLevel] = useState("Middle");
   const [format, setFormat] = useState("Удалённо");
   const [languages, setLanguages] = useState<string[]>([]);
-  const [library, setLibrary] = useState<string>("");
+  const [libraries, setLibraries] = useState<string[]>([]);
+const MAX_LIBS = 3;
     const maxLangs = STACK_MAX_LANGS[stack] ?? 4;
   
   // Зарплата
@@ -143,7 +144,7 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
       setStack(jobToEdit.stack || "Frontend");
       setLevel(jobToEdit.level || "Middle");
       setFormat(jobToEdit.format || "Удалённо");
-      if (jobToEdit.library) setLibrary(jobToEdit.library);
+      setLibraries(String(jobToEdit.libraries || jobToEdit.library || "").split(",").map(x => x.trim()).filter(Boolean));
       if (jobToEdit.languages) {
           setLanguages(jobToEdit.languages.split(", ").filter(Boolean));
       }
@@ -193,7 +194,7 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
             const rawStack = String(res.data.stack).trim();
             const normalized = STACK_MAP[rawStack.toLowerCase()] || rawStack;
             if (STACKS.includes(normalized)) {
-                if (normalized !== stack) { setLanguages([]); setLibrary(""); }
+                if (normalized !== stack) { setLanguages([]); setLibraries([]); }
                 setStack(normalized);
                 nextStack = normalized;
             } else {
@@ -209,7 +210,7 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
                 const alt = nextStack === "Mobile (iOS)" ? "Mobile (Android)" : "Mobile (iOS)";
                 const altFound = pick(STACK_LANGS[alt] || [], key);
                 if (altFound) {
-                    nextStack = alt; setStack(alt); setLanguages([]); setLibrary("");
+                    nextStack = alt; setStack(alt); setLanguages([]); setLibraries([]);
                     found = altFound;
                 }
             }
@@ -220,7 +221,7 @@ export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: {
                 const libMatch = libs.find((lb) =>
                     lb.id.toLowerCase() === key || lb.name.toLowerCase() === key ||
                     (key.length >= 3 && lb.name.toLowerCase().includes(key)));
-                setLibrary(libMatch ? libMatch.id : (libs.length === 1 ? libs[0].id : ""));
+                setLibraries(libMatch ? [libMatch.id] : (libs.length === 1 ? [libs[0].id] : []));
             } else {
                 toast(`Язык «${rawLang}» не найден в стеке ${nextStack} — выберите вручную`);
             }
@@ -258,10 +259,10 @@ const hasSalary = isNegotiable || salaryFromNum > 0 || salaryToNum > 0;
 const salaryOrderOk = isNegotiable || !salaryFromNum || !salaryToNum || salaryFromNum <= salaryToNum;
 const canGoNext =
   !!title.trim() && !!stack && languages.length > 0 &&
-  (!needsLibrary || !!library) && hasSalary && salaryOrderOk;
+  (!needsLibrary || libraries.length > 0) && hasSalary && salaryOrderOk;
 const nextHint = !title.trim() ? "Введите название вакансии"
   : languages.length === 0 ? "Выберите хотя бы один язык"
-  : (needsLibrary && !library) ? "Выберите библиотеку / фреймворк"
+  : (needsLibrary && !libraries.length) ? "Выберите библиотеку / фреймворк"
   : !hasSalary ? "Укажите зарплату или «По договоренности»"
   : !salaryOrderOk ? "Зарплата «от» больше «до»"
   : "";
@@ -279,7 +280,7 @@ const handleNext = () => {
   if (!title.trim()) return toast("Введите название вакансии");
   if (!stack) return toast("Выберите стек");
   if (languages.length === 0) return toast("Выберите хотя бы один язык");
-  if (needsLibrary && !library) return toast("Выберите библиотеку / фреймворк");
+  if (needsLibrary && !libraries.length) return toast("Выберите библиотеку / фреймворк");
   if (!hasSalary) return toast("Укажите зарплату или отметьте «По договоренности»");
   if (!salaryOrderOk) return toast("Зарплата «от» не может быть больше «до»");
   if (!generatedSlug) setGeneratedSlug(generateSlug(title, level));
@@ -308,7 +309,7 @@ const handleNext = () => {
       
       if (isEditing) {
         const updatedJobs = currentJobs.map((j: any) => 
-          j.id === jobToEdit.id ? { ...j, title, description, stack, level, salary: finalSalary, format, languages: languages.join(", "), libraries: library, is_external: isExternal, slug: isExternal ? finalSlug : null, created_at: j.created_at || new Date().toISOString() } : j
+          j.id === jobToEdit.id ? { ...j, title, description, stack, level, salary: finalSalary, format, languages: languages.join(", "), libraries: libraries.join(","), is_external: isExternal, slug: isExternal ? finalSlug : null, created_at: j.created_at || new Date().toISOString() } : j
         );
         await authApi.updateJobs(updatedJobs);
         toast("Вакансия обновлена", "success");
@@ -316,7 +317,7 @@ const handleNext = () => {
         const newJob = { 
             id: Date.now().toString(), 
             title, description, stack, level, salary: finalSalary, format, languages: languages.join(", "),
-            libraries: library,
+            libraries: libraries.join(","),
             is_external: isExternal,
             slug: isExternal ? finalSlug : null,
             created_at: new Date().toISOString(),
@@ -376,7 +377,7 @@ const handleNext = () => {
                         {openStack && (
                           <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-line rounded-xl shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
                             {STACKS.map(s => (
-                              <button key={s} onClick={() => { setStack(s); setLanguages([]); setLibrary(""); setOpenStack(false); }} className="w-full text-left px-3.5 py-2 text-[13px] hover:bg-surface-2 flex items-center justify-between transition-colors text-ink-2">
+                              <button key={s} onClick={() => { setStack(s); setLanguages([]); setLibraries([]); setOpenStack(false); }} className="w-full text-left px-3.5 py-2 text-[13px] hover:bg-surface-2 flex items-center justify-between transition-colors text-ink-2">
                                 {s} {stack === s && <Check size={14} className="text-accent" />}
                               </button>
                             ))}
@@ -434,7 +435,7 @@ const handleNext = () => {
                                     {availableLibraries.length > 0 && (
                       <div>
                           <label className="text-sm font-medium mb-1 block">
-                              Библиотека / Фреймворк{stack === "Fullstack" ? " (необязательно)" : ""}
+                              Библиотека / Фреймворк (до {MAX_LIBS} — вопросы будут миксоваться){stack === "Fullstack" ? " (необязательно)" : ""}
                           </label>
                           <div className="flex flex-wrap gap-2">
                               {availableLibraries

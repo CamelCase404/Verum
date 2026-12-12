@@ -184,9 +184,18 @@ def _stack_override(description: str, title: str, current: str) -> str:
     a = sum(1 for w in _ANALYTICS_WORDS if w in text)
     m = sum(1 for w in _ML_WORDS if w in text)
     has_analit = ("аналит" in text) or ("алитик" in text) or ("analyst" in text) or ("analytic" in text)
+<<<<<<< Updated upstream
     if has_analit and not (m >= 3 and m > a + 1):
         print(f"🔍 override: 'аналит/analyst' в тексте → analytics (a={a}, m={m})")
         return "analytics"
+=======
+
+    if has_analit:
+        # явный аналитик; уступаем ML только если ML-сигналов ощутимо больше
+        if not (m >= 3 and m > a + 1):
+            print(f"🔍 override: 'аналит/analyst' в тексте → analytics (a={a}, m={m})")
+            return "analytics"
+>>>>>>> Stashed changes
     if m >= 2 and m > a:
         print(f"🔍 override: ML-сигналы сильнее → data (a={a}, m={m})")
         return "data"
