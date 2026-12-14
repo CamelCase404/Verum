@@ -261,8 +261,9 @@ function StagesShowcase() {
       e.preventDefault();
       accRef.current += e.deltaY;
       if (Math.abs(accRef.current) > 60) {
-        go(accRef.current > 0 ? 1 : -1);
+        const d = accRef.current > 0 ? 1 : -1;
         accRef.current = 0;
+        setIdx((i) => (i + d + STAGES_N) % STAGES_N);
       }
     };
     el.addEventListener("wheel", h, { passive: false });
@@ -274,13 +275,13 @@ function StagesShowcase() {
 
   return (
     <div ref={wrapRef} className="relative">
-      <div className="flex items-center justify-center gap-6 mb-10">
-        <button onClick={() => go(-1)} aria-label="Предыдущий этап" className="w-11 h-11 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors"><ChevronLeft size={20} /></button>
-        <div className="text-center min-w-[220px]">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent mb-1">Этап {idx + 1} из {STAGES_N}</div>
-          <div className="font-mono text-[13px] text-ink-4">{st.time}</div>
+      <div className="flex items-center justify-center gap-5 md:gap-8 mb-12">
+        <button onClick={() => go(-1)} aria-label="Предыдущий этап" className="w-12 h-12 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors shrink-0"><ChevronLeft size={22} /></button>
+        <div className="text-center min-w-0">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent mb-2">Этап {idx + 1} из {STAGES_N} · {st.time}</div>
+          <h2 className="font-heading text-[clamp(26px,3.5vw,42px)] font-bold leading-tight text-ink">{st.title}</h2>
         </div>
-        <button onClick={() => go(1)} aria-label="Следующий этап" className="w-11 h-11 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors"><ChevronRight size={20} /></button>
+        <button onClick={() => go(1)} aria-label="Следующий этап" className="w-12 h-12 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors shrink-0"><ChevronRight size={22} /></button>
       </div>
 
       <AnimatePresence mode="wait">
@@ -293,9 +294,8 @@ function StagesShowcase() {
           className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center"
         >
           <div className={textFirst ? "" : "lg:order-2"}>
-            <div className="font-mono text-[44px] font-bold text-accent/25 leading-none mb-3">{st.num}</div>
-            <h3 className="font-heading text-[28px] md:text-[36px] font-bold text-ink mb-4">{st.title}</h3>
-            <p className="text-[17px] md:text-[19px] text-ink-2 leading-relaxed">{st.desc}</p>
+            <div className="font-mono text-[44px] font-bold text-accent/25 leading-none mb-4">{st.num}</div>
+            <p className="text-[18px] md:text-[22px] text-ink-2 leading-relaxed">{st.desc}</p>
           </div>
           <div className={textFirst ? "lg:order-2" : ""}>
             <motion.img
@@ -310,7 +310,7 @@ function StagesShowcase() {
         </motion.div>
       </AnimatePresence>
 
-      <div className="flex items-center justify-center gap-2 mt-8">
+      <div className="flex items-center justify-center gap-2 mt-10">
         {STAGES.map((_, i) => (
           <button key={i} aria-label={`Этап ${i + 1}`} onClick={() => setIdx(i)}
             className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />
@@ -525,36 +525,12 @@ export function Landing() {
           ) : (
             <>
               <SectionDivider icon={Timer} />
-              <section className="py-16 md:py-20">
-                <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
-                  <div className="mb-12"><AccentTitle>Что происходит за 45–60 минут</AccentTitle></div>
-                  <StagesShowcase />
-                  <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="mt-6 bg-surface border border-line rounded-[14px] p-6 md:p-7">
-                    <div className="flex items-start gap-4">
-                      <div className="w-11 h-11 rounded-lg bg-accent/10 flex items-center justify-center text-accent shrink-0"><ShieldCheck size={22} /></div>
-                      <div className="flex-1">
-                        <h3 className="font-heading text-[16px] font-bold text-ink mb-1">Античит работает всё время</h3>
-                        <p className="text-[14px] text-ink-3 mb-4">Камера и микрофон записываются, детектируется переключение вкладок, блокируются DevTools и копирование.</p>
-                        <div className="grid grid-cols-4 gap-2">
-                          {[
-                            { Icon: Camera, label: "Камера" },
-                            { Icon: Mic, label: "Микрофон" },
-                            { Icon: Eye, label: "Фокус" },
-                            { Icon: MonitorOff, label: "DevTools" }
-                          ].map((item, i) => (
-                            <div key={i} className="bg-surface-2 border border-line rounded-lg p-2.5 text-center">
-                              <div className="w-5 h-5 mx-auto mb-1 flex items-center justify-center text-accent"><item.Icon size={16} /></div>
-                              <div className="text-[10px] text-ink-3 font-semibold">{item.label}</div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </motion.div>
-                </div>
-              </section>
-
-              <SectionDivider icon={ClipboardCheck} />
+          <section className="py-16 md:py-20">
+            <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
+              <StagesShowcase />
+            </div>
+          </section>
+          <SectionDivider icon={ClipboardCheck} />
           <section className="py-16 md:py-20">
             <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
               <div className="text-center mb-12"><AccentTitle>Что вы получаете после теста</AccentTitle></div>
