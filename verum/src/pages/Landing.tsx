@@ -293,7 +293,7 @@ function StagesShowcase() {
   const row = textFirst ? "" : "flex-row-reverse";
   return (
     <div ref={wrapRef} className="relative">
-      <div className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 max-w-[640px] mx-auto mb-8">
+      <div className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 max-w-[640px] mx-auto mb-12 md:mb-16">
         <button onClick={() => go(-1)} aria-label="Предыдущий этап" className="w-10 h-10 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors justify-self-start"><ChevronLeft size={19} /></button>
         <div className="text-center min-w-0">
           <div className="flex items-center justify-center gap-3">
@@ -398,15 +398,15 @@ function MetricStat({ def, start, delay, align }: { def: { target: number; decim
   const isRight = align === "right";
   return (
     <motion.div
-      initial={{ opacity: 0, y: 18 }}
+      initial={{ opacity: 0, y: 16 }}
       animate={start ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.55, delay: delay / 1000, ease: EASE }}
       className={isRight ? "text-center lg:text-right" : "text-center lg:text-left"}
     >
-      <div className="font-heading text-[clamp(38px,4.6vw,60px)] font-extrabold text-ink leading-none tabular-nums mb-3">
+      <div className="font-heading text-[clamp(30px,3.6vw,48px)] font-extrabold text-ink leading-none tabular-nums mb-2.5">
         {text}{def.suffix}
       </div>
-      <div className="text-[16px] md:text-[18px] font-medium text-ink-2 leading-snug">{def.label}</div>
+      <div className="text-[13px] md:text-[15px] font-medium text-ink-2 leading-snug">{def.label}</div>
     </motion.div>
   );
 }
@@ -415,8 +415,8 @@ function MetricsShowcase() {
   const ref = useRef<HTMLDivElement | null>(null);
   const inView = useInView(ref, { once: true, amount: 0.3 });
   return (
-    <div ref={ref} className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-10 lg:gap-20 items-center max-w-[1040px] mx-auto">
-      <div className="order-2 lg:order-1 flex flex-col gap-14 items-center lg:items-end">
+    <div ref={ref} className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-10 lg:gap-20 items-center max-w-[1000px] mx-auto">
+      <div className="order-2 lg:order-1 flex flex-col gap-11 items-center lg:items-end">
         {METRIC_LEFT.map((d, i) => (<MetricStat key={i} def={d} start={inView} delay={i * 180} align="right" />))}
       </div>
       <motion.div
@@ -425,9 +425,9 @@ function MetricsShowcase() {
         transition={{ duration: 0.75, ease: EASE }}
         className="order-1 lg:order-2 flex justify-center"
       >
-        <img src="/3dModels/handShakes.png" alt="Партнёрство" loading="eager" decoding="async" className="w-full max-w-[300px] object-contain drop-shadow-2xl" />
+        <img src="/3dModels/handShakes.png" alt="Партнёрство" loading="eager" decoding="async" className="w-full max-w-[290px] object-contain drop-shadow-2xl" />
       </motion.div>
-      <div className="order-3 flex flex-col gap-14 items-center lg:items-start">
+      <div className="order-3 flex flex-col gap-11 items-center lg:items-start">
         {METRIC_RIGHT.map((d, i) => (<MetricStat key={i} def={d} start={inView} delay={220 + i * 180} align="left" />))}
       </div>
     </div>
@@ -461,7 +461,7 @@ function StepsShowcase() {
   const row = textFirst ? "" : "flex-row-reverse";
   return (
     <div ref={wrapRef} className="relative">
-      <div className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 max-w-[640px] mx-auto mb-8">
+      <div className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 max-w-[640px] mx-auto mb-12 md:mb-16">
         <button onClick={() => go(-1)} aria-label="Предыдущий шаг" className="w-10 h-10 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors justify-self-start"><ChevronLeft size={19} /></button>
         <div className="text-center min-w-0">
           <div className="flex items-center justify-center gap-3">
@@ -610,7 +610,7 @@ export function Landing() {
           {audience === "company" ? (
             <>
               <SectionDivider icon={TrendingUp} />
-          <section className="pt-4 md:pt-6 pb-16 md:pb-24">
+          <section className="pt-4 md:pt-6 pb-24 md:pb-36 mb-10 md:mb-16">
             <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
               <div className="text-center mb-10"><AccentTitle>Почему выбирают нас</AccentTitle></div>
               <MetricsShowcase />
@@ -619,7 +619,7 @@ export function Landing() {
           <SectionDivider icon={Route} />
           <section className="pt-4 md:pt-6 pb-16 md:pb-24">
             <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
-              <div className="text-center mb-10"><AccentTitle>От вакансии до финалиста — 4 шага</AccentTitle></div>
+              <div className="text-center mb-16 md:mb-20"><AccentTitle>От вакансии до финалиста — 4 шага</AccentTitle></div>
               <StepsShowcase />
             </div>
           </section>
