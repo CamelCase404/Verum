@@ -184,15 +184,15 @@ export function Landing() {
             <p className="text-[15px] text-ink-3">Мы покажем только то, что важно именно для вас.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {([
-              { key: "company" as const, icon: Building2, title: "Ищу разработчика", desc: "Хочу быстро находить проверенных инженеров и экономить время на скрининге." },
-              { key: "developer" as const, icon: User, title: "Ищу работу", desc: "Хочу попасть в базу проверенных инженеров и получать предложения напрямую." },
-            ]).map((role) => {
+            ({[
+           { key: "company" as const, icon: Building2, title: "Ищу разработчика", desc: "Хочу быстро находить проверенных инженеров и экономить время на скрининге.", img: "/3dModels/economist.png" },
+           { key: "developer" as const, icon: User, title: "Ищу работу", desc: "Хочу попасть в базу проверенных инженеров и получать предложения напрямую.", img: "/3dModels/laptop_dev.png" },
+         ]).map((role) => {((role) => {
               const active = audience === role.key;
               return (
                 <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} key={role.key}>
                   <button onClick={() => setAudience(role.key)} className={`w-full text-left p-6 md:p-7 rounded-[14px] border-2 transition-colors duration-200 ${active ? "border-accent bg-surface" : "border-line bg-surface hover:border-accent/50"}`}>
-                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center mb-4 ${active ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}><role.icon size={22} /></div>
+                    <div className="w-24 h-24 mb-4 flex items-center justify-center"><img src={role.img} alt={role.title} className="w-full h-full object-contain drop-shadow-lg" /></div>
                     <h3 className="font-heading text-[19px] font-bold text-ink mb-2">{role.title}</h3>
                     <p className="text-[14px] text-ink-3 mb-4">{role.desc}</p>
                     <div className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${active ? "text-accent" : "text-ink-3"}`}>{active ? "Выбрано" : "Выбрать"} <ArrowRight size={12} /></div>
@@ -384,20 +384,25 @@ export function Landing() {
               </section>
 
               <SectionDivider icon={ClipboardCheck} />
-              <section className="py-16 md:py-20">
-                <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
-                  <div className="text-center mb-12"><AccentTitle>Что вы получаете после теста</AccentTitle></div>
-                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {TEST_RESULTS.map((f, i) => (
-                      <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-lg p-6 hover:border-accent/50 transition-colors">
-                        <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-3"><f.icon size={20} /></div>
-                        <h3 className="font-heading text-[16px] font-bold text-ink mb-2">{f.title}</h3>
-                        <p className="text-[14px] text-ink-3">{f.desc}</p>
-                      </motion.div>
-                    ))}
-                  </motion.div>
-                </div>
-              </section>
+           <section className="py-16 md:py-20">
+             <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
+               <div className="text-center mb-12"><AccentTitle>Что вы получаете после теста</AccentTitle></div>
+               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                 <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="flex justify-center lg:justify-end">
+                   <img src="/3dModels/certificate.png" alt="Сертификат" className="w-full max-w-[480px] object-contain drop-shadow-2xl" />
+                 </motion.div>
+                 <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportConfig} className="grid grid-cols-2 gap-3">
+                   {TEST_RESULTS.map((f, i) => (
+                     <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-lg p-4 hover:border-accent/50 transition-colors">
+                       <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-2"><f.icon size={18} /></div>
+                       <h3 className="font-heading text-[14px] font-bold text-ink mb-1">{f.title}</h3>
+                       <p className="text-[12px] text-ink-3">{f.desc}</p>
+                     </motion.div>
+                   ))}
+                 </motion.div>
+               </div>
+             </div>
+           </section>
 
               <SectionDivider icon={Target} />
               <section className="py-16 md:py-20">
