@@ -1,5 +1,5 @@
 import { motion, AnimatePresence, useInView } from "framer-motion";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {type TouchEvent as ReactTouchEvent, useEffect, useRef, useState, type ReactNode} from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppStore } from "@/store/useAppStore";
 import { toast } from "@/components/layout/ToastContainer";
@@ -13,6 +13,38 @@ import {
   Route, GitMerge, CircleDollarSign, Scale, Award, AlertCircle, Github, Banknote,
   Camera, Mic, MonitorOff
 } from "lucide-react";
+
+const ALL_3D_IMGS = [
+  "/3dModels/economist.png", "/3dModels/laptop_dev.png", "/3dModels/ladingPeople.png",
+  "/3dModels/handShakes.png", "/3dModels/createVacancy.png", "/3dModels/AItest.png",
+  "/3dModels/Moderation.png", "/3dModels/clearShortList.png",
+  "/3dModels/ai_logo.png", "/3dModels/frontend.png", "/3dModels/steamLaptop.png",
+];
+if (typeof window !== "undefined") {
+  ALL_3D_IMGS.forEach((src) => { const im = new Image(); im.decoding = "async"; im.src = src; });
+}
+
+function useSwipe(onNext: () => void, onPrev: () => void) {
+  const st = useRef<{ x: number; y: number; t: number } | null>(null);
+  const onTouchStart = (e: ReactTouchEvent<HTMLDivElement>) => {
+    const t = e.touches[0];
+    st.current = { x: t.clientX, y: t.clientY, t: Date.now() };
+  };
+  const onTouchEnd = (e: ReactTouchEvent<HTMLDivElement>) => {
+    const s0 = st.current;
+    st.current = null;
+    if (!s0) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - s0.x;
+    const dy = t.clientY - s0.y;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.25 && Date.now() - s0.t < 900) {
+      if (dx < 0) onNext(); else onPrev();
+    }
+  };
+  return { onTouchStart, onTouchEnd };
+}
+
+
 
 const EASE = [0.16, 0.84, 0.44, 1] as const;
 const fadeUp = { hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } } };
@@ -212,9 +244,10 @@ function ResultsWheel() {
   }, [n]);
 
   const cur = TEST_RESULTS[active];
+  const swipe = useSwipe(() => setActive((a) => (a + 1) % n), () => setActive((a) => (a - 1 + n) % n));
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center"
+    <div {...swipe} className="touch-pan-y grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div ref={wheelRef} className="relative mx-auto w-full max-w-[460px] select-none">
         <div className="pointer-events-none absolute inset-x-0 -top-6 z-10 h-24 bg-gradient-to-b from-bg via-bg/70 to-transparent" />
@@ -281,10 +314,14 @@ function StagesShowcase() {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const accRef = useRef(0);
   const go = (d: number) => setIdx((i) => (i + d + STAGES_N) % STAGES_N);
+  const swipe = useSwipe(() => go(1), () => go(-1));
   useEffect(() => {
     const el = wrapRef.current; if (!el) return;
-    const h = (e: WheelEvent) => { e.preventDefault(); accRef.current += e.deltaY;
-      if (Math.abs(accRef.current) > 60) { const d = accRef.current > 0 ? 1 : -1; accRef.current = 0; setIdx((i) => (i + d + STAGES_N) % STAGES_N); } };
+    const h = (e: WheelEvent) => {
+      if (window.innerWidth < 1024) return;
+      e.preventDefault(); accRef.current += e.deltaY;
+      if (Math.abs(accRef.current) > 60) { const d = accRef.current > 0 ? 1 : -1; accRef.current = 0; setIdx((i) => (i + d + STAGES_N) % STAGES_N); }
+    };
     el.addEventListener("wheel", h, { passive: false }); return () => el.removeEventListener("wheel", h);
   }, []);
   const st = STAGES[idx];
@@ -292,38 +329,42 @@ function StagesShowcase() {
   const align = textFirst ? "text-left" : "text-right";
   const row = textFirst ? "" : "flex-row-reverse";
   return (
-    <div ref={wrapRef} className="relative">
-      <div className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 max-w-[640px] mx-auto mb-12 md:mb-16">
+    <div ref={wrapRef} className="relative touch-pan-y">
+      <div className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 max-w-[640px] mx-auto mb-10 md:mb-14">
         <button onClick={() => go(-1)} aria-label="Предыдущий этап" className="w-10 h-10 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors justify-self-start"><ChevronLeft size={19} /></button>
         <div className="text-center min-w-0">
           <div className="flex items-center justify-center gap-3">
-            <span className="font-heading text-[24px] md:text-[30px] font-extrabold text-accent leading-none shrink-0">{st.num}</span>
+            <span className="font-heading text-[22px] md:text-[30px] font-extrabold text-accent leading-none shrink-0">{st.num}</span>
             <span className="w-px h-7 bg-line-2 shrink-0" />
-            <h2 className="font-heading text-[clamp(20px,2.6vw,31px)] font-bold leading-tight text-ink">{st.title}</h2>
+            <h2 className="font-heading text-[clamp(19px,2.6vw,31px)] font-bold leading-tight text-ink">{st.title}</h2>
           </div>
           <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-4 mt-1.5">{st.time}</div>
         </div>
         <button onClick={() => go(1)} aria-label="Следующий этап" className="w-10 h-10 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors justify-self-end"><ChevronRight size={19} /></button>
       </div>
-      <AnimatePresence mode="wait">
-        <motion.div key={idx} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.26, ease: "easeOut" }} className="grid grid-cols-1 lg:grid-cols-2 gap-7 lg:gap-12 items-center max-w-[940px] mx-auto">
-          <div className={`${textFirst ? "lg:order-1 lg:justify-self-end" : "lg:order-2 lg:justify-self-start"} w-full max-w-[440px] ${align}`}>
-            <p className="text-[18px] md:text-[22px] text-ink-2 leading-relaxed mb-4">{st.desc}</p>
+      <div {...swipe} className="grid grid-cols-1 lg:grid-cols-2 gap-7 lg:gap-12 items-center max-w-[940px] mx-auto">
+        <AnimatePresence mode="wait">
+          <motion.div key={"t" + idx} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.24, ease: "easeOut" }} className={`${textFirst ? "lg:order-1 lg:justify-self-end" : "lg:order-2 lg:justify-self-start"} w-full max-w-[440px] mx-auto ${align}`}>
+            <p className="text-[17px] md:text-[21px] text-ink-2 leading-relaxed mb-4">{st.desc}</p>
             <ul className="space-y-2">
               {st.details.map((d, i) => (
                 <li key={i} className={`flex items-start gap-3 ${row}`}>
-                  <span className="mt-[10px] h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
-                  <span className={`text-[15px] md:text-[17px] text-ink-3 leading-relaxed ${align}`}>{d}</span>
+                  <span className="mt-[9px] h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
+                  <span className={`text-[14px] md:text-[16px] text-ink-3 leading-relaxed ${align}`}>{d}</span>
                 </li>
               ))}
             </ul>
-          </div>
-          <div className={`${textFirst ? "lg:order-2 lg:justify-self-start" : "lg:order-1 lg:justify-self-end"} w-full`}>
-            <img src={st.img} alt={st.title} loading="eager" decoding="async" className="w-full max-w-[280px] h-[220px] md:h-[260px] object-contain mx-auto drop-shadow-2xl" />
-          </div>
-        </motion.div>
-      </AnimatePresence>
-      <div className="flex items-center justify-center gap-2 mt-7">{STAGES.map((_, i) => (<button key={i} aria-label={`Этап ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
+          </motion.div>
+        </AnimatePresence>
+        <div className={`${textFirst ? "lg:order-2 lg:justify-self-start" : "lg:order-1 lg:justify-self-end"} relative w-full h-[210px] md:h-[260px]`}>
+          {STAGES.map((s2, i) => (
+            <img key={i} src={s2.img} alt={s2.title} loading="eager" decoding="async"
+              className={`absolute inset-0 m-auto w-full max-w-[270px] h-full object-contain drop-shadow-2xl transition-opacity duration-300 ${i === idx ? "opacity-100" : "opacity-0"}`} />
+          ))}
+        </div>
+      </div>
+      <div className="mt-7 flex items-center justify-center gap-2">{STAGES.map((_, i) => (<button key={i} aria-label={`Этап ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
+      <div className="mt-3 text-center text-[11px] uppercase tracking-[0.14em] text-ink-4 lg:hidden">Свайпните, чтобы листать</div>
     </div>
   );
 }
@@ -384,51 +425,122 @@ function useCountUp(target: number, decimals: number, start: boolean, duration =
 }
 
 const METRIC_LEFT = [
-  { target: 70, decimals: 0, suffix: "%", label: "Кандидатов отсеивается" },
-  { target: 80, decimals: 0, suffix: "%", label: "Экономии времени" },
+  { key: "filter", target: 70, decimals: 0, suffix: "%", label: "Кандидатов отсеивается",
+    why: "Из 100 откликов до финала доходят около 30. ИИ-тест отсеивает тех, кто не может объяснить собственный код: 12 вопросов под стек вакансии, запись экрана и камеры. Античит фиксирует переключение вкладок, DevTools и копирование, а модератор пересматривает только помеченные тайм-коды аномалий." },
+  { key: "time", target: 80, decimals: 0, suffix: "%", label: "Экономии времени",
+    why: "Тимлид тратит примерно 20 часов на первичные собеседования. Верум заменяет их готовым отчётом: балл 0–100, грейд, разбивка по пяти компетенциям и видео собеседования. Команде остаются только финальные встречи — отсюда около 80% сэкономленного времени." },
 ];
 const METRIC_RIGHT = [
-  { target: 3, decimals: 0, suffix: " дня", label: "До шортлиста" },
-  { target: 1.5, decimals: 1, suffix: " млн ₽", label: "Экономия в год" },
+  { key: "days", target: 3, decimals: 0, suffix: " дня", label: "До шортлиста",
+    why: "Вакансия создаётся за две минуты, кандидат проходит тест за 45–60 минут, ручная модерация занимает до суток. Шортлист с баллами и контактами готов на третий день — вместо двух-трёх недель переписки и скрининга." },
+  { key: "money", target: 1.5, decimals: 1, suffix: " млн ₽", label: "Экономия в год",
+    why: "Считаем часы тимлида по ставке senior-инженера плюс стоимость простоя незакрытой вакансии. При найме шести инженеров в год отказ от первичных собеседований и ускорение закрытия дают около 1.5 млн ₽ экономии." },
 ];
 
-function MetricStat({ def, start, delay, align }: { def: { target: number; decimals: number; suffix: string; label: string }; start: boolean; delay: number; align: "left" | "right" }) {
+function MetricStat({ def, start, delay, align, active, onSelect }: { def: { key: string; target: number; decimals: number; suffix: string; label: string; why: string }; start: boolean; delay: number; align: "left" | "right"; active: boolean; onSelect: () => void }) {
   const val = useCountUp(def.target, def.decimals, start, 1700, delay);
   const text = def.decimals ? val.toFixed(def.decimals) : String(Math.round(val));
   const isRight = align === "right";
   return (
-    <motion.div
+    <motion.button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={active}
       initial={{ opacity: 0, y: 16 }}
       animate={start ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.55, delay: delay / 1000, ease: EASE }}
-      className={isRight ? "text-center lg:text-right" : "text-center lg:text-left"}
+      className={`group relative w-full cursor-pointer rounded-[16px] border px-5 py-4 transition-all duration-200 ${active ? "border-accent/60 bg-surface-2 shadow-[0_0_0_1px_rgba(0,0,0,0.2)]" : "border-line/40 bg-surface/40 hover:border-accent/45 hover:bg-surface-2/70"} ${isRight ? "text-center lg:text-right" : "text-center lg:text-left"}`}
     >
       <div className="font-heading text-[clamp(30px,3.6vw,48px)] font-extrabold text-ink leading-none tabular-nums mb-2.5">
         {text}{def.suffix}
       </div>
       <div className="text-[13px] md:text-[15px] font-medium text-ink-2 leading-snug">{def.label}</div>
-    </motion.div>
+      <div className={`mt-3 flex items-center gap-1.5 justify-center ${isRight ? "lg:justify-end" : "lg:justify-start"}`}>
+        <span className={`flex h-5 w-5 items-center justify-center rounded-full border transition-colors ${active ? "border-accent bg-accent text-white" : "border-line text-accent group-hover:border-accent/60"}`}>
+          {active ? <Minus size={12} /> : <Plus size={12} />}
+        </span>
+        <span className={`text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors ${active ? "text-accent" : "text-ink-4 group-hover:text-accent"}`}>
+          {active ? "Свернуть" : "Подробнее"}
+        </span>
+      </div>
+    </motion.button>
   );
 }
 
 function MetricsShowcase() {
   const ref = useRef<HTMLDivElement | null>(null);
-  const inView = useInView(ref, { once: true, amount: 0.3 });
+  const inView = useInView(ref, { once: true, amount: 0.25 });
+  const [sel, setSel] = useState<string | null>(null);
+  const all = [...METRIC_LEFT, ...METRIC_RIGHT];
+  const cur = all.find((x) => x.key === sel) || null;
+  const pick = (k: string) => setSel((p) => (p === k ? null : k));
   return (
-    <div ref={ref} className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-10 lg:gap-20 items-center max-w-[1000px] mx-auto">
-      <div className="order-2 lg:order-1 flex flex-col gap-11 items-center lg:items-end">
-        {METRIC_LEFT.map((d, i) => (<MetricStat key={i} def={d} start={inView} delay={i * 180} align="right" />))}
+    <div ref={ref}>
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-6 lg:gap-16 items-center max-w-[1040px] mx-auto">
+        <div className="order-2 lg:order-1 flex flex-col gap-4 items-stretch">
+          {METRIC_LEFT.map((d, i) => (<MetricStat key={d.key} def={d} start={inView} delay={i * 180} align="right" active={sel === d.key} onSelect={() => pick(d.key)} />))}
+        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 34 }}
+          animate={inView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.75, ease: EASE }}
+          className="order-1 lg:order-2 flex justify-center"
+        >
+          <img src="/3dModels/handShakes.png" alt="Партнёрство" loading="eager" decoding="async" className="w-full max-w-[240px] md:max-w-[290px] object-contain drop-shadow-2xl" />
+        </motion.div>
+        <div className="order-3 flex flex-col gap-4 items-stretch">
+          {METRIC_RIGHT.map((d, i) => (<MetricStat key={d.key} def={d} start={inView} delay={220 + i * 180} align="left" active={sel === d.key} onSelect={() => pick(d.key)} />))}
+        </div>
       </div>
-      <motion.div
-        initial={{ opacity: 0, y: 34 }}
-        animate={inView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.75, ease: EASE }}
-        className="order-1 lg:order-2 flex justify-center"
-      >
-        <img src="/3dModels/handShakes.png" alt="Партнёрство" loading="eager" decoding="async" className="w-full max-w-[290px] object-contain drop-shadow-2xl" />
-      </motion.div>
-      <div className="order-3 flex flex-col gap-11 items-center lg:items-start">
-        {METRIC_RIGHT.map((d, i) => (<MetricStat key={i} def={d} start={inView} delay={220 + i * 180} align="left" />))}
+
+      <div className="mx-auto mt-10 max-w-[860px]">
+        <div className="relative overflow-hidden rounded-[18px] border border-line bg-surface/70 p-6 md:p-8 min-h-[168px] flex items-center">
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-accent/70" />
+          <AnimatePresence mode="wait">
+            {cur ? (
+              <motion.div
+                key={cur.key}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -14 }}
+                transition={{ duration: 0.28, ease: "easeOut" }}
+                className="w-full"
+              >
+                <div className="mb-3 flex items-start justify-between gap-4">
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-heading text-[26px] md:text-[32px] font-extrabold leading-none text-ink tabular-nums">
+                      {cur.decimals ? cur.target.toFixed(cur.decimals) : cur.target}{cur.suffix}
+                    </span>
+                    <span className="text-[13px] md:text-[15px] font-semibold text-ink-3">{cur.label}</span>
+                  </div>
+                  <button type="button" onClick={() => setSel(null)} aria-label="Свернуть пояснение" className="shrink-0 flex h-8 w-8 items-center justify-center rounded-full border border-line text-ink-3 transition-colors hover:border-accent/60 hover:text-accent">
+                    <Minus size={15} />
+                  </button>
+                </div>
+                <p className="text-[15px] md:text-[17px] leading-relaxed text-ink-2">{cur.why}</p>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="hint"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.25 }}
+                className="flex w-full flex-col items-center justify-center gap-3 text-center"
+              >
+                <motion.span
+                  animate={{ y: [0, -5, 0] }}
+                  transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent"
+                >
+                  <MousePointerClick size={19} />
+                </motion.span>
+                <p className="text-[15px] md:text-[17px] font-medium text-ink-2">Нажмите на пункт статистики, чтобы узнать подробнее</p>
+                <p className="text-[12px] uppercase tracking-[0.14em] text-ink-4">Откуда берутся эти цифры</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );
@@ -449,10 +561,14 @@ function StepsShowcase() {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const accRef = useRef(0);
   const go = (d: number) => setIdx((i) => (i + d + STEPS_N) % STEPS_N);
+  const swipe = useSwipe(() => go(1), () => go(-1));
   useEffect(() => {
     const el = wrapRef.current; if (!el) return;
-    const h = (e: WheelEvent) => { e.preventDefault(); accRef.current += e.deltaY;
-      if (Math.abs(accRef.current) > 60) { const d = accRef.current > 0 ? 1 : -1; accRef.current = 0; setIdx((i) => (i + d + STEPS_N) % STEPS_N); } };
+    const h = (e: WheelEvent) => {
+      if (window.innerWidth < 1024) return;
+      e.preventDefault(); accRef.current += e.deltaY;
+      if (Math.abs(accRef.current) > 60) { const d = accRef.current > 0 ? 1 : -1; accRef.current = 0; setIdx((i) => (i + d + STEPS_N) % STEPS_N); }
+    };
     el.addEventListener("wheel", h, { passive: false }); return () => el.removeEventListener("wheel", h);
   }, []);
   const st = STEPS_DATA[idx];
@@ -460,38 +576,42 @@ function StepsShowcase() {
   const align = textFirst ? "text-left" : "text-right";
   const row = textFirst ? "" : "flex-row-reverse";
   return (
-    <div ref={wrapRef} className="relative">
-      <div className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 max-w-[640px] mx-auto mb-12 md:mb-16">
+    <div ref={wrapRef} className="relative touch-pan-y">
+      <div className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 max-w-[640px] mx-auto mb-10 md:mb-14">
         <button onClick={() => go(-1)} aria-label="Предыдущий шаг" className="w-10 h-10 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors justify-self-start"><ChevronLeft size={19} /></button>
         <div className="text-center min-w-0">
           <div className="flex items-center justify-center gap-3">
-            <span className="font-heading text-[24px] md:text-[30px] font-extrabold text-accent leading-none shrink-0">{st.num}</span>
+            <span className="font-heading text-[22px] md:text-[30px] font-extrabold text-accent leading-none shrink-0">{st.num}</span>
             <span className="w-px h-7 bg-line-2 shrink-0" />
-            <h2 className="font-heading text-[clamp(20px,2.6vw,31px)] font-bold leading-tight text-ink">{st.title}</h2>
+            <h2 className="font-heading text-[clamp(19px,2.6vw,31px)] font-bold leading-tight text-ink">{st.title}</h2>
           </div>
           <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-4 mt-1.5">Шаг {idx + 1} из {STEPS_N}</div>
         </div>
         <button onClick={() => go(1)} aria-label="Следующий шаг" className="w-10 h-10 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors justify-self-end"><ChevronRight size={19} /></button>
       </div>
-      <AnimatePresence mode="wait">
-        <motion.div key={idx} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.26, ease: "easeOut" }} className="grid grid-cols-1 lg:grid-cols-2 gap-7 lg:gap-12 items-center max-w-[940px] mx-auto">
-          <div className={`${textFirst ? "lg:order-1 lg:justify-self-end" : "lg:order-2 lg:justify-self-start"} w-full max-w-[440px] ${align}`}>
-            <p className="text-[18px] md:text-[22px] text-ink-2 leading-relaxed mb-4">{st.desc}</p>
+      <div {...swipe} className="grid grid-cols-1 lg:grid-cols-2 gap-7 lg:gap-12 items-center max-w-[940px] mx-auto">
+        <AnimatePresence mode="wait">
+          <motion.div key={"t" + idx} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.24, ease: "easeOut" }} className={`${textFirst ? "lg:order-1 lg:justify-self-end" : "lg:order-2 lg:justify-self-start"} w-full max-w-[440px] mx-auto ${align}`}>
+            <p className="text-[17px] md:text-[21px] text-ink-2 leading-relaxed mb-4">{st.desc}</p>
             <ul className="space-y-2">
               {st.details.map((d, i) => (
                 <li key={i} className={`flex items-start gap-3 ${row}`}>
-                  <span className="mt-[10px] h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
-                  <span className={`text-[15px] md:text-[17px] text-ink-3 leading-relaxed ${align}`}>{d}</span>
+                  <span className="mt-[9px] h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
+                  <span className={`text-[14px] md:text-[16px] text-ink-3 leading-relaxed ${align}`}>{d}</span>
                 </li>
               ))}
             </ul>
-          </div>
-          <div className={`${textFirst ? "lg:order-2 lg:justify-self-start" : "lg:order-1 lg:justify-self-end"} w-full`}>
-            <img src={st.img} alt={st.title} loading="eager" decoding="async" className="w-full max-w-[280px] h-[220px] md:h-[260px] object-contain mx-auto drop-shadow-2xl" />
-          </div>
-        </motion.div>
-      </AnimatePresence>
-      <div className="flex items-center justify-center gap-2 mt-7">{STEPS_DATA.map((_, i) => (<button key={i} aria-label={`Шаг ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
+          </motion.div>
+        </AnimatePresence>
+        <div className={`${textFirst ? "lg:order-2 lg:justify-self-start" : "lg:order-1 lg:justify-self-end"} relative w-full h-[210px] md:h-[260px]`}>
+          {STEPS_DATA.map((s2, i) => (
+            <img key={i} src={s2.img} alt={s2.title} loading="eager" decoding="async"
+              className={`absolute inset-0 m-auto w-full max-w-[270px] h-full object-contain drop-shadow-2xl transition-opacity duration-300 ${i === idx ? "opacity-100" : "opacity-0"}`} />
+          ))}
+        </div>
+      </div>
+      <div className="mt-7 flex items-center justify-center gap-2">{STEPS_DATA.map((_, i) => (<button key={i} aria-label={`Шаг ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
+      <div className="mt-3 text-center text-[11px] uppercase tracking-[0.14em] text-ink-4 lg:hidden">Свайпните, чтобы листать</div>
     </div>
   );
 }
@@ -610,7 +730,7 @@ export function Landing() {
           {audience === "company" ? (
             <>
               <SectionDivider icon={TrendingUp} />
-          <section className="pt-4 md:pt-6 pb-24 md:pb-36 mb-10 md:mb-16">
+          <section className="pt-4 md:pt-6 pb-16 md:pb-20">
             <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
               <div className="text-center mb-10"><AccentTitle>Почему выбирают нас</AccentTitle></div>
               <MetricsShowcase />
