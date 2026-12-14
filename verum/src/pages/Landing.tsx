@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useInView } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppStore } from "@/store/useAppStore";
@@ -350,6 +350,148 @@ function SkillsWeb() {
   );
 }
 
+function useCountUp(target: number, decimals: number, start: boolean, duration = 1600, delay = 0) {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    if (!start) return;
+    let raf = 0;
+    const run = () => {
+      const t0 = performance.now();
+      const tick = (t: number) => {
+        const pr = Math.min(1, (t - t0) / duration);
+        const e = 1 - Math.pow(1 - pr, 3);
+        setVal(parseFloat((target * e).toFixed(decimals)));
+        if (pr < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    const to = window.setTimeout(run, delay);
+    return () => { window.clearTimeout(to); cancelAnimationFrame(raf); };
+  }, [start, target, decimals, duration, delay]);
+  return val;
+}
+
+const METRIC_DEFS = [
+  { target: 70, decimals: 0, suffix: "%", label: "Кандидатов отсеивается", icon: XCircle },
+  { target: 3, decimals: 0, suffix: " дня", label: "До шортлиста", icon: Clock },
+  { target: 80, decimals: 0, suffix: "%", label: "Экономии времени", icon: TrendingUp },
+  { target: 1.5, decimals: 1, suffix: " млн ₽", label: "Экономия в год", icon: Wallet },
+];
+
+function MetricCell({ def, start, delay }: { def: { target: number; decimals: number; suffix: string; label: string; icon: any }; start: boolean; delay: number }) {
+  const val = useCountUp(def.target, def.decimals, start, 1600, delay);
+  const text = def.decimals ? val.toFixed(def.decimals) : String(Math.round(val));
+  return (
+    <div className="relative bg-surface-2 border border-line rounded-[14px] p-5 hover:border-accent/50 transition-colors">
+      <div className="flex items-center justify-between mb-3">
+        <span className="w-9 h-9 rounded-md bg-accent/10 text-accent flex items-center justify-center"><def.icon size={17} /></span>
+        <span className="text-accent font-heading font-extrabold text-[20px] leading-none select-none">+</span>
+      </div>
+      <div className="font-heading text-[30px] md:text-[38px] font-extrabold text-ink leading-none mb-2 tabular-nums">{text}{def.suffix}</div>
+      <div className="text-[13px] font-semibold text-ink-3">{def.label}</div>
+    </div>
+  );
+}
+
+function MetricsShowcase() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const inView = useInView(ref, { once: true, amount: 0.3 });
+  return (
+    <div ref={ref} className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-10 lg:gap-16 items-center">
+      <motion.div initial={{ opacity: 0, y: 40 }} animate={inView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.7, ease: EASE }} className="flex justify-center">
+        <img src="/3dModels/handShakes.png" alt="Партнёрство" loading="eager" decoding="async" className="w-full max-w-[420px] object-contain drop-shadow-2xl" />
+      </motion.div>
+      <motion.div initial={{ opacity: 0, y: 24 }} animate={inView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.1, ease: EASE }} className="relative bg-surface border border-line rounded-[18px] p-6 md:p-8 overflow-hidden">
+        <div className="pointer-events-none absolute -top-8 -right-4 text-accent/10 font-heading font-extrabold text-[140px] leading-none select-none">+</div>
+        <div className="relative grid grid-cols-2 gap-4 md:gap-5">
+          {METRIC_DEFS.map((d, i) => (<MetricCell key={i} def={d} start={inView} delay={i * 160} />))}
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+const STEP_IMGS = ["/3dModels/createVacancy.png", "/3dModels/AItest.png", "/3dModels/Moderation.png", "/3dModels/clearShortList.png"];
+const STEPS_DATA = STEPS.map((st, i) => ({ ...st, img: STEP_IMGS[i], num: String(parseInt(st.num, 10)) }));
+const STEPS_N = STEPS_DATA.length;
+
+function StepsShowcase() {
+  const [idx, setIdx] = useState(0);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const accRef = useRef(0);
+  const go = (d: number) => setIdx((i) => (i + d + STEPS_N) % STEPS_N);
+  useEffect(() => {
+    const el = wrapRef.current; if (!el) return;
+    const h = (e: WheelEvent) => { e.preventDefault(); accRef.current += e.deltaY;
+      if (Math.abs(accRef.current) > 60) { const d = accRef.current > 0 ? 1 : -1; accRef.current = 0; setIdx((i) => (i + d + STEPS_N) % STEPS_N); } };
+    el.addEventListener("wheel", h, { passive: false }); return () => el.removeEventListener("wheel", h);
+  }, []);
+  const st = STEPS_DATA[idx]; const textFirst = idx % 2 === 0;
+  return (
+    <div ref={wrapRef} className="relative">
+      <div className="grid grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-4 max-w-[760px] mx-auto mb-12">
+        <button onClick={() => go(-1)} aria-label="Предыдущий шаг" className="w-12 h-12 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors justify-self-start"><ChevronLeft size={22} /></button>
+        <div className="text-center min-w-0">
+          <div className="flex items-center justify-center gap-4">
+            <span className="font-heading text-[28px] md:text-[34px] font-extrabold text-accent leading-none shrink-0">{st.num}</span>
+            <span className="w-px h-8 md:h-9 bg-line-2 shrink-0" />
+            <h2 className="font-heading text-[clamp(22px,3vw,36px)] font-bold leading-tight text-ink">{st.title}</h2>
+          </div>
+          <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-4 mt-2">Шаг {idx + 1} из {STEPS_N}</div>
+        </div>
+        <button onClick={() => go(1)} aria-label="Следующий шаг" className="w-12 h-12 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors justify-self-end"><ChevronRight size={22} /></button>
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div key={idx} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -24 }} transition={{ duration: 0.3, ease: "easeOut" }} className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+          <div className={textFirst ? "" : "lg:order-2"}>
+            <div className="w-12 h-12 rounded-lg bg-accent/10 text-accent flex items-center justify-center mb-5"><st.icon size={22} /></div>
+            <p className="text-[18px] md:text-[22px] text-ink-2 leading-relaxed">{st.desc}</p>
+          </div>
+          <div className={textFirst ? "lg:order-2" : ""}>
+            <img src={st.img} alt={st.title} loading="eager" decoding="async" className="w-full h-[300px] md:h-[380px] object-contain mx-auto drop-shadow-2xl" />
+          </div>
+        </motion.div>
+      </AnimatePresence>
+      <div className="flex items-center justify-center gap-2 mt-10">{STEPS_DATA.map((_, i) => (<button key={i} aria-label={`Шаг ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
+    </div>
+  );
+}
+
+const COMPARE_CRITERIA = ["Доверие к профилю", "Срок скрининга", "Нагрузка на тимлида", "Фильтр вайбкодеров", "Объективность оценки"];
+
+function ComparisonTable() {
+  return (
+    <div className="overflow-x-auto rounded-[16px] border border-line bg-surface [scrollbar-width:thin] [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-accent/40">
+      <table className="w-full min-w-[680px] border-collapse text-left">
+        <thead>
+          <tr className="border-b border-line">
+            <th className="p-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-3 w-[30%]">Критерий</th>
+            <th className="p-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-3 w-[35%]">Обычный найм</th>
+            <th className="p-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-accent w-[35%] bg-accent/5 border-l border-line">С Верум</th>
+          </tr>
+        </thead>
+        <tbody>
+          {COMPARISON.map((row, i) => (
+            <tr key={i} className={`border-b border-line last:border-b-0 ${i % 2 ? "bg-surface-2/40" : ""}`}>
+              <td className="p-5 text-[14px] font-semibold text-ink">{COMPARE_CRITERIA[i]}</td>
+              <td className="p-5">
+                <span className="flex items-start gap-2.5 text-[14px] text-ink-3">
+                  <XCircle size={16} className="shrink-0 mt-0.5 text-[#e5484d]" />{row[0]}
+                </span>
+              </td>
+              <td className="p-5 bg-accent/5 border-l border-line">
+                <span className="flex items-start gap-2.5 text-[14px] font-semibold text-ink">
+                  <Check size={16} className="shrink-0 mt-0.5 text-accent" />{row[1]}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function Landing() {
   const navigate = useNavigate();
   const user = useAppStore((s) => s.user);
@@ -429,58 +571,20 @@ export function Landing() {
           {audience === "company" ? (
             <>
               <SectionDivider icon={TrendingUp} />
-              <section className="py-16 md:py-20">
-                <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
-                  <div className="text-center mb-14"><AccentTitle>Результаты в деньгах и времени</AccentTitle></div>
-                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-2 lg:grid-cols-4 gap-6 md:gap-10">
-                    {METRICS.map((m, i) => (
-                      <motion.div variants={fadeUp} key={i} className="text-center">
-                        <div className="w-12 h-12 rounded-lg bg-accent/10 flex items-center justify-center text-accent mx-auto mb-3"><m.icon size={22} /></div>
-                        <div className="font-heading text-[32px] md:text-[40px] font-extrabold text-ink leading-none mb-2">{m.value}</div>
-                        <div className="text-[13px] md:text-[14px] font-semibold text-ink-3">{m.label}</div>
-                      </motion.div>
-                    ))}
-                  </motion.div>
-                </div>
-              </section>
-
-              <SectionDivider icon={Scale} />
-              <section className="py-16 md:py-20">
-                <div className="max-w-[1200px] mx-auto px-4 md:px-8 lg:px-12">
-                  <div className="text-center mb-12"><AccentTitle>Верум vs Обычный найм</AccentTitle></div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="bg-surface border border-line rounded-[14px] p-6 md:p-8">
-                      <h3 className="font-heading text-[17px] font-bold text-ink-3 mb-6 pb-4 border-b border-line">Обычный найм</h3>
-                      <ul className="space-y-3">{COMPARISON.map((row, i) => (<li key={i} className="flex items-start gap-2.5"><div className="w-5 h-5 rounded-md bg-ink-4/10 flex items-center justify-center shrink-0 mt-0.5"><XCircle size={12} className="text-ink-4" /></div><span className="text-[14px] text-ink-3">{row[0]}</span></li>))}</ul>
-                    </motion.div>
-                    <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="bg-surface border-2 border-accent rounded-[14px] p-6 md:p-8">
-                      <h3 className="font-heading text-[17px] font-bold text-accent mb-6 pb-4 border-b border-line flex items-center gap-2"><ShieldCheck size={18} /> С Верум</h3>
-                      <ul className="space-y-3">{COMPARISON.map((row, i) => (<li key={i} className="flex items-start gap-2.5"><div className="w-5 h-5 rounded-md bg-accent/15 flex items-center justify-center shrink-0 mt-0.5"><Check size={12} className="text-accent" /></div><span className="text-[14px] text-ink font-semibold">{row[1]}</span></li>))}</ul>
-                    </motion.div>
-                  </div>
-                </div>
-              </section>
-
-              <SectionDivider icon={Route} />
-              <section className="py-16 md:py-20">
-                <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
-                  <div className="text-center mb-14"><AccentTitle>От вакансии до финалиста — 4 шага</AccentTitle></div>
-                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                    {STEPS.map((step, i) => (
-                      <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-[14px] p-6 hover:border-accent/50 transition-colors">
-                        <div className="flex items-center justify-between mb-4">
-                          <div className="w-11 h-11 rounded-lg bg-accent/10 flex items-center justify-center text-accent"><step.icon size={20} /></div>
-                          <span className="font-mono text-[12px] font-bold text-ink-4">{step.num}</span>
-                        </div>
-                        <h3 className="font-heading text-[16px] font-bold text-ink mb-2">{step.title}</h3>
-                        <p className="text-[13.5px] text-ink-3">{step.desc}</p>
-                      </motion.div>
-                    ))}
-                  </motion.div>
-                </div>
-              </section>
-
-              <SectionDivider icon={Target} />
+          <section className="py-16 md:py-20">
+            <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
+              <div className="text-center mb-14"><AccentTitle>Результаты в деньгах и времени</AccentTitle></div>
+              <MetricsShowcase />
+            </div>
+          </section>
+          <SectionDivider icon={Route} />
+          <section className="py-16 md:py-20">
+            <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
+              <div className="text-center mb-14"><AccentTitle>От вакансии до финалиста — 4 шага</AccentTitle></div>
+              <StepsShowcase />
+            </div>
+          </section>
+          <SectionDivider icon={Target} />
               <section className="py-16 md:py-20">
                 <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
                   <div className="mb-12"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
@@ -550,7 +654,14 @@ export function Landing() {
                   </motion.div>
                 </div>
               </section>
-            </>
+            <SectionDivider icon={Scale} />
+          <section className="py-16 md:py-20">
+            <div className="max-w-[1200px] mx-auto px-4 md:px-8 lg:px-12">
+              <div className="text-center mb-12"><AccentTitle>Верум vs Обычный найм</AccentTitle></div>
+              <ComparisonTable />
+            </div>
+          </section>
+        </>
           ) : (
             <>
               <SectionDivider icon={Timer} />
