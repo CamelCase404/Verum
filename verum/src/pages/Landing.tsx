@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppStore } from "@/store/useAppStore";
 import { toast } from "@/components/layout/ToastContainer";
@@ -136,6 +136,105 @@ const TOKEN_COSTS = [
   { grade: "Middle", tokens: "200 токенов" },
   { grade: "Senior", tokens: "350 токенов" },
 ];
+
+const WHEEL_H = 92;
+const WHEEL_ROWS = 3;
+
+function ResultsWheel() {
+  const n = TEST_RESULTS.length;
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const t = window.setInterval(() => setActive((a) => (a + 1) % n), 3200);
+    return () => window.clearInterval(t);
+  }, [paused, n]);
+
+  const shift = (e: { deltaY: number }) => {
+    if (Math.abs(e.deltaY) < 10) return;
+    setActive((a) => (a + (e.deltaY > 0 ? 1 : -1) + n) % n);
+  };
+
+  const cur = TEST_RESULTS[active];
+
+  return (
+    <div
+      className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      {/* ВЕРТИКАЛЬНОЕ КОЛЕСО */}
+      <div className="relative mx-auto w-full max-w-[440px] select-none" onWheel={shift}>
+        <div className="pointer-events-none absolute inset-x-0 -top-6 z-10 h-20 bg-gradient-to-b from-bg via-bg/70 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 -bottom-6 z-10 h-20 bg-gradient-to-t from-bg via-bg/70 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-2 top-1/2 z-0 h-[92px] -translate-y-1/2 rounded-[14px] border-2 border-accent/70 bg-surface/60" />
+        <div className="relative overflow-hidden" style={{ height: WHEEL_H * WHEEL_ROWS, perspective: 900 }}>
+          {TEST_RESULTS.map((f, i) => {
+            let off = (i - active) % n;
+            if (off > n / 2) off -= n;
+            if (off < -n / 2) off += n;
+            const visible = Math.abs(off) <= 1;
+            return (
+              <motion.button
+                key={i}
+                type="button"
+                onClick={() => setActive(i)}
+                className="absolute inset-x-0 flex items-center gap-4 px-5 rounded-[14px] text-left"
+                style={{ height: WHEEL_H, top: 0 }}
+                animate={{
+                  y: (WHEEL_ROWS / 2 - 0.5 + off) * WHEEL_H,
+                  opacity: visible ? (off === 0 ? 1 : 0.35) : 0,
+                  scale: off === 0 ? 1 : 0.92,
+                  rotateX: off * -14,
+                }}
+                transition={{ type: "spring", stiffness: 260, damping: 26 }}
+              >
+                <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 ${off === 0 ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}>
+                  <f.icon size={22} />
+                </div>
+                <div className={`font-heading font-bold ${off === 0 ? "text-[18px] text-ink" : "text-[15px] text-ink-3"}`}>{f.title}</div>
+              </motion.button>
+            );
+          })}
+        </div>
+        <div className="mt-4 text-center text-[12px] text-ink-4">Крути колесо мышью или кликай по пунктам</div>
+      </div>
+
+      {/* ТЕКСТ АКТИВНОГО БЛОКА */}
+      <div className="relative min-h-[260px] flex items-center">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={active}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -24 }}
+            transition={{ duration: 0.28, ease: "easeOut" }}
+            className="w-full"
+          >
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-12 h-12 rounded-lg bg-accent/10 flex items-center justify-center text-accent">
+                <cur.icon size={24} />
+              </div>
+              <h3 className="font-heading text-[24px] md:text-[28px] font-bold text-ink">{cur.title}</h3>
+            </div>
+            <p className="text-[16px] md:text-[17px] text-ink-2 leading-relaxed mb-6">{cur.desc}</p>
+            <div className="flex items-center gap-2">
+              {TEST_RESULTS.map((_, i) => (
+                <button
+                  key={i}
+                  aria-label={`пункт ${i + 1}`}
+                  onClick={() => setActive(i)}
+                  className={`h-1.5 rounded-full transition-all ${i === active ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`}
+                />
+              ))}
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
 
 export function Landing() {
   const navigate = useNavigate();
@@ -384,25 +483,12 @@ export function Landing() {
               </section>
 
               <SectionDivider icon={ClipboardCheck} />
-           <section className="py-16 md:py-20">
-             <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
-               <div className="text-center mb-12"><AccentTitle>Что вы получаете после теста</AccentTitle></div>
-               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-                 <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="flex justify-center lg:justify-end">
-                   <img src="/3dModels/certificate.png" alt="Сертификат" className="w-full max-w-[480px] object-contain drop-shadow-2xl" />
-                 </motion.div>
-                 <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={viewportConfig} className="grid grid-cols-2 gap-3">
-                   {TEST_RESULTS.map((f, i) => (
-                     <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-lg p-4 hover:border-accent/50 transition-colors">
-                       <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-2"><f.icon size={18} /></div>
-                       <h3 className="font-heading text-[14px] font-bold text-ink mb-1">{f.title}</h3>
-                       <p className="text-[12px] text-ink-3">{f.desc}</p>
-                     </motion.div>
-                   ))}
-                 </motion.div>
-               </div>
-             </div>
-           </section>
+          <section className="py-16 md:py-20">
+            <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
+              <div className="text-center mb-12"><AccentTitle>Что вы получаете после теста</AccentTitle></div>
+              <ResultsWheel />
+            </div>
+          </section>
 
               <SectionDivider icon={Target} />
               <section className="py-16 md:py-20">
