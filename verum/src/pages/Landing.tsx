@@ -147,75 +147,30 @@ const SLOTS = [
   { word: "Отбирайте", tail: " лучших инженеров автоматически" },
   { word: "Находите", tail: " инженеров, которым можно доверять" },
 ];
-const LETTERS_LO = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
-const LETTERS_UP = LETTERS_LO.toUpperCase();
-const rnd = (pool: string) => pool[Math.floor(Math.random() * pool.length)];
 
-function SlotWord() {
+function SlotHeadline() {
   const [i, setI] = useState(0);
-  const word = SLOTS[i].word;
-  const [chars, setChars] = useState<string[]>(() => word.split(""));
-
   useEffect(() => {
-    const t = window.setInterval(() => setI((x) => (x + 1) % SLOTS.length), 2600);
+    const t = window.setInterval(() => setI((x) => (x + 1) % SLOTS.length), 1600);
     return () => window.clearInterval(t);
   }, []);
-
-  useEffect(() => {
-    const target = word.split("");
-    setChars(target.map(() => rnd(/[A-ZА-Я]/.test(target[0]) ? LETTERS_UP : LETTERS_LO)));
-    const timers: number[] = [];
-    target.forEach((ch, idx) => {
-      const start = idx * 90;
-      const spin = window.setInterval(() => {
-        setChars((prev) => {
-          if (prev.length !== target.length) return prev;
-          const next = [...prev];
-          next[idx] = rnd(/[A-ZА-Я]/.test(ch) ? LETTERS_UP : LETTERS_LO);
-          return next;
-        });
-      }, 45);
-      const stop = window.setTimeout(() => {
-        window.clearInterval(spin);
-        setChars((prev) => {
-          const next = [...prev];
-          next[idx] = ch;
-          return next;
-        });
-      }, start + 300);
-      timers.push(spin, stop);
-    });
-    return () => timers.forEach((t) => { window.clearInterval(t); window.clearTimeout(t); });
-  }, [word]);
-
+  const cur = SLOTS[i];
   return (
-    <span className="text-accent whitespace-nowrap">
-      {chars.map((c, idx) => (
-        <span key={`${word}-${idx}`} className="inline-block">{c}</span>
-      ))}
+    <span className="inline">
+      <AnimatePresence mode="wait">
+        <motion.span
+          key={i}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.45, ease: EASE }}
+          className="inline-block"
+        >
+          <span className="text-accent">{cur.word}</span>
+          <span className="text-ink">{cur.tail}</span>
+        </motion.span>
+      </AnimatePresence>
     </span>
-  );
-}
-
-function SlotTail() {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const t = window.setInterval(() => setI((x) => (x + 1) % SLOTS.length), 2600);
-    return () => window.clearInterval(t);
-  }, []);
-  return (
-    <AnimatePresence mode="wait">
-      <motion.span
-        key={i}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -10 }}
-        transition={{ duration: 0.25 }}
-        className="inline-block"
-      >
-        {SLOTS[i].tail}
-      </motion.span>
-    </AnimatePresence>
   );
 }
 
@@ -370,8 +325,8 @@ function SkillsWeb() {
     <div className="mx-auto w-full max-w-[620px]">
       <div className="relative w-full aspect-square max-h-[520px] mx-auto">
         <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full">
-          {COMP_POS.map((p, i) => COMP_POS.map((q, j) => i < j ? (
-            <line key={`${i}-${j}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke"
+          {COMP_POS.map((pp, i) => COMP_POS.map((q, j) => i < j ? (
+            <line key={`${i}-${j}`} x1={pp.x} y1={pp.y} x2={q.x} y2={q.y} stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke"
               className={`transition-colors duration-200 ${active === i || active === j ? "text-accent" : "text-line"}`}
               opacity={active === null ? 0.5 : active === i || active === j ? 0.9 : 0.25} />
           ) : null))}
@@ -416,16 +371,15 @@ export function Landing() {
       {/* HERO: текст — нижний слой на всю ширину, кнопки — верхний слой */}
       <section className="relative overflow-hidden pt-24 pb-16 md:pt-32 md:pb-24">
         <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] gap-10 lg:gap-14 items-center">
             <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE }} className="text-left">
-              <h1 className="font-heading font-extrabold text-[clamp(34px,5vw,62px)] leading-[1.12] tracking-tight text-ink mb-6">
-                <SlotWord />
-                <SlotTail />
+              <h1 className="font-heading font-extrabold text-[clamp(28px,3.6vw,48px)] leading-[1.12] tracking-tight text-ink mb-6">
+                <SlotHeadline />
               </h1>
-              <p className="text-[16px] md:text-[19px] text-ink-2 font-medium leading-relaxed mb-10 max-w-[560px]">
+              <p className="text-[15px] md:text-[17px] text-ink-2 font-medium leading-relaxed mb-9 max-w-[440px]">
                 Скрининг через ИИ-интервью с античитом и записью видео. Отсеиваем 70% кандидатов и экономим до 1.5 млн ₽ в год.
               </p>
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-start gap-3 sm:gap-5">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-start gap-3 sm:gap-4">
                 <button onClick={goCompany} className="h-[48px] px-8 rounded-md bg-accent text-white font-heading font-semibold text-[14px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2">
                   Нанять <ArrowRight size={16} />
                 </button>
@@ -434,8 +388,8 @@ export function Landing() {
                 </button>
               </div>
             </motion.div>
-            <motion.div initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.15, ease: EASE }} className="relative">
-              <img src="/3dModels/ladingPeople.png" alt="Команда" loading="eager" decoding="async" className="w-full max-w-[560px] mx-auto object-contain drop-shadow-2xl" />
+            <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.15, ease: EASE }} className="relative">
+              <img src="/3dModels/ladingPeople.png" alt="Команда" loading="eager" decoding="async" className="w-full max-w-[640px] mx-auto object-contain drop-shadow-2xl" />
             </motion.div>
           </div>
         </div>
