@@ -140,28 +140,82 @@ const TOKEN_COSTS = [
 const PRELOAD_IMGS = ["/3dModels/ai_logo.png", "/3dModels/frontend.png", "/3dModels/steamLaptop.png", "/3dModels/economist.png", "/3dModels/laptop_dev.png"];
 if (typeof window !== "undefined") PRELOAD_IMGS.forEach((src) => { const im = new Image(); im.src = src; });
 
-const SLOT_WORDS = ["Нанимайте", "Проверяйте", "Экономьте", "Отбирайте", "Находите"];
+const SLOTS = [
+  { word: "Нанимайте", tail: " только проверенных разработчиков" },
+  { word: "Проверяйте", tail: " кандидатов перед собеседованием" },
+  { word: "Экономьте", tail: " время на поиск проверенных разработчиков" },
+  { word: "Отбирайте", tail: " лучших инженеров автоматически" },
+  { word: "Находите", tail: " инженеров, которым можно доверять" },
+];
+const LETTERS_LO = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
+const LETTERS_UP = LETTERS_LO.toUpperCase();
+const rnd = (pool: string) => pool[Math.floor(Math.random() * pool.length)];
 
 function SlotWord() {
   const [i, setI] = useState(0);
+  const word = SLOTS[i].word;
+  const [chars, setChars] = useState<string[]>(() => word.split(""));
+
   useEffect(() => {
-    const t = window.setInterval(() => setI((x) => (x + 1) % SLOT_WORDS.length), 1200);
+    const t = window.setInterval(() => setI((x) => (x + 1) % SLOTS.length), 2600);
+    return () => window.clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    const target = word.split("");
+    setChars(target.map(() => rnd(/[A-ZА-Я]/.test(target[0]) ? LETTERS_UP : LETTERS_LO)));
+    const timers: number[] = [];
+    target.forEach((ch, idx) => {
+      const start = idx * 90;
+      const spin = window.setInterval(() => {
+        setChars((prev) => {
+          if (prev.length !== target.length) return prev;
+          const next = [...prev];
+          next[idx] = rnd(/[A-ZА-Я]/.test(ch) ? LETTERS_UP : LETTERS_LO);
+          return next;
+        });
+      }, 45);
+      const stop = window.setTimeout(() => {
+        window.clearInterval(spin);
+        setChars((prev) => {
+          const next = [...prev];
+          next[idx] = ch;
+          return next;
+        });
+      }, start + 300);
+      timers.push(spin, stop);
+    });
+    return () => timers.forEach((t) => { window.clearInterval(t); window.clearTimeout(t); });
+  }, [word]);
+
+  return (
+    <span className="text-accent whitespace-nowrap">
+      {chars.map((c, idx) => (
+        <span key={`${word}-${idx}`} className="inline-block">{c}</span>
+      ))}
+    </span>
+  );
+}
+
+function SlotTail() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setI((x) => (x + 1) % SLOTS.length), 2600);
     return () => window.clearInterval(t);
   }, []);
   return (
-    <span className="inline-grid text-accent">
-      {SLOT_WORDS.map((w, idx) => (
-        <motion.span
-          key={w}
-          className="col-start-1 row-start-1"
-          initial={false}
-          animate={{ opacity: idx === i ? 1 : 0, y: idx === i ? 0 : idx > i ? "110%" : "-110%" }}
-          transition={{ duration: 0.35, ease: [0.16, 0.84, 0.44, 1] }}
-        >
-          {w}
-        </motion.span>
-      ))}
-    </span>
+    <AnimatePresence mode="wait">
+      <motion.span
+        key={i}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -10 }}
+        transition={{ duration: 0.25 }}
+        className="inline-block"
+      >
+        {SLOTS[i].tail}
+      </motion.span>
+    </AnimatePresence>
   );
 }
 
@@ -364,8 +418,9 @@ export function Landing() {
         <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
             <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE }} className="text-left">
-              <h1 className="font-heading font-extrabold text-[clamp(36px,5vw,64px)] leading-[1.1] tracking-tight text-ink mb-6">
-                <SlotWord /> <span className="text-accent">проверенных</span> разработчиков
+              <h1 className="font-heading font-extrabold text-[clamp(34px,5vw,62px)] leading-[1.12] tracking-tight text-ink mb-6">
+                <SlotWord />
+                <SlotTail />
               </h1>
               <p className="text-[16px] md:text-[19px] text-ink-2 font-medium leading-relaxed mb-10 max-w-[560px]">
                 Скрининг через ИИ-интервью с античитом и записью видео. Отсеиваем 70% кандидатов и экономим до 1.5 млн ₽ в год.
