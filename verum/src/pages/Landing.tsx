@@ -382,23 +382,30 @@ export function Landing() {
 
   return (
     <div className="w-full bg-bg text-ink font-sans">
-      {/* HERO */}
-      <section className="relative pt-24 pb-16 md:pt-32 md:pb-24">
-        <div className="max-w-[1000px] mx-auto px-4 md:px-8 lg:px-12 text-center">
-          <h1 className="font-heading font-extrabold text-[clamp(36px,5.5vw,68px)] leading-[1.1] tracking-tight text-ink mb-6">
-            Нанимайте только <span className="text-accent">проверенных</span> разработчиков
+      {/* HERO: текст — нижний слой на всю ширину, кнопки — верхний слой */}
+      <section className="relative overflow-hidden">
+        {/* СЛОЙ 0: заголовок во всю ширину */}
+        <div className="absolute inset-0 z-0 flex items-center justify-center pointer-events-none select-none">
+          <h1 className="w-full px-2 text-center font-heading font-extrabold leading-[0.95] tracking-tight text-[clamp(48px,10.5vw,180px)] text-ink/15">
+            Нанимайте только<br />
+            <span className="text-accent/30">проверенных</span><br />
+            разработчиков
           </h1>
-          <p className="text-[16px] md:text-[19px] text-ink-2 font-medium leading-relaxed mb-10 max-w-[640px] mx-auto">
-            Скрининг через ИИ-интервью с античитом и записью видео. Отсеиваем 70% кандидатов и экономим до 1.5 млн ₽ в год.
-          </p>
+        </div>
+
+        {/* СЛОЙ 1: кнопки и подзаголовок поверх */}
+        <div className="relative z-10 flex flex-col items-center justify-center gap-8 min-h-[420px] md:min-h-[560px] px-4 md:px-8">
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5">
-            <button onClick={goCompany} className="h-[48px] px-8 rounded-md bg-accent text-white font-heading font-semibold text-[14px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2">
+            <button onClick={goCompany} className="h-[52px] px-9 rounded-md bg-accent text-white font-heading font-semibold text-[15px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2 shadow-[0_10px_36px_rgba(0,0,0,0.45)]">
               Нанять <ArrowRight size={16} />
             </button>
-            <button onClick={goDev} className="h-[48px] px-6 rounded-md border border-line text-ink-2 hover:text-ink hover:border-ink-3 font-medium text-[14px] transition-colors">
+            <button onClick={goDev} className="h-[52px] px-7 rounded-md border border-line bg-surface/80 backdrop-blur-sm text-ink-2 hover:text-ink hover:border-ink-3 font-medium text-[15px] transition-colors">
               Я разработчик
             </button>
           </div>
+          <p className="text-[15px] md:text-[18px] text-ink-2 font-medium leading-relaxed max-w-[640px] mx-auto text-center bg-bg/70 backdrop-blur-sm rounded-lg px-5 py-3">
+            Скрининг через ИИ-интервью с античитом и записью видео. Отсеиваем 70% кандидатов и экономим до 1.5 млн ₽ в год.
+          </p>
         </div>
       </section>
 
