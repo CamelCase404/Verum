@@ -330,55 +330,59 @@ function StagesShowcase() {
   const row = textFirst ? "lg:flex-row-reverse" : "";
   return (
     <div ref={wrapRef} className="relative touch-pan-y">
-      <div className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 max-w-[640px] mx-auto mb-8 md:mb-12">
+      <div className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 max-w-[640px] mx-auto mb-7 md:mb-9">
         <button onClick={() => go(-1)} aria-label="Предыдущий этап" className="w-10 h-10 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors justify-self-start"><ChevronLeft size={19} /></button>
         <div className="text-center min-w-0">
-          <div className="flex items-center justify-center gap-3">
-            <span className="font-heading text-[22px] md:text-[30px] font-extrabold text-accent leading-none shrink-0">{st.num}</span>
-            <span className="w-px h-7 bg-line-2 shrink-0" />
-            <h2 className="font-heading text-[clamp(19px,2.6vw,31px)] font-bold leading-tight text-ink">{st.title}</h2>
-          </div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-4 mt-1.5">{st.time}</div>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={"h" + idx} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2, ease: "easeOut" }}>
+              <div className="flex items-center justify-center gap-3">
+                <span className="font-heading text-[22px] md:text-[30px] font-extrabold text-accent leading-none shrink-0">{st.num}</span>
+                <span className="w-px h-7 bg-line-2 shrink-0" />
+                <h2 className="font-heading text-[clamp(19px,2.6vw,31px)] font-bold leading-tight text-ink">{st.title}</h2>
+              </div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-4 mt-1.5">{st.time}</div>
+            </motion.div>
+          </AnimatePresence>
         </div>
         <button onClick={() => go(1)} aria-label="Следующий этап" className="w-10 h-10 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors justify-self-end"><ChevronRight size={19} /></button>
       </div>
 
-      <div {...swipe} className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12 items-center max-w-[940px] mx-auto">
-        <div className={`order-2 lg:order-none lg:row-start-1 ${textFirst ? "lg:col-start-1 lg:justify-self-end" : "lg:col-start-2 lg:justify-self-start"} w-full max-w-[440px] mx-auto min-h-[170px] md:min-h-[180px] flex flex-col justify-center`}>
+      <motion.div
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: 0.35, ease: "easeOut" }}
+        {...swipe}
+        className="relative mx-auto max-w-[940px] h-[380px] sm:h-[360px] lg:h-[260px]"
+      >
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={idx}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
-            className={align}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.26, ease: EASE }}
+            className="absolute inset-0 grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-12 items-center content-center"
           >
-            <p className="text-[16px] md:text-[20px] text-ink-2 leading-relaxed mb-3.5">{st.desc}</p>
-            <ul className="space-y-2">
-              {st.details.map((d, i) => (
-                <li key={i} className={`flex items-start gap-3 ${row}`}>
-                  <span className="mt-[9px] h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
-                  <span className={`text-[14px] md:text-[16px] text-ink-3 leading-relaxed ${align}`}>{d}</span>
-                </li>
-              ))}
-            </ul>
+            <div className={`order-2 lg:order-none lg:row-start-1 ${textFirst ? "lg:col-start-1 lg:justify-self-end" : "lg:col-start-2 lg:justify-self-start"} w-full max-w-[440px] mx-auto ${align}`}>
+              <p className="text-[16px] md:text-[20px] text-ink-2 leading-relaxed mb-3.5">{st.desc}</p>
+              <ul className="space-y-2">
+                {st.details.map((d, i) => (
+                  <li key={i} className={`flex items-start gap-3 ${row}`}>
+                    <span className="mt-[9px] h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
+                    <span className={`text-[14px] md:text-[16px] text-ink-3 leading-relaxed ${align}`}>{d}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className={`order-1 lg:order-none lg:row-start-1 ${textFirst ? "lg:col-start-2 lg:justify-self-start" : "lg:col-start-1 lg:justify-self-end"} w-full h-[170px] md:h-[240px] flex items-center justify-center`}>
+              <img src={st.img} alt={st.title} loading="eager" decoding="async" className="max-h-full w-auto max-w-[250px] object-contain drop-shadow-2xl" />
+            </div>
           </motion.div>
-        </div>
+        </AnimatePresence>
+      </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.45, delay: 0.3, ease: "easeOut" }}
-          className={`order-1 lg:order-none lg:row-start-1 ${textFirst ? "lg:col-start-2 lg:justify-self-start" : "lg:col-start-1 lg:justify-self-end"} relative w-full h-[180px] md:h-[240px]`}
-        >
-          {STAGES.map((s2, i) => (
-            <img key={i} src={s2.img} alt={s2.title} loading="eager" decoding="async"
-              className={`absolute inset-0 m-auto w-full max-w-[250px] h-full object-contain drop-shadow-2xl transition-opacity duration-300 ${i === idx ? "opacity-100" : "opacity-0"}`} />
-          ))}
-        </motion.div>
-      </div>
-
-      <div className="mt-6 flex items-center justify-center gap-2">{STAGES.map((_, i) => (<button key={i} aria-label={`Этап ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
+      <div className="mt-5 flex items-center justify-center gap-2">{STAGES.map((_, i) => (<button key={i} aria-label={`Этап ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
       <div className="mt-3 text-center text-[11px] uppercase tracking-[0.14em] text-ink-4 lg:hidden">Свайпните, чтобы листать</div>
     </div>
   );
@@ -492,18 +496,18 @@ function MetricsShowcase() {
     <div ref={ref}>
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-8 lg:gap-14 items-center max-w-[900px] mx-auto">
         <div className="order-2 lg:order-1 flex flex-col gap-8 items-center">
-          {METRIC_LEFT.map((d, i) => (<MetricStat key={d.key} def={d} start={inView} delay={i * 160} active={sel === d.key} onSelect={() => pick(d.key)} />))}
+          {METRIC_LEFT.map((d, i) => (<MetricStat key={d.key} def={d} start={inView} delay={i * 120} active={sel === d.key} onSelect={() => pick(d.key)} />))}
         </div>
         <motion.div
-          initial={{ opacity: 0, y: 26, scale: 0.94 }}
-          animate={inView ? { opacity: 1, y: 0, scale: 1 } : {}}
-          transition={{ duration: 0.6, delay: 0.85, ease: EASE }}
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={inView ? { opacity: 1, scale: 1 } : {}}
+          transition={{ duration: 0.34, delay: 0.12, ease: "easeOut" }}
           className="order-1 lg:order-2 flex justify-center"
         >
           <img src="/3dModels/handShakes.png" alt="Партнёрство" loading="eager" decoding="async" className="w-full max-w-[210px] md:max-w-[240px] object-contain drop-shadow-2xl" />
         </motion.div>
         <div className="order-3 flex flex-col gap-8 items-center">
-          {METRIC_RIGHT.map((d, i) => (<MetricStat key={d.key} def={d} start={inView} delay={200 + i * 160} active={sel === d.key} onSelect={() => pick(d.key)} />))}
+          {METRIC_RIGHT.map((d, i) => (<MetricStat key={d.key} def={d} start={inView} delay={140 + i * 120} active={sel === d.key} onSelect={() => pick(d.key)} />))}
         </div>
       </div>
 
@@ -513,10 +517,10 @@ function MetricsShowcase() {
             {cur ? (
               <motion.div
                 key={cur.key}
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.26, ease: "easeOut" }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.22, ease: "easeOut" }}
                 className="w-full text-center"
               >
                 <div className="mb-3 flex items-center justify-center gap-3">
@@ -533,10 +537,10 @@ function MetricsShowcase() {
             ) : (
               <motion.div
                 key="hint"
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.24 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
                 className="flex w-full flex-col items-center justify-center gap-2.5 text-center"
               >
                 <motion.span
@@ -588,55 +592,59 @@ function StepsShowcase() {
   const row = textFirst ? "lg:flex-row-reverse" : "";
   return (
     <div ref={wrapRef} className="relative touch-pan-y">
-      <div className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 max-w-[640px] mx-auto mb-8 md:mb-12">
+      <div className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-3 max-w-[640px] mx-auto mb-7 md:mb-9">
         <button onClick={() => go(-1)} aria-label="Предыдущий шаг" className="w-10 h-10 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors justify-self-start"><ChevronLeft size={19} /></button>
         <div className="text-center min-w-0">
-          <div className="flex items-center justify-center gap-3">
-            <span className="font-heading text-[22px] md:text-[30px] font-extrabold text-accent leading-none shrink-0">{st.num}</span>
-            <span className="w-px h-7 bg-line-2 shrink-0" />
-            <h2 className="font-heading text-[clamp(19px,2.6vw,31px)] font-bold leading-tight text-ink">{st.title}</h2>
-          </div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-4 mt-1.5">Шаг {idx + 1} из {STEPS_N}</div>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={"h" + idx} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2, ease: "easeOut" }}>
+              <div className="flex items-center justify-center gap-3">
+                <span className="font-heading text-[22px] md:text-[30px] font-extrabold text-accent leading-none shrink-0">{st.num}</span>
+                <span className="w-px h-7 bg-line-2 shrink-0" />
+                <h2 className="font-heading text-[clamp(19px,2.6vw,31px)] font-bold leading-tight text-ink">{st.title}</h2>
+              </div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-4 mt-1.5">Шаг {idx + 1} из {STEPS_N}</div>
+            </motion.div>
+          </AnimatePresence>
         </div>
         <button onClick={() => go(1)} aria-label="Следующий шаг" className="w-10 h-10 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors justify-self-end"><ChevronRight size={19} /></button>
       </div>
 
-      <div {...swipe} className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12 items-center max-w-[940px] mx-auto">
-        <div className={`order-2 lg:order-none lg:row-start-1 ${textFirst ? "lg:col-start-1 lg:justify-self-end" : "lg:col-start-2 lg:justify-self-start"} w-full max-w-[440px] mx-auto min-h-[186px] md:min-h-[196px] flex flex-col justify-center`}>
+      <motion.div
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: 0.35, ease: "easeOut" }}
+        {...swipe}
+        className="relative mx-auto max-w-[940px] h-[430px] sm:h-[400px] lg:h-[280px]"
+      >
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={idx}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
-            className={align}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.26, ease: EASE }}
+            className="absolute inset-0 grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-12 items-center content-center"
           >
-            <p className="text-[16px] md:text-[20px] text-ink-2 leading-relaxed mb-3.5">{st.desc}</p>
-            <ul className="space-y-2">
-              {st.details.map((d, i) => (
-                <li key={i} className={`flex items-start gap-3 ${row}`}>
-                  <span className="mt-[9px] h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
-                  <span className={`text-[14px] md:text-[16px] text-ink-3 leading-relaxed ${align}`}>{d}</span>
-                </li>
-              ))}
-            </ul>
+            <div className={`order-2 lg:order-none lg:row-start-1 ${textFirst ? "lg:col-start-1 lg:justify-self-end" : "lg:col-start-2 lg:justify-self-start"} w-full max-w-[440px] mx-auto ${align}`}>
+              <p className="text-[16px] md:text-[20px] text-ink-2 leading-relaxed mb-3.5">{st.desc}</p>
+              <ul className="space-y-2">
+                {st.details.map((d, i) => (
+                  <li key={i} className={`flex items-start gap-3 ${row}`}>
+                    <span className="mt-[9px] h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
+                    <span className={`text-[14px] md:text-[16px] text-ink-3 leading-relaxed ${align}`}>{d}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className={`order-1 lg:order-none lg:row-start-1 ${textFirst ? "lg:col-start-2 lg:justify-self-start" : "lg:col-start-1 lg:justify-self-end"} w-full h-[170px] md:h-[240px] flex items-center justify-center`}>
+              <img src={st.img} alt={st.title} loading="eager" decoding="async" className="max-h-full w-auto max-w-[250px] object-contain drop-shadow-2xl" />
+            </div>
           </motion.div>
-        </div>
+        </AnimatePresence>
+      </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.45, delay: 0.3, ease: "easeOut" }}
-          className={`order-1 lg:order-none lg:row-start-1 ${textFirst ? "lg:col-start-2 lg:justify-self-start" : "lg:col-start-1 lg:justify-self-end"} relative w-full h-[180px] md:h-[240px]`}
-        >
-          {STEPS_DATA.map((s2, i) => (
-            <img key={i} src={s2.img} alt={s2.title} loading="eager" decoding="async"
-              className={`absolute inset-0 m-auto w-full max-w-[250px] h-full object-contain drop-shadow-2xl transition-opacity duration-300 ${i === idx ? "opacity-100" : "opacity-0"}`} />
-          ))}
-        </motion.div>
-      </div>
-
-      <div className="mt-6 flex items-center justify-center gap-2">{STEPS_DATA.map((_, i) => (<button key={i} aria-label={`Шаг ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
+      <div className="mt-5 flex items-center justify-center gap-2">{STEPS_DATA.map((_, i) => (<button key={i} aria-label={`Шаг ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
       <div className="mt-3 text-center text-[11px] uppercase tracking-[0.14em] text-ink-4 lg:hidden">Свайпните, чтобы листать</div>
     </div>
   );
