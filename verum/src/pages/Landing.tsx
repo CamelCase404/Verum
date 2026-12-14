@@ -140,8 +140,9 @@ const TOKEN_COSTS = [
 const PRELOAD_IMGS = ["/3dModels/ai_logo.png", "/3dModels/frontend.png", "/3dModels/steamLaptop.png", "/3dModels/economist.png", "/3dModels/laptop_dev.png"];
 if (typeof window !== "undefined") PRELOAD_IMGS.forEach((src) => { const im = new Image(); im.src = src; });
 
-const WHEEL_H = 108;
+const WHEEL_H = 112;
 const WHEEL_ROWS = 5;
+const WHEEL_ITEM = WHEEL_H - 16;
 
 const RESULT_DETAILS: Record<string, string[]> = {
   "Итоговый балл 0–100": ["Сравнение с базой по грейдам", "Динамика по каждому этапу"],
@@ -184,7 +185,8 @@ function ResultsWheel() {
       <div ref={wheelRef} className="relative mx-auto w-full max-w-[460px] select-none">
         <div className="pointer-events-none absolute inset-x-0 -top-6 z-10 h-24 bg-gradient-to-b from-bg via-bg/70 to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 -bottom-6 z-10 h-24 bg-gradient-to-t from-bg via-bg/70 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-2 top-1/2 z-0 -translate-y-1/2 rounded-[14px] border border-line bg-surface-2/70" style={{ height: WHEEL_H - 12 }} />
+        <div className="pointer-events-none absolute inset-x-2 z-0 rounded-[14px] border border-line bg-surface-2"
+          style={{ top: `calc(50% - ${WHEEL_ITEM / 2}px)`, height: WHEEL_ITEM }} />
         <div className="relative overflow-hidden" style={{ height: WHEEL_H * WHEEL_ROWS }}>
           {TEST_RESULTS.map((f, i) => {
             let off = (i - active) % n;
@@ -194,7 +196,7 @@ function ResultsWheel() {
             return (
               <motion.button key={i} type="button" onClick={() => setActive(i)}
                 className="absolute inset-x-0 flex items-center gap-4 px-5 rounded-[14px] text-left"
-                style={{ height: WHEEL_H - 12, top: 6 }}
+                style={{ height: WHEEL_ITEM, top: 8 }}
                 animate={{ y: (WHEEL_ROWS / 2 - 0.5 + off) * WHEEL_H, opacity: visible ? (off === 0 ? 1 : Math.abs(off) === 1 ? 0.55 : 0.25) : 0, scale: off === 0 ? 1 : 0.96 }}
                 transition={{ type: "spring", stiffness: 260, damping: 26 }}>
                 <div className={`w-12 h-12 rounded-lg flex items-center justify-center shrink-0 ${off === 0 ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}>
@@ -208,7 +210,7 @@ function ResultsWheel() {
         <div className="mt-4 text-center text-[12px] text-ink-4">Крути колесо мышью или кликай по пунктам</div>
       </div>
 
-      <div className="relative min-h-[300px] flex items-center">
+      <div className="flex items-center">
         <AnimatePresence mode="wait">
           <motion.div key={active} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -24 }} transition={{ duration: 0.28, ease: "easeOut" }} className="w-full">
             <div className="flex items-center gap-3 mb-4">
@@ -234,7 +236,12 @@ function ResultsWheel() {
 }
 
 const STAGE_IMGS = ["/3dModels/ai_logo.png", "/3dModels/frontend.png", "/3dModels/steamLaptop.png"];
-const STAGES = TEST_STAGES.slice(0, 3).map((s, i) => ({ ...s, img: STAGE_IMGS[i], num: String(parseInt(s.num, 10)) }));
+const STAGE_DETAILS: string[][] = [
+  ["Формулируешь ТЗ с ограничениями и критериями приёмки", "Проверяем точность промпта и качество итераций"],
+  ["Ищешь скрытый баг и галлюцинации нейросети", "Обосновываешь правки, как на реальном code review"],
+  ["Диагностика аварии по сырым логам под таймером", "Отказ от вредного совета ИИ с объяснением"],
+];
+const STAGES = TEST_STAGES.slice(0, 3).map((s, i) => ({ ...s, img: STAGE_IMGS[i], num: String(parseInt(s.num, 10)), details: STAGE_DETAILS[i] }));
 const STAGES_N = STAGES.length;
 
 function StagesShowcase() {
@@ -276,11 +283,16 @@ function StagesShowcase() {
       <AnimatePresence mode="wait">
         <motion.div key={idx} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -24 }} transition={{ duration: 0.3, ease: "easeOut" }} className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
           <div className={textFirst ? "" : "lg:order-2"}>
-            <div className="font-heading text-[64px] font-extrabold text-accent/25 leading-none mb-4">{st.num}</div>
-            <p className="text-[18px] md:text-[22px] text-ink-2 leading-relaxed">{st.desc}</p>
+            <div className="font-heading text-[56px] md:text-[64px] font-extrabold text-accent/25 leading-none mb-4">{st.num}</div>
+            <p className="text-[18px] md:text-[22px] text-ink-2 leading-relaxed mb-6">{st.desc}</p>
+            <ul className="space-y-2.5">
+              {st.details.map((d, i) => (
+                <li key={i} className="flex items-start gap-2.5"><Check size={16} className="text-accent shrink-0 mt-1" /><span className="text-[15px] md:text-[16px] text-ink-3">{d}</span></li>
+              ))}
+            </ul>
           </div>
           <div className={textFirst ? "lg:order-2" : ""}>
-            <img src={st.img} alt={st.title} className="w-full max-w-[460px] mx-auto object-contain drop-shadow-2xl" />
+            <img src={st.img} alt={st.title} loading="eager" decoding="async" className="w-full max-w-[460px] mx-auto object-contain drop-shadow-2xl" />
           </div>
         </motion.div>
       </AnimatePresence>
@@ -511,8 +523,7 @@ export function Landing() {
               <ResultsWheel />
             </div>
           </section>
-
-              <SectionDivider icon={Target} />
+          <SectionDivider icon={Target} />
               <section className="py-16 md:py-20">
                 <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
                   <div className="mb-12"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
