@@ -187,7 +187,7 @@ export function Landing() {
             {[
            { key: "company" as const, icon: Building2, title: "Ищу разработчика", desc: "Хочу быстро находить проверенных инженеров и экономить время на скрининге.", img: "/3dModels/economist.png" },
            { key: "developer" as const, icon: User, title: "Ищу работу", desc: "Хочу попасть в базу проверенных инженеров и получать предложения напрямую.", img: "/3dModels/laptop_dev.png" },
-            ]).map((role) => {
+               ].map((role) => {
               const active = audience === role.key;
               return (
                 <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} key={role.key}>
