@@ -21,7 +21,7 @@ const viewportConfig = { once: true, amount: 0.15, margin: "0px 0px -60px 0px" }
 
 function SectionDivider({ icon: Icon }: { icon: any }) {
   return (
-    <div className="relative py-4 md:py-6 flex items-center justify-center">
+    <div className="relative py-10 md:py-14 flex items-center justify-center">
       <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8 w-full flex items-center gap-6">
         <motion.div
           initial={{ scaleX: 0 }}
@@ -380,61 +380,54 @@ function useCountUp(target: number, decimals: number, start: boolean, duration =
   return val;
 }
 
-const METRIC_ORBIT = [
-  { target: 70, decimals: 0, suffix: "%", label: "Кандидатов отсеивается", angle: 200 },
-  { target: 80, decimals: 0, suffix: "%", label: "Экономии времени", angle: 160 },
-  { target: 3, decimals: 0, suffix: " дня", label: "До шортлиста", angle: -20 },
-  { target: 1.5, decimals: 1, suffix: " млн ₽", label: "Экономия в год", angle: 20 },
+const METRIC_LEFT = [
+  { target: 70, decimals: 0, suffix: "%", label: "Кандидатов отсеивается" },
+  { target: 80, decimals: 0, suffix: "%", label: "Экономии времени" },
 ];
-const ORBIT_SPEED = 44;
+const METRIC_RIGHT = [
+  { target: 3, decimals: 0, suffix: " дня", label: "До шортлиста" },
+  { target: 1.5, decimals: 1, suffix: " млн ₽", label: "Экономия в год" },
+];
 
-function MetricOrbitNode({ def, start, delay, paused }: { def: { target: number; decimals: number; suffix: string; label: string; angle: number }; start: boolean; delay: number; paused: boolean }) {
+function MetricStat({ def, start, delay, align }: { def: { target: number; decimals: number; suffix: string; label: string }; start: boolean; delay: number; align: "left" | "right" }) {
   const val = useCountUp(def.target, def.decimals, start, 1700, delay);
   const text = def.decimals ? val.toFixed(def.decimals) : String(Math.round(val));
-  const rad = (def.angle * Math.PI) / 180;
-  const x = 50 + 38 * Math.cos(rad);
-  const y = 50 + 38 * Math.sin(rad);
+  const isRight = align === "right";
   return (
-    <div className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
-      <div style={{ animation: `verumOrbitRev ${ORBIT_SPEED}s linear infinite`, animationPlayState: paused ? "paused" : "running" }}>
-        <div className="w-[84px] sm:w-[110px] lg:w-[132px] text-center">
-          <div className="font-heading font-extrabold text-ink leading-none tabular-nums text-[20px] sm:text-[28px] lg:text-[36px]">
-            {text}<span className="text-accent">{def.suffix}</span>
-          </div>
-          <div className="mt-1.5 text-[9px] sm:text-[11px] lg:text-[12px] font-semibold text-ink-3 leading-tight">{def.label}</div>
-          <div className="mx-auto mt-2 h-px w-8 bg-line-2" />
-        </div>
+    <motion.div
+      initial={{ opacity: 0, y: 18 }}
+      animate={start ? { opacity: 1, y: 0 } : {}}
+      transition={{ duration: 0.55, delay: delay / 1000, ease: EASE }}
+      className={isRight ? "text-center lg:text-right" : "text-center lg:text-left"}
+    >
+      <div className="font-heading text-[clamp(36px,4.4vw,58px)] font-extrabold text-ink leading-none tabular-nums mb-2.5">
+        {text}<span className="text-accent">{def.suffix}</span>
       </div>
-    </div>
+      <div className="text-[14px] md:text-[15px] font-semibold text-ink-3 leading-snug">{def.label}</div>
+      <div className={`mt-3.5 h-px w-14 bg-line-2 mx-auto ${isRight ? "lg:ml-auto lg:mr-0" : "lg:mr-auto lg:ml-0"}`} />
+    </motion.div>
   );
 }
 
 function MetricsShowcase() {
   const ref = useRef<HTMLDivElement | null>(null);
-  const inView = useInView(ref, { once: true, amount: 0.25 });
-  const [paused, setPaused] = useState(false);
+  const inView = useInView(ref, { once: true, amount: 0.3 });
   return (
-    <div ref={ref} className="relative">
-      <style>{`@keyframes verumOrbit{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes verumOrbitRev{from{transform:rotate(0deg)}to{transform:rotate(-360deg)}}`}</style>
+    <div ref={ref} className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-10 lg:gap-20 items-center max-w-[1000px] mx-auto">
+      <div className="order-2 lg:order-1 flex flex-col gap-12 items-center lg:items-end">
+        {METRIC_LEFT.map((d, i) => (<MetricStat key={i} def={d} start={inView} delay={i * 180} align="right" />))}
+      </div>
       <motion.div
-        initial={{ opacity: 0, scale: 0.94 }}
-        animate={inView ? { opacity: 1, scale: 1 } : {}}
-        transition={{ duration: 0.7, ease: EASE }}
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        className="relative mx-auto w-full max-w-[520px] aspect-square select-none"
+        initial={{ opacity: 0, y: 34 }}
+        animate={inView ? { opacity: 1, y: 0 } : {}}
+        transition={{ duration: 0.75, ease: EASE }}
+        className="order-1 lg:order-2 flex justify-center"
       >
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[76%] h-[76%] rounded-full border border-dashed border-accent/20" />
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[52%] h-[52%] rounded-full border border-line/60" />
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[44%] aspect-square rounded-full bg-accent/10 blur-3xl" />
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[30%] max-w-[170px]">
-          <img src="/3dModels/handShakes.png" alt="Партнёрство" loading="eager" decoding="async" className="w-full object-contain drop-shadow-2xl" />
-        </div>
-        <div className="absolute inset-0" style={{ animation: `verumOrbit ${ORBIT_SPEED}s linear infinite`, animationPlayState: paused ? "paused" : "running" }}>
-          {METRIC_ORBIT.map((d, i) => (<MetricOrbitNode key={i} def={d} start={inView} delay={i * 170} paused={paused} />))}
-        </div>
+        <img src="/3dModels/handShakes.png" alt="Партнёрство" loading="eager" decoding="async" className="w-full max-w-[300px] object-contain drop-shadow-2xl" />
       </motion.div>
-      <div className="mt-5 text-center text-[11px] uppercase tracking-[0.14em] text-ink-4">Наведи, чтобы остановить орбиту</div>
+      <div className="order-3 flex flex-col gap-12 items-center lg:items-start">
+        {METRIC_RIGHT.map((d, i) => (<MetricStat key={i} def={d} start={inView} delay={220 + i * 180} align="left" />))}
+      </div>
     </div>
   );
 }
@@ -579,7 +572,7 @@ export function Landing() {
       </section>
 
       {/* ROLE SELECTION */}
-      <section className="py-9 md:py-11">
+      <section className="py-16 md:py-24">
         <div className="max-w-[1120px] mx-auto px-4 md:px-6 lg:px-8">
           <div className="text-center mb-10">
             <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent mb-3">Кто вы?</div>
@@ -612,31 +605,31 @@ export function Landing() {
           {audience === "company" ? (
             <>
               <SectionDivider icon={TrendingUp} />
-          <section className="py-9 md:py-11">
+          <section className="py-16 md:py-24">
             <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
-              <div className="text-center mb-8"><AccentTitle>Почему выбирают нас</AccentTitle></div>
+              <div className="text-center mb-12"><AccentTitle>Почему выбирают нас</AccentTitle></div>
               <MetricsShowcase />
             </div>
           </section>
           <SectionDivider icon={Route} />
-          <section className="py-9 md:py-11">
+          <section className="py-16 md:py-24">
             <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
-              <div className="text-center mb-8"><AccentTitle>От вакансии до финалиста — 4 шага</AccentTitle></div>
+              <div className="text-center mb-12"><AccentTitle>От вакансии до финалиста — 4 шага</AccentTitle></div>
               <StepsShowcase />
             </div>
           </section>
           <SectionDivider icon={Target} />
-              <section className="py-9 md:py-11">
+              <section className="py-16 md:py-24">
                 <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
-                  <div className="mb-7"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
+                  <div className="mb-12"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
                   <SkillsWeb />
                 </div>
               </section>
 
               <SectionDivider icon={CircleDollarSign} />
-              <section className="py-9 md:py-11">
+              <section className="py-16 md:py-24">
                 <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
-                  <div className="text-center mb-8"><AccentTitle>Прозрачные цены без скрытых платежей</AccentTitle></div>
+                  <div className="text-center mb-12"><AccentTitle>Прозрачные цены без скрытых платежей</AccentTitle></div>
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
                     {PRICING.map((plan, i) => (
                       <motion.div variants={fadeUp} key={i} className={`rounded-[14px] p-7 flex flex-col relative border ${plan.featured ? "border-2 border-accent bg-surface" : "border-line bg-surface"}`}>
@@ -653,9 +646,9 @@ export function Landing() {
               </section>
 
               <SectionDivider icon={ExternalLink} />
-              <section className="py-9 md:py-11">
+              <section className="py-16 md:py-24">
                 <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
-                  <div className="text-center mb-8"><AccentTitle>Как нанимать через Верум</AccentTitle></div>
+                  <div className="text-center mb-12"><AccentTitle>Как нанимать через Верум</AccentTitle></div>
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5 mb-5">
                     {NAV_METHODS.map((method, idx) => (
                       <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} key={idx} className={`rounded-[14px] p-7 border ${method.featured ? "border-2 border-accent bg-surface" : "border-line bg-surface"}`}>
@@ -681,9 +674,9 @@ export function Landing() {
               </section>
 
               <SectionDivider icon={ShieldCheck} />
-              <section className="py-9 md:py-11">
+              <section className="py-16 md:py-24">
                 <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
-                  <div className="mb-7"><AccentTitle>Технология, которая заменяет 20 часов собеседований</AccentTitle></div>
+                  <div className="mb-12"><AccentTitle>Технология, которая заменяет 20 часов собеседований</AccentTitle></div>
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {WHY_US.map((f, i) => (
                       <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-lg p-6 hover:border-accent/50 transition-colors">
@@ -696,9 +689,9 @@ export function Landing() {
                 </div>
               </section>
             <SectionDivider icon={Scale} />
-          <section className="py-9 md:py-11">
+          <section className="py-16 md:py-24">
             <div className="max-w-[1160px] mx-auto px-4 md:px-6 lg:px-8">
-              <div className="text-center mb-7"><AccentTitle>Верум vs Обычный найм</AccentTitle></div>
+              <div className="text-center mb-12"><AccentTitle>Верум vs Обычный найм</AccentTitle></div>
               <ComparisonTable />
             </div>
           </section>
@@ -706,28 +699,28 @@ export function Landing() {
           ) : (
             <>
               <SectionDivider icon={Timer} />
-          <section className="py-9 md:py-11">
+          <section className="py-16 md:py-24">
             <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
               <StagesShowcase />
             </div>
           </section>
           <SectionDivider icon={ClipboardCheck} />
-          <section className="py-9 md:py-11">
+          <section className="py-16 md:py-24">
             <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
-              <div className="text-center mb-7"><AccentTitle>Что вы получаете после теста</AccentTitle></div>
+              <div className="text-center mb-12"><AccentTitle>Что вы получаете после теста</AccentTitle></div>
               <ResultsWheel />
             </div>
           </section>
           <SectionDivider icon={Target} />
-              <section className="py-9 md:py-11">
+              <section className="py-16 md:py-24">
                 <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
-                  <div className="mb-7"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
+                  <div className="mb-12"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
                   <SkillsWeb />
                 </div>
               </section>
 
               <SectionDivider icon={UserCheck} />
-              <section className="py-9 md:py-11">
+              <section className="py-16 md:py-24">
                 <div className="max-w-[1160px] mx-auto px-4 md:px-6 lg:px-8">
                   <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="bg-surface border-2 border-accent rounded-[14px] p-7 md:p-10">
                     <div className="grid lg:grid-cols-2 gap-8 items-center">
@@ -746,7 +739,7 @@ export function Landing() {
       </AnimatePresence>
 
       <SectionDivider icon={Sparkles} />
-      <motion.section variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="py-20 md:py-24">
+      <motion.section variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="py-16 md:py-24">
         <div className="max-w-[1040px] mx-auto px-4 md:px-8 text-center">
           <h2 className="font-heading text-[clamp(32px,4.5vw,52px)] font-extrabold leading-[1.1] text-ink mb-8">
             {audience === "company" ? "Перестаньте тратить часы на собеседования" : "Получите верифицированный профиль за 45 минут"}
