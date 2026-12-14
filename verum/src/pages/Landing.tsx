@@ -1,10 +1,10 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppStore } from "@/store/useAppStore";
 import { toast } from "@/components/layout/ToastContainer";
 import {
-  ArrowRight, ChevronRight, ShieldCheck, FileText, Search,
+  ArrowRight, ChevronLeft, ChevronRight, ShieldCheck, FileText, Search,
   CheckCircle2, Brain, Eye, XCircle, Check, Database,
   Clock, TrendingUp, Wallet, Users, Code2,
   BarChart3, Lock, Zap, Gauge, Target, Sparkles,
@@ -151,10 +151,18 @@ function ResultsWheel() {
     return () => window.clearInterval(t);
   }, [paused, n]);
 
-  const shift = (e: { deltaY: number }) => {
-    if (Math.abs(e.deltaY) < 10) return;
-    setActive((a) => (a + (e.deltaY > 0 ? 1 : -1) + n) % n);
-  };
+  const wheelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = wheelRef.current;
+    if (!el) return;
+    const h = (e: WheelEvent) => {
+      e.preventDefault();
+      if (Math.abs(e.deltaY) < 10) return;
+      setActive((a) => (a + (e.deltaY > 0 ? 1 : -1) + n) % n);
+    };
+    el.addEventListener("wheel", h, { passive: false });
+    return () => el.removeEventListener("wheel", h);
+  }, [n]);
 
   const cur = TEST_RESULTS[active];
 
@@ -165,7 +173,7 @@ function ResultsWheel() {
       onMouseLeave={() => setPaused(false)}
     >
       {/* ВЕРТИКАЛЬНОЕ КОЛЕСО */}
-      <div className="relative mx-auto w-full max-w-[440px] select-none" onWheel={shift}>
+      <div ref={wheelRef} className="relative mx-auto w-full max-w-[440px] select-none">
         <div className="pointer-events-none absolute inset-x-0 -top-6 z-10 h-20 bg-gradient-to-b from-bg via-bg/70 to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 -bottom-6 z-10 h-20 bg-gradient-to-t from-bg via-bg/70 to-transparent" />
         <div className="pointer-events-none absolute inset-x-2 top-1/2 z-0 h-[92px] -translate-y-1/2 rounded-[14px] border-2 border-accent/70 bg-surface/60" />
@@ -231,6 +239,82 @@ function ResultsWheel() {
             </div>
           </motion.div>
         </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+const STAGE_IMGS = ["/3dModels/ai_logo.png", "/3dModels/frontend.png", "/3dModels/steamLaptop.png"];
+const STAGES = TEST_STAGES.slice(0, 3).map((s, i) => ({ ...s, img: STAGE_IMGS[i] }));
+const STAGES_N = STAGES.length;
+
+function StagesShowcase() {
+  const [idx, setIdx] = useState(0);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const accRef = useRef(0);
+  const go = (d: number) => setIdx((i) => (i + d + STAGES_N) % STAGES_N);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const h = (e: WheelEvent) => {
+      e.preventDefault();
+      accRef.current += e.deltaY;
+      if (Math.abs(accRef.current) > 60) {
+        go(accRef.current > 0 ? 1 : -1);
+        accRef.current = 0;
+      }
+    };
+    el.addEventListener("wheel", h, { passive: false });
+    return () => el.removeEventListener("wheel", h);
+  }, []);
+
+  const st = STAGES[idx];
+  const textFirst = idx % 2 === 0;
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <div className="flex items-center justify-center gap-6 mb-10">
+        <button onClick={() => go(-1)} aria-label="Предыдущий этап" className="w-11 h-11 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors"><ChevronLeft size={20} /></button>
+        <div className="text-center min-w-[220px]">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent mb-1">Этап {idx + 1} из {STAGES_N}</div>
+          <div className="font-mono text-[13px] text-ink-4">{st.time}</div>
+        </div>
+        <button onClick={() => go(1)} aria-label="Следующий этап" className="w-11 h-11 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors"><ChevronRight size={20} /></button>
+      </div>
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={idx}
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -24 }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
+          className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center"
+        >
+          <div className={textFirst ? "" : "lg:order-2"}>
+            <div className="font-mono text-[44px] font-bold text-accent/25 leading-none mb-3">{st.num}</div>
+            <h3 className="font-heading text-[28px] md:text-[36px] font-bold text-ink mb-4">{st.title}</h3>
+            <p className="text-[17px] md:text-[19px] text-ink-2 leading-relaxed">{st.desc}</p>
+          </div>
+          <div className={textFirst ? "lg:order-2" : ""}>
+            <motion.img
+              src={st.img}
+              alt={st.title}
+              className="w-full max-w-[460px] mx-auto object-contain drop-shadow-2xl"
+              animate={{ rotateY: [-10, 10, -10] }}
+              transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+              style={{ transformPerspective: 900 }}
+            />
+          </div>
+        </motion.div>
+      </AnimatePresence>
+
+      <div className="flex items-center justify-center gap-2 mt-8">
+        {STAGES.map((_, i) => (
+          <button key={i} aria-label={`Этап ${i + 1}`} onClick={() => setIdx(i)}
+            className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />
+        ))}
       </div>
     </div>
   );
@@ -444,19 +528,7 @@ export function Landing() {
               <section className="py-16 md:py-20">
                 <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
                   <div className="mb-12"><AccentTitle>Что происходит за 45–60 минут</AccentTitle></div>
-                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                    {TEST_STAGES.map((s, i) => (
-                      <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-[14px] p-6 flex flex-col hover:border-accent/50 transition-colors">
-                        <div className="flex items-center justify-between mb-4">
-                          <span className="font-mono text-[13px] font-bold text-accent">{s.num}</span>
-                          <span className="text-[11px] font-bold text-accent bg-accent/10 px-2 py-0.5 rounded-sm">{s.time}</span>
-                        </div>
-                        <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-4"><s.icon size={18} /></div>
-                        <h3 className="font-heading text-[15px] font-bold text-ink mb-2">{s.title}</h3>
-                        <p className="text-[13px] text-ink-3 mt-auto">{s.desc}</p>
-                      </motion.div>
-                    ))}
-                  </motion.div>
+                  <StagesShowcase />
                   <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="mt-6 bg-surface border border-line rounded-[14px] p-6 md:p-7">
                     <div className="flex items-start gap-4">
                       <div className="w-11 h-11 rounded-lg bg-accent/10 flex items-center justify-center text-accent shrink-0"><ShieldCheck size={22} /></div>
