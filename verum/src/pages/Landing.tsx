@@ -184,7 +184,7 @@ export function Landing() {
             <p className="text-[15px] text-ink-3">Мы покажем только то, что важно именно для вас.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ({[
+            {[
            { key: "company" as const, icon: Building2, title: "Ищу разработчика", desc: "Хочу быстро находить проверенных инженеров и экономить время на скрининге.", img: "/3dModels/economist.png" },
            { key: "developer" as const, icon: User, title: "Ищу работу", desc: "Хочу попасть в базу проверенных инженеров и получать предложения напрямую.", img: "/3dModels/laptop_dev.png" },
          ]).map((role) => {
