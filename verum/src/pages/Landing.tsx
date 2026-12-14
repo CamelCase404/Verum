@@ -383,33 +383,23 @@ export function Landing() {
   return (
     <div className="w-full bg-bg text-ink font-sans">
       {/* HERO: текст — нижний слой на всю ширину, кнопки — верхний слой */}
-      <section className="relative overflow-hidden pt-24 pb-16 md:pt-32 md:pb-24">
-        {/* Фоновый текст: очень прозрачный, крупный, плотный */}
-        <div className="absolute inset-0 z-0 flex items-center justify-center pointer-events-none select-none">
-          <h1 className="w-full px-2 text-center font-heading font-extrabold leading-[0.85] tracking-tight text-[clamp(80px,14vw,280px)] text-ink/6">
-            Нанимайте только<br />
-            <span className="text-accent/15">проверенных</span><br />
-            разработчиков
-          </h1>
-        </div>
-
-        {/* Контент поверх */}
-        <div className="relative z-10 max-w-[1000px] mx-auto px-4 md:px-8 lg:px-12 text-center">
-          <h1 className="font-heading font-extrabold text-[clamp(36px,5.5vw,68px)] leading-[1.1] tracking-tight text-ink mb-6">
+      <section className="relative overflow-hidden pt-28 pb-20 md:pt-36 md:pb-28">
+        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 0.84, 0.44, 1] }} className="max-w-[1100px] mx-auto px-4 md:px-8 lg:px-12 text-center">
+          <h1 className="font-heading font-extrabold text-[clamp(40px,6vw,80px)] leading-[1.05] tracking-tight text-ink mb-7">
             Нанимайте только <span className="text-accent">проверенных</span> разработчиков
           </h1>
-          <p className="text-[16px] md:text-[19px] text-ink-2 font-medium leading-relaxed mb-10 max-w-[640px] mx-auto">
+          <p className="text-[17px] md:text-[20px] text-ink-2 font-medium leading-relaxed mb-11 max-w-[700px] mx-auto">
             Скрининг через ИИ-интервью с античитом и записью видео. Отсеиваем 70% кандидатов и экономим до 1.5 млн ₽ в год.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5">
-            <button onClick={goCompany} className="h-[48px] px-8 rounded-md bg-accent text-white font-heading font-semibold text-[14px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2 shadow-[0_10px_36px_rgba(0,0,0,0.45)]">
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }} className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5">
+            <button onClick={goCompany} className="h-[50px] px-9 rounded-md bg-accent text-white font-heading font-semibold text-[15px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2">
               Нанять <ArrowRight size={16} />
             </button>
-            <button onClick={goDev} className="h-[48px] px-6 rounded-md border border-line bg-surface/80 backdrop-blur-sm text-ink-2 hover:text-ink hover:border-ink-3 font-medium text-[14px] transition-colors">
+            <button onClick={goDev} className="h-[50px] px-7 rounded-md border border-line bg-surface/60 backdrop-blur-sm text-ink-2 hover:text-ink hover:border-ink-3 font-medium text-[15px] transition-colors">
               Я разработчик
             </button>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* ROLE SELECTION */}
@@ -422,14 +412,14 @@ export function Landing() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[
-           { key: "company" as const, icon: Building2, title: "Ищу разработчика", desc: "Хочу быстро находить проверенных инженеров и экономить время на скрининге." },
-           { key: "developer" as const, icon: User, title: "Ищу работу", desc: "Хочу попасть в базу проверенных инженеров и получать предложения напрямую." },
+           { key: "company" as const, icon: Building2, title: "Ищу разработчика", desc: "Хочу быстро находить проверенных инженеров и экономить время на скрининге.", img: "/3dModels/economist.png" },
+           { key: "developer" as const, icon: User, title: "Ищу работу", desc: "Хочу попасть в базу проверенных инженеров и получать предложения напрямую.", img: "/3dModels/laptop_dev.png" },
                ].map((role) => {
               const active = audience === role.key;
               return (
                 <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} key={role.key}>
                   <button onClick={() => setAudience(role.key)} className={`w-full text-left p-6 md:p-7 rounded-[14px] border-2 transition-colors duration-200 ${active ? "border-accent bg-surface" : "border-line bg-surface hover:border-accent/50"}`}>
-                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center mb-4 ${active ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}><role.icon size={22} /></div>
+                    <div className="w-24 h-24 mb-4 flex items-center justify-center"><img src={role.img} alt={role.title} className="w-full h-full object-contain drop-shadow-lg" /></div>
                     <h3 className="font-heading text-[19px] font-bold text-ink mb-2">{role.title}</h3>
                     <p className="text-[14px] text-ink-3 mb-4">{role.desc}</p>
                     <div className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${active ? "text-accent" : "text-ink-3"}`}>{active ? "Выбрано" : "Выбрать"} <ArrowRight size={12} /></div>
@@ -580,7 +570,20 @@ export function Landing() {
           <section className="py-16 md:py-20">
             <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
               <div className="text-center mb-12"><AccentTitle>Что вы получаете после теста</AccentTitle></div>
-              <ResultsWheel />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+                <motion.div initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.7, ease: [0.16, 0.84, 0.44, 1] }} className="flex justify-center lg:justify-end">
+                  <img src="/3dModels/certificate.png" alt="Сертификат" className="w-full max-w-[420px] object-contain drop-shadow-2xl" style={{ transform: "rotate(6deg)" }} />
+                </motion.div>
+                <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.6, delay: 0.15 }} className="grid grid-cols-2 gap-3">
+                  {TEST_RESULTS.map((f, i) => (
+                    <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-lg p-4 hover:border-accent/50 transition-colors">
+                      <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-2"><f.icon size={18} /></div>
+                      <h3 className="font-heading text-[14px] font-bold text-ink mb-1">{f.title}</h3>
+                      <p className="text-[12px] text-ink-3">{f.desc}</p>
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </div>
             </div>
           </section>
           <SectionDivider icon={Target} />
