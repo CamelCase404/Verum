@@ -383,29 +383,22 @@ export function Landing() {
   return (
     <div className="w-full bg-bg text-ink font-sans">
       {/* HERO: текст — нижний слой на всю ширину, кнопки — верхний слой */}
-      <section className="relative overflow-hidden">
-        {/* СЛОЙ 0: заголовок во всю ширину */}
-        <div className="absolute inset-0 z-0 flex items-center justify-center pointer-events-none select-none">
-          <h1 className="w-full px-2 text-center font-heading font-extrabold leading-[0.95] tracking-tight text-[clamp(48px,10.5vw,180px)] text-ink/15">
-            Нанимайте только<br />
-            <span className="text-accent/30">проверенных</span><br />
-            разработчиков
+      <section className="relative pt-28 pb-20 md:pt-40 md:pb-28">
+        <div className="max-w-[900px] mx-auto px-4 md:px-8 lg:px-12 text-center">
+          <h1 className="font-heading font-extrabold text-[clamp(38px,5.5vw,72px)] leading-[1.08] tracking-tight text-ink mb-6">
+            Нанимайте только <span className="text-accent">проверенных</span> разработчиков
           </h1>
-        </div>
-
-        {/* СЛОЙ 1: кнопки и подзаголовок поверх */}
-        <div className="relative z-10 flex flex-col items-center justify-center gap-8 min-h-[420px] md:min-h-[560px] px-4 md:px-8">
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5">
-            <button onClick={goCompany} className="h-[52px] px-9 rounded-md bg-accent text-white font-heading font-semibold text-[15px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2 shadow-[0_10px_36px_rgba(0,0,0,0.45)]">
+          <p className="text-[16px] md:text-[19px] text-ink-2 font-medium leading-relaxed mb-10 max-w-[620px] mx-auto">
+            Скрининг через ИИ-интервью с античитом и записью видео. Отсеиваем 70% кандидатов и экономим до 1.5 млн ₽ в год.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+            <button onClick={goCompany} className="h-[48px] px-8 rounded-md bg-accent text-white font-heading font-semibold text-[14px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2">
               Нанять <ArrowRight size={16} />
             </button>
-            <button onClick={goDev} className="h-[52px] px-7 rounded-md border border-line bg-surface/80 backdrop-blur-sm text-ink-2 hover:text-ink hover:border-ink-3 font-medium text-[15px] transition-colors">
+            <button onClick={goDev} className="h-[48px] px-7 rounded-md border border-line text-ink-2 hover:text-ink hover:border-ink-3 font-medium text-[14px] transition-colors">
               Я разработчик
             </button>
           </div>
-          <p className="text-[15px] md:text-[18px] text-ink-2 font-medium leading-relaxed max-w-[640px] mx-auto text-center bg-bg/70 backdrop-blur-sm rounded-lg px-5 py-3">
-            Скрининг через ИИ-интервью с античитом и записью видео. Отсеиваем 70% кандидатов и экономим до 1.5 млн ₽ в год.
-          </p>
         </div>
       </section>
 
@@ -419,14 +412,14 @@ export function Landing() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[
-           { key: "company" as const, icon: Building2, title: "Ищу разработчика", desc: "Хочу быстро находить проверенных инженеров и экономить время на скрининге.", img: "/3dModels/economist.png" },
-           { key: "developer" as const, icon: User, title: "Ищу работу", desc: "Хочу попасть в базу проверенных инженеров и получать предложения напрямую.", img: "/3dModels/laptop_dev.png" },
+           { key: "company" as const, icon: Building2, title: "Ищу разработчика", desc: "Хочу быстро находить проверенных инженеров и экономить время на скрининге." },
+           { key: "developer" as const, icon: User, title: "Ищу работу", desc: "Хочу попасть в базу проверенных инженеров и получать предложения напрямую." },
                ].map((role) => {
               const active = audience === role.key;
               return (
                 <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} key={role.key}>
                   <button onClick={() => setAudience(role.key)} className={`w-full text-left p-6 md:p-7 rounded-[14px] border-2 transition-colors duration-200 ${active ? "border-accent bg-surface" : "border-line bg-surface hover:border-accent/50"}`}>
-                    <div className="w-24 h-24 mb-4 flex items-center justify-center"><img src={role.img} alt={role.title} className="w-full h-full object-contain drop-shadow-lg" /></div>
+                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center mb-4 ${active ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}><role.icon size={22} /></div>
                     <h3 className="font-heading text-[19px] font-bold text-ink mb-2">{role.title}</h3>
                     <p className="text-[14px] text-ink-3 mb-4">{role.desc}</p>
                     <div className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${active ? "text-accent" : "text-ink-3"}`}>{active ? "Выбрано" : "Выбрать"} <ArrowRight size={12} /></div>
