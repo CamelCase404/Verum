@@ -356,12 +356,18 @@ function StagesShowcase() {
             </ul>
           </motion.div>
         </AnimatePresence>
-        <div className={`${textFirst ? "lg:order-2 lg:justify-self-start" : "lg:order-1 lg:justify-self-end"} relative w-full h-[210px] md:h-[260px]`}>
+        <motion.div
+          initial={{ opacity: 0, y: 22 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5, delay: 0.45, ease: EASE }}
+          className={`${textFirst ? "lg:order-2 lg:justify-self-start" : "lg:order-1 lg:justify-self-end"} relative w-full h-[210px] md:h-[260px]`}
+        >
           {STAGES.map((s2, i) => (
             <img key={i} src={s2.img} alt={s2.title} loading="eager" decoding="async"
               className={`absolute inset-0 m-auto w-full max-w-[270px] h-full object-contain drop-shadow-2xl transition-opacity duration-300 ${i === idx ? "opacity-100" : "opacity-0"}`} />
           ))}
-        </div>
+        </motion.div>
       </div>
       <div className="mt-7 flex items-center justify-center gap-2">{STAGES.map((_, i) => (<button key={i} aria-label={`Этап ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
       <div className="mt-3 text-center text-[11px] uppercase tracking-[0.14em] text-ink-4 lg:hidden">Свайпните, чтобы листать</div>
@@ -437,29 +443,28 @@ const METRIC_RIGHT = [
     why: "Считаем часы тимлида по ставке senior-инженера плюс стоимость простоя незакрытой вакансии. При найме шести инженеров в год отказ от первичных собеседований и ускорение закрытия дают около 1.5 млн ₽ экономии." },
 ];
 
-function MetricStat({ def, start, delay, align, active, onSelect }: { def: { key: string; target: number; decimals: number; suffix: string; label: string; why: string }; start: boolean; delay: number; align: "left" | "right"; active: boolean; onSelect: () => void }) {
-  const val = useCountUp(def.target, def.decimals, start, 1700, delay);
+function MetricStat({ def, start, delay, active, onSelect }: { def: { key: string; target: number; decimals: number; suffix: string; label: string; why: string }; start: boolean; delay: number; active: boolean; onSelect: () => void }) {
+  const val = useCountUp(def.target, def.decimals, start, 1500, delay);
   const text = def.decimals ? val.toFixed(def.decimals) : String(Math.round(val));
-  const isRight = align === "right";
   return (
     <motion.button
       type="button"
       onClick={onSelect}
       aria-pressed={active}
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 14 }}
       animate={start ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.55, delay: delay / 1000, ease: EASE }}
-      className={`group relative w-full cursor-pointer rounded-[16px] border px-5 py-4 transition-all duration-200 ${active ? "border-accent/60 bg-surface-2 shadow-[0_0_0_1px_rgba(0,0,0,0.2)]" : "border-line/40 bg-surface/40 hover:border-accent/45 hover:bg-surface-2/70"} ${isRight ? "text-center lg:text-right" : "text-center lg:text-left"}`}
+      transition={{ duration: 0.5, delay: delay / 1000, ease: EASE }}
+      className="group w-full cursor-pointer bg-transparent px-2 py-1 text-center outline-none"
     >
-      <div className="font-heading text-[clamp(30px,3.6vw,48px)] font-extrabold text-ink leading-none tabular-nums mb-2.5">
+      <div className={`font-heading text-[clamp(26px,3vw,40px)] font-extrabold leading-none tabular-nums mb-2 transition-colors duration-200 ${active ? "text-accent" : "text-ink group-hover:text-accent"}`}>
         {text}{def.suffix}
       </div>
-      <div className="text-[13px] md:text-[15px] font-medium text-ink-2 leading-snug">{def.label}</div>
-      <div className={`mt-3 flex items-center gap-1.5 justify-center ${isRight ? "lg:justify-end" : "lg:justify-start"}`}>
-        <span className={`flex h-5 w-5 items-center justify-center rounded-full border transition-colors ${active ? "border-accent bg-accent text-white" : "border-line text-accent group-hover:border-accent/60"}`}>
-          {active ? <Minus size={12} /> : <Plus size={12} />}
+      <div className="text-[12px] md:text-[14px] font-medium text-ink-2 leading-snug">{def.label}</div>
+      <div className="mt-2.5 flex items-center justify-center gap-1.5">
+        <span className={`flex h-[18px] w-[18px] items-center justify-center rounded-full transition-colors ${active ? "bg-accent text-white" : "bg-accent/12 text-accent group-hover:bg-accent/25"}`}>
+          {active ? <Minus size={11} /> : <Plus size={11} />}
         </span>
-        <span className={`text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors ${active ? "text-accent" : "text-ink-4 group-hover:text-accent"}`}>
+        <span className={`text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors ${active ? "text-accent" : "text-ink-4 group-hover:text-accent"}`}>
           {active ? "Свернуть" : "Подробнее"}
         </span>
       </div>
@@ -473,51 +478,48 @@ function MetricsShowcase() {
   const [sel, setSel] = useState<string | null>(null);
   const all = [...METRIC_LEFT, ...METRIC_RIGHT];
   const cur = all.find((x) => x.key === sel) || null;
-  const pick = (k: string) => setSel((p) => (p === k ? null : k));
+  const pick = (k: string) => setSel((prev) => (prev === k ? null : k));
   return (
     <div ref={ref}>
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-6 lg:gap-16 items-center max-w-[1040px] mx-auto">
-        <div className="order-2 lg:order-1 flex flex-col gap-4 items-stretch">
-          {METRIC_LEFT.map((d, i) => (<MetricStat key={d.key} def={d} start={inView} delay={i * 180} align="right" active={sel === d.key} onSelect={() => pick(d.key)} />))}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-8 lg:gap-14 items-center max-w-[900px] mx-auto">
+        <div className="order-2 lg:order-1 flex flex-col gap-8 items-center">
+          {METRIC_LEFT.map((d, i) => (<MetricStat key={d.key} def={d} start={inView} delay={i * 160} active={sel === d.key} onSelect={() => pick(d.key)} />))}
         </div>
         <motion.div
-          initial={{ opacity: 0, y: 34 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.75, ease: EASE }}
+          initial={{ opacity: 0, y: 26, scale: 0.94 }}
+          animate={inView ? { opacity: 1, y: 0, scale: 1 } : {}}
+          transition={{ duration: 0.6, delay: 0.85, ease: EASE }}
           className="order-1 lg:order-2 flex justify-center"
         >
-          <img src="/3dModels/handShakes.png" alt="Партнёрство" loading="eager" decoding="async" className="w-full max-w-[240px] md:max-w-[290px] object-contain drop-shadow-2xl" />
+          <img src="/3dModels/handShakes.png" alt="Партнёрство" loading="eager" decoding="async" className="w-full max-w-[210px] md:max-w-[240px] object-contain drop-shadow-2xl" />
         </motion.div>
-        <div className="order-3 flex flex-col gap-4 items-stretch">
-          {METRIC_RIGHT.map((d, i) => (<MetricStat key={d.key} def={d} start={inView} delay={220 + i * 180} align="left" active={sel === d.key} onSelect={() => pick(d.key)} />))}
+        <div className="order-3 flex flex-col gap-8 items-center">
+          {METRIC_RIGHT.map((d, i) => (<MetricStat key={d.key} def={d} start={inView} delay={200 + i * 160} active={sel === d.key} onSelect={() => pick(d.key)} />))}
         </div>
       </div>
 
-      <div className="mx-auto mt-10 max-w-[860px]">
-        <div className="relative overflow-hidden rounded-[18px] border border-line bg-surface/70 p-6 md:p-8 min-h-[168px] flex items-center">
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-accent/70" />
+      <div className="mx-auto mt-9 max-w-[760px]">
+        <div className="relative overflow-hidden rounded-[18px] bg-surface/50 px-6 py-6 md:px-8 md:py-7 min-h-[150px] flex items-center justify-center">
           <AnimatePresence mode="wait">
             {cur ? (
               <motion.div
                 key={cur.key}
-                initial={{ opacity: 0, y: 14 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -14 }}
-                transition={{ duration: 0.28, ease: "easeOut" }}
-                className="w-full"
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.26, ease: "easeOut" }}
+                className="w-full text-center"
               >
-                <div className="mb-3 flex items-start justify-between gap-4">
-                  <div className="flex items-baseline gap-3">
-                    <span className="font-heading text-[26px] md:text-[32px] font-extrabold leading-none text-ink tabular-nums">
-                      {cur.decimals ? cur.target.toFixed(cur.decimals) : cur.target}{cur.suffix}
-                    </span>
-                    <span className="text-[13px] md:text-[15px] font-semibold text-ink-3">{cur.label}</span>
-                  </div>
-                  <button type="button" onClick={() => setSel(null)} aria-label="Свернуть пояснение" className="shrink-0 flex h-8 w-8 items-center justify-center rounded-full border border-line text-ink-3 transition-colors hover:border-accent/60 hover:text-accent">
-                    <Minus size={15} />
+                <div className="mb-3 flex items-center justify-center gap-3">
+                  <span className="font-heading text-[22px] md:text-[28px] font-extrabold leading-none text-ink tabular-nums">
+                    {cur.decimals ? cur.target.toFixed(cur.decimals) : cur.target}{cur.suffix}
+                  </span>
+                  <span className="text-[12px] md:text-[14px] font-semibold text-ink-3">{cur.label}</span>
+                  <button type="button" onClick={() => setSel(null)} aria-label="Свернуть пояснение" className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/12 text-accent transition-colors hover:bg-accent/25">
+                    <Minus size={14} />
                   </button>
                 </div>
-                <p className="text-[15px] md:text-[17px] leading-relaxed text-ink-2">{cur.why}</p>
+                <p className="mx-auto max-w-[620px] text-[14px] md:text-[16px] leading-relaxed text-ink-2">{cur.why}</p>
               </motion.div>
             ) : (
               <motion.div
@@ -525,18 +527,18 @@ function MetricsShowcase() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.25 }}
-                className="flex w-full flex-col items-center justify-center gap-3 text-center"
+                transition={{ duration: 0.24 }}
+                className="flex w-full flex-col items-center justify-center gap-2.5 text-center"
               >
                 <motion.span
                   animate={{ y: [0, -5, 0] }}
                   transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/12 text-accent"
                 >
-                  <MousePointerClick size={19} />
+                  <MousePointerClick size={18} />
                 </motion.span>
-                <p className="text-[15px] md:text-[17px] font-medium text-ink-2">Нажмите на пункт статистики, чтобы узнать подробнее</p>
-                <p className="text-[12px] uppercase tracking-[0.14em] text-ink-4">Откуда берутся эти цифры</p>
+                <p className="text-[14px] md:text-[16px] font-medium text-ink-2">Нажмите на пункт статистики, чтобы узнать подробнее</p>
+                <p className="text-[11px] uppercase tracking-[0.14em] text-ink-4">Откуда берутся эти цифры</p>
               </motion.div>
             )}
           </AnimatePresence>
@@ -603,12 +605,18 @@ function StepsShowcase() {
             </ul>
           </motion.div>
         </AnimatePresence>
-        <div className={`${textFirst ? "lg:order-2 lg:justify-self-start" : "lg:order-1 lg:justify-self-end"} relative w-full h-[210px] md:h-[260px]`}>
+        <motion.div
+          initial={{ opacity: 0, y: 22 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5, delay: 0.45, ease: EASE }}
+          className={`${textFirst ? "lg:order-2 lg:justify-self-start" : "lg:order-1 lg:justify-self-end"} relative w-full h-[210px] md:h-[260px]`}
+        >
           {STEPS_DATA.map((s2, i) => (
             <img key={i} src={s2.img} alt={s2.title} loading="eager" decoding="async"
               className={`absolute inset-0 m-auto w-full max-w-[270px] h-full object-contain drop-shadow-2xl transition-opacity duration-300 ${i === idx ? "opacity-100" : "opacity-0"}`} />
           ))}
-        </div>
+        </motion.div>
       </div>
       <div className="mt-7 flex items-center justify-center gap-2">{STEPS_DATA.map((_, i) => (<button key={i} aria-label={`Шаг ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
       <div className="mt-3 text-center text-[11px] uppercase tracking-[0.14em] text-ink-4 lg:hidden">Свайпните, чтобы листать</div>
