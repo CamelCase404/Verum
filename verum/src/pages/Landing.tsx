@@ -1,10 +1,17 @@
-import { type TouchEvent as ReactTouchEvent, ArrowRight, Plus, Minus, MousePointerClick, motion, AnimatePresence, useInView } from "framer-motion";
-import {type TouchEvent as ReactTouchEvent, useEffect, useRef, useState, type ReactNode } from "react";
+import { motion, AnimatePresence, useInView } from "framer-motion";
+import { useState, useEffect, useRef, type ReactNode, type TouchEvent as ReactTouchEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppStore } from "@/store/useAppStore";
 import { toast } from "@/components/layout/ToastContainer";
 import {
-  ArrowRight, ChevronLeft, ChevronRight, ShieldCheck, FileText, Search, CheckCircle2, Brain, Eye, XCircle, Check, Database, Clock, TrendingUp, Wallet, Users, Code2, BarChart3, Lock, Zap, Gauge, Target, Sparkles, MessageSquare, Star, Code, Layers, ExternalLink, UserPlus, Timer, ClipboardCheck, UserCheck, Building2, User, Route, GitMerge, CircleDollarSign, Scale, Award, AlertCircle, Github, Banknote, Camera, Mic, MonitorOff,
+  ArrowRight, ChevronLeft, ChevronRight, ShieldCheck, FileText, Search,
+  CheckCircle2, Brain, Eye, XCircle, Check, Database,
+  Clock, TrendingUp, Wallet, Users, Code2, Lock,
+  Zap, Gauge, Target, Sparkles, MessageSquare, Star,
+  Code, Layers, ExternalLink, UserPlus, Timer, ClipboardCheck,
+  UserCheck, Building2, User, Route, CircleDollarSign, Scale,
+  Award, AlertCircle, Github, Banknote, Plus, Minus,
+  MousePointerClick,
 } from "lucide-react";
 
 const ALL_3D_IMGS = [
