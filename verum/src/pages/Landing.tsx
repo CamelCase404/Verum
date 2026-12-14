@@ -140,6 +140,31 @@ const TOKEN_COSTS = [
 const PRELOAD_IMGS = ["/3dModels/ai_logo.png", "/3dModels/frontend.png", "/3dModels/steamLaptop.png", "/3dModels/economist.png", "/3dModels/laptop_dev.png"];
 if (typeof window !== "undefined") PRELOAD_IMGS.forEach((src) => { const im = new Image(); im.src = src; });
 
+const SLOT_WORDS = ["Нанимайте", "Проверяйте", "Экономьте", "Отбирайте", "Находите"];
+
+function SlotWord() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setI((x) => (x + 1) % SLOT_WORDS.length), 1200);
+    return () => window.clearInterval(t);
+  }, []);
+  return (
+    <span className="inline-grid text-accent">
+      {SLOT_WORDS.map((w, idx) => (
+        <motion.span
+          key={w}
+          className="col-start-1 row-start-1"
+          initial={false}
+          animate={{ opacity: idx === i ? 1 : 0, y: idx === i ? 0 : idx > i ? "110%" : "-110%" }}
+          transition={{ duration: 0.35, ease: [0.16, 0.84, 0.44, 1] }}
+        >
+          {w}
+        </motion.span>
+      ))}
+    </span>
+  );
+}
+
 const WHEEL_H = 112;
 const WHEEL_ROWS = 5;
 const WHEEL_ITEM = WHEEL_H - 16;
@@ -247,26 +272,13 @@ function StagesShowcase() {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const accRef = useRef(0);
   const go = (d: number) => setIdx((i) => (i + d + STAGES_N) % STAGES_N);
-
   useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const h = (e: WheelEvent) => {
-      e.preventDefault();
-      accRef.current += e.deltaY;
-      if (Math.abs(accRef.current) > 60) {
-        const d = accRef.current > 0 ? 1 : -1;
-        accRef.current = 0;
-        setIdx((i) => (i + d + STAGES_N) % STAGES_N);
-      }
-    };
-    el.addEventListener("wheel", h, { passive: false });
-    return () => el.removeEventListener("wheel", h);
+    const el = wrapRef.current; if (!el) return;
+    const h = (e: WheelEvent) => { e.preventDefault(); accRef.current += e.deltaY;
+      if (Math.abs(accRef.current) > 60) { const d = accRef.current > 0 ? 1 : -1; accRef.current = 0; setIdx((i) => (i + d + STAGES_N) % STAGES_N); } };
+    el.addEventListener("wheel", h, { passive: false }); return () => el.removeEventListener("wheel", h);
   }, []);
-
-  const st = STAGES[idx];
-  const textFirst = idx % 2 === 0;
-
+  const st = STAGES[idx]; const textFirst = idx % 2 === 0;
   return (
     <div ref={wrapRef} className="relative">
       <div className="grid grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-4 max-w-[760px] mx-auto mb-12">
@@ -281,39 +293,21 @@ function StagesShowcase() {
         </div>
         <button onClick={() => go(1)} aria-label="Следующий этап" className="w-12 h-12 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors justify-self-end"><ChevronRight size={22} /></button>
       </div>
-
       <AnimatePresence mode="wait">
         <motion.div key={idx} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -24 }} transition={{ duration: 0.3, ease: "easeOut" }} className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
           <div className={textFirst ? "" : "lg:order-2"}>
             <p className="text-[18px] md:text-[22px] text-ink-2 leading-relaxed mb-6">{st.desc}</p>
-            <ul className="space-y-2.5">
-              {st.details.map((d, i) => (
-                <li key={i} className="flex items-start gap-2.5"><Check size={16} className="text-accent shrink-0 mt-1" /><span className="text-[15px] md:text-[16px] text-ink-3">{d}</span></li>
-              ))}
-            </ul>
+            <ul className="space-y-2.5">{st.details.map((d, i) => (<li key={i} className="flex items-start gap-2.5"><Check size={16} className="text-accent shrink-0 mt-1" /><span className="text-[15px] md:text-[16px] text-ink-3">{d}</span></li>))}</ul>
           </div>
-          <div className={textFirst ? "lg:order-2" : ""}>
-            <img src={st.img} alt={st.title} loading="eager" decoding="async" className="w-full h-[300px] md:h-[380px] object-contain mx-auto drop-shadow-2xl" />
-          </div>
+          <div className={textFirst ? "lg:order-2" : ""}><img src={st.img} alt={st.title} loading="eager" decoding="async" className="w-full h-[300px] md:h-[380px] object-contain mx-auto drop-shadow-2xl" /></div>
         </motion.div>
       </AnimatePresence>
-
-      <div className="flex items-center justify-center gap-2 mt-10">
-        {STAGES.map((_, i) => (
-          <button key={i} aria-label={`Этап ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />
-        ))}
-      </div>
+      <div className="flex items-center justify-center gap-2 mt-10">{STAGES.map((_, i) => (<button key={i} aria-label={`Этап ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
     </div>
   );
 }
 
-const COMP_POS = [
-  { x: 50, y: 6 },
-  { x: 90, y: 36 },
-  { x: 74, y: 82 },
-  { x: 26, y: 82 },
-  { x: 10, y: 36 },
-];
+const COMP_POS = [{ x: 50, y: 6 }, { x: 90, y: 36 }, { x: 74, y: 82 }, { x: 26, y: 82 }, { x: 10, y: 36 }];
 
 function SkillsWeb() {
   const [active, setActive] = useState<number | null>(null);
@@ -322,41 +316,24 @@ function SkillsWeb() {
     <div className="mx-auto w-full max-w-[620px]">
       <div className="relative w-full aspect-square max-h-[520px] mx-auto">
         <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full">
-          {COMP_POS.map((p, i) =>
-            COMP_POS.map((q, j) =>
-              i < j ? (
-                <line key={`${i}-${j}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y}
-                  stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke"
-                  className={`transition-colors duration-200 ${active === i || active === j ? "text-accent" : "text-line"}`}
-                  opacity={active === null ? 0.5 : active === i || active === j ? 0.9 : 0.25} />
-              ) : null
-            )
-          )}
+          {COMP_POS.map((p, i) => COMP_POS.map((q, j) => i < j ? (
+            <line key={`${i}-${j}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke"
+              className={`transition-colors duration-200 ${active === i || active === j ? "text-accent" : "text-line"}`}
+              opacity={active === null ? 0.5 : active === i || active === j ? 0.9 : 0.25} />
+          ) : null))}
         </svg>
         {COMPETENCIES.map((c, i) => (
-          <button key={i} type="button"
-            onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)}
-            onFocus={() => setActive(i)} onBlur={() => setActive(null)}
-            onClick={() => setActive(active === i ? null : i)}
-            className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2 group"
-            style={{ left: `${COMP_POS[i].x}%`, top: `${COMP_POS[i].y}%` }}>
-            <div className={`w-14 h-14 rounded-full border flex items-center justify-center transition-colors ${active === i ? "bg-accent text-white border-accent" : "bg-surface border-line text-accent group-hover:border-accent/60"}`}>
-              <c.icon size={22} />
-            </div>
+          <button key={i} type="button" onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)} onClick={() => setActive(active === i ? null : i)}
+            className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2 group" style={{ left: `${COMP_POS[i].x}%`, top: `${COMP_POS[i].y}%` }}>
+            <div className={`w-14 h-14 rounded-full border flex items-center justify-center transition-colors ${active === i ? "bg-accent text-white border-accent" : "bg-surface border-line text-accent group-hover:border-accent/60"}`}><c.icon size={22} /></div>
             <div className={`text-[12px] font-semibold whitespace-nowrap ${active === i ? "text-ink" : "text-ink-3"}`}>{c.title}</div>
           </button>
         ))}
       </div>
       <div className="mt-6 min-h-[72px] flex items-center justify-center text-center px-4">
         <AnimatePresence mode="wait">
-          <motion.div key={active === null ? "hint" : active}
-            initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}>
-            {cur ? (
-              <p className="text-[15px] md:text-[17px] text-ink-2 max-w-[520px] mx-auto">{cur.desc}</p>
-            ) : (
-              <p className="text-[13px] text-ink-4">Наведи на узел паутины, чтобы увидеть описание компетенции</p>
-            )}
+          <motion.div key={active === null ? "hint" : active} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
+            {cur ? <p className="text-[15px] md:text-[17px] text-ink-2 max-w-[520px] mx-auto">{cur.desc}</p> : <p className="text-[13px] text-ink-4">Наведи на узел паутины, чтобы увидеть описание компетенции</p>}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -383,23 +360,30 @@ export function Landing() {
   return (
     <div className="w-full bg-bg text-ink font-sans">
       {/* HERO: текст — нижний слой на всю ширину, кнопки — верхний слой */}
-      <section className="relative overflow-hidden pt-28 pb-20 md:pt-36 md:pb-28">
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 0.84, 0.44, 1] }} className="max-w-[1100px] mx-auto px-4 md:px-8 lg:px-12 text-center">
-          <h1 className="font-heading font-extrabold text-[clamp(40px,6vw,80px)] leading-[1.05] tracking-tight text-ink mb-7">
-            Нанимайте только <span className="text-accent">проверенных</span> разработчиков
-          </h1>
-          <p className="text-[17px] md:text-[20px] text-ink-2 font-medium leading-relaxed mb-11 max-w-[700px] mx-auto">
-            Скрининг через ИИ-интервью с античитом и записью видео. Отсеиваем 70% кандидатов и экономим до 1.5 млн ₽ в год.
-          </p>
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }} className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5">
-            <button onClick={goCompany} className="h-[50px] px-9 rounded-md bg-accent text-white font-heading font-semibold text-[15px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2">
-              Нанять <ArrowRight size={16} />
-            </button>
-            <button onClick={goDev} className="h-[50px] px-7 rounded-md border border-line bg-surface/60 backdrop-blur-sm text-ink-2 hover:text-ink hover:border-ink-3 font-medium text-[15px] transition-colors">
-              Я разработчик
-            </button>
-          </motion.div>
-        </motion.div>
+      <section className="relative overflow-hidden pt-24 pb-16 md:pt-32 md:pb-24">
+        <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE }} className="text-left">
+              <h1 className="font-heading font-extrabold text-[clamp(36px,5vw,64px)] leading-[1.1] tracking-tight text-ink mb-6">
+                <SlotWord /> <span className="text-accent">проверенных</span> разработчиков
+              </h1>
+              <p className="text-[16px] md:text-[19px] text-ink-2 font-medium leading-relaxed mb-10 max-w-[560px]">
+                Скрининг через ИИ-интервью с античитом и записью видео. Отсеиваем 70% кандидатов и экономим до 1.5 млн ₽ в год.
+              </p>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-start gap-3 sm:gap-5">
+                <button onClick={goCompany} className="h-[48px] px-8 rounded-md bg-accent text-white font-heading font-semibold text-[14px] hover:bg-accent-2 transition-colors inline-flex items-center justify-center gap-2">
+                  Нанять <ArrowRight size={16} />
+                </button>
+                <button onClick={goDev} className="h-[48px] px-6 rounded-md border border-line text-ink-2 hover:text-ink hover:border-ink-3 font-medium text-[14px] transition-colors">
+                  Я разработчик
+                </button>
+              </div>
+            </motion.div>
+            <motion.div initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.15, ease: EASE }} className="relative">
+              <img src="/3dModels/ladingPeople.png" alt="Команда" loading="eager" decoding="async" className="w-full max-w-[560px] mx-auto object-contain drop-shadow-2xl" />
+            </motion.div>
+          </div>
+        </div>
       </section>
 
       {/* ROLE SELECTION */}
@@ -570,20 +554,7 @@ export function Landing() {
           <section className="py-16 md:py-20">
             <div className="max-w-[1280px] mx-auto px-4 md:px-8 lg:px-12">
               <div className="text-center mb-12"><AccentTitle>Что вы получаете после теста</AccentTitle></div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-                <motion.div initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.7, ease: [0.16, 0.84, 0.44, 1] }} className="flex justify-center lg:justify-end">
-                  <img src="/3dModels/certificate.png" alt="Сертификат" className="w-full max-w-[420px] object-contain drop-shadow-2xl" style={{ transform: "rotate(6deg)" }} />
-                </motion.div>
-                <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.6, delay: 0.15 }} className="grid grid-cols-2 gap-3">
-                  {TEST_RESULTS.map((f, i) => (
-                    <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-lg p-4 hover:border-accent/50 transition-colors">
-                      <div className="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-2"><f.icon size={18} /></div>
-                      <h3 className="font-heading text-[14px] font-bold text-ink mb-1">{f.title}</h3>
-                      <p className="text-[12px] text-ink-3">{f.desc}</p>
-                    </motion.div>
-                  ))}
-                </motion.div>
-              </div>
+              <ResultsWheel />
             </div>
           </section>
           <SectionDivider icon={Target} />
