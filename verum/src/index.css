@@ -134,3 +134,10 @@ html, body, #root,
 .font-sans, .font-heading, .font-mono {
   font-family: 'Roboto', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
 }
+
+
+/* ── Premium fonts: Sora / Manrope ── */
+html, body, #root { font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif !important; }
+.font-sans   { font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif !important; }
+.font-heading{ font-family: 'Sora', 'Manrope', ui-sans-serif, sans-serif !important; letter-spacing: -0.01em; }
+.font-mono   { font-family: 'JetBrains Mono', ui-monospace, monospace !important; }
