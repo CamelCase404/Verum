@@ -609,10 +609,7 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
           <div className="mt-3 space-y-2 max-h-[400px] overflow-y-auto pr-2">
             {skills.chat_history.map((m: any, i: number) => {
               const isUser = m.role === "user";
-              const codeMatch = String(m.content).match(/
-
-Код:
-([\s\S]*)$/);
+              const codeMatch = String(m.content).match(/\n\nКод:\n([\s\S]*)$/);
               const textPart = codeMatch ? m.content.slice(0, codeMatch.index) : m.content;
               const codePart = codeMatch ? codeMatch[1] : "";
               return (
