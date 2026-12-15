@@ -127,3 +127,10 @@ html, body {
         transition: none;
     }
 }
+
+
+/* ── Roboto global ── */
+html, body, #root,
+.font-sans, .font-heading, .font-mono {
+  font-family: 'Roboto', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+}

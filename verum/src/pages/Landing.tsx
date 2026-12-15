@@ -4,14 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useAppStore } from "@/store/useAppStore";
 import { toast } from "@/components/layout/ToastContainer";
 import {
-  ArrowRight, ChevronLeft, ChevronRight, ShieldCheck, FileText, Search,
-  CheckCircle2, Brain, Eye, XCircle, Check, Database,
-  Clock, TrendingUp, Wallet, Users, Code2, Lock,
-  Zap, Gauge, Target, Sparkles, MessageSquare, Star,
-  Code, Layers, ExternalLink, UserPlus, Timer, ClipboardCheck,
-  UserCheck, Building2, User, Route, CircleDollarSign, Scale,
-  Award, AlertCircle, Github, Banknote, Plus, Minus,
-  MousePointerClick,
+  ArrowRight, ChevronLeft, ChevronRight, ShieldCheck, FileText, Search, CheckCircle2, Brain, Eye, XCircle, Check, Database, Clock, TrendingUp, Wallet, Users, Code2, Lock, Zap, Gauge, Target, Sparkles, MessageSquare, Star, Code, Layers, ExternalLink, UserPlus, Timer, ClipboardCheck, UserCheck, Building2, User, Route, CircleDollarSign, Scale, Award, AlertCircle, Github, Banknote, Plus, Minus, MousePointerClick,
 } from "lucide-react";
 
 const ALL_3D_IMGS = [
@@ -54,7 +47,7 @@ const viewportConfig = { once: true, amount: 0.15, margin: "0px 0px -60px 0px" }
 function SectionDivider({ icon: Icon }: { icon: any }) {
   return (
     <div className="relative pt-10 md:pt-14 pb-5 md:pb-7 flex items-center justify-center">
-      <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8 w-full flex items-center gap-6">
+      <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8 w-full flex items-center gap-6">
         <motion.div
           initial={{ scaleX: 0 }}
           whileInView={{ scaleX: 1 }}
@@ -102,11 +95,82 @@ const STEPS = [
 ];
 
 const COMPETENCIES = [
-  { icon: Brain, title: "Работа с ИИ (Prompting)", desc: "Умение формулировать промпты, задавать контекст и управлять ИИ-генерацией." },
-  { icon: Layers, title: "Архитектура", desc: "Проектирование систем, выбор паттернов и обоснование trade-offs." },
-  { icon: Code, title: "Понимание кода", desc: "Аудит AI-кода, поиск галлюцинаций и скрытых багов." },
-  { icon: Target, title: "Adaptability", desc: "Скорость реакции на инциденты и работа под давлением." },
-  { icon: MessageSquare, title: "Soft skills", desc: "Ясность изложения, умение объяснять сложное простыми словами." },
+  {
+    icon: Brain, title: "Работа с ИИ (Prompting)", short: "Prompting", tone: "#9B7BE8", weight: 24,
+    desc: "Умение формулировать промпты, задавать контекст и управлять ИИ-генерацией так, чтобы результат можно было принять.",
+    ask: "Спроектируй идемпотентный обработчик платёжных вебхуков. Напиши ТЗ для ИИ-копилота.",
+    sample: [
+      "Роль: senior backend-инженер.",
+      "Контекст: Stripe webhook, доставка at-least-once, Postgres.",
+      "Ограничения: p99 < 120 мс, без распределённых блокировок.",
+      "Критерии приёмки: повторная доставка не создаёт двойного",
+      "списания; обязателен тест на дубль по event_id.",
+      "Формат: код + короткий разбор граничных случаев.",
+    ],
+    checks: ["Явные ограничения и критерии приёмки", "Контекст стека, нагрузки и гарантий доставки", "Итерации: что правишь после первого ответа модели"],
+    redflag: "«Сделай обработчик вебхука» — без контекста, ограничений и способа проверить результат.",
+  },
+  {
+    icon: Layers, title: "Архитектура", short: "System design", tone: "#4CC9E8", weight: 22,
+    desc: "Проектирование систем, выбор паттернов и честное обоснование trade-offs вместо перечисления модных технологий.",
+    ask: "Сервис отчётов тормозит на 40 млн строк. Предложи архитектуру и обоснуй компромиссы.",
+    sample: [
+      "OLTP Postgres → CDC → ClickHouse для агрегатов.",
+      "Горячие срезы: Redis, TTL 60 с, инвалидация по ключу.",
+      "Отчёт дольше 30 с → async-job + webhook о готовности.",
+      "Trade-off: eventual consistency до 5 с — приемлемо",
+      "для аналитики, недопустимо для баланса счёта.",
+      "Миграция: dual-write неделю, сверка, переключение чтения.",
+    ],
+    checks: ["Обоснование выбора под конкретную боль", "Явные trade-offs и границы согласованности", "План миграции без простоя"],
+    redflag: "«Добавим Kafka и микросервисы» — без объяснения, какую проблему это решает.",
+  },
+  {
+    icon: Code, title: "Понимание кода", short: "Code audit", tone: "#E8B54B", weight: 22,
+    desc: "Аудит AI-кода: поиск галлюцинаций, гонок и скрытых дефектов, которые спокойно проходят линтер и тесты.",
+    ask: "ИИ написал функцию перевода денег между счетами. Найди скрытый дефект.",
+    sample: [
+      "const bal = await getBalance(from);  // чтение вне транзакции",
+      "if (bal < amount) throw new Error('insufficient');",
+      "await debit(from, amount);",
+      "await credit(to, amount);",
+      "",
+      "// Два параллельных запроса читают один и тот же баланс",
+      "// → двойное списание. Фикс: транзакция + SELECT FOR UPDATE.",
+    ],
+    checks: ["Находит race condition, а не только стиль", "Описывает сценарий воспроизведения", "Предлагает корректный фикс, а не косметическую правку"],
+    redflag: "«Код выглядит нормально, тесты же проходят» — дефект не ловится однопоточным тестом.",
+  },
+  {
+    icon: Target, title: "Adaptability", short: "Incident", tone: "#D6453C", weight: 18,
+    desc: "Скорость реакции на инциденты и работа под давлением без слепого следования вредным советам ИИ.",
+    ask: "Прод лежит: 503 на 40% запросов. ИИ советует отключить таймауты. Твои действия?",
+    sample: [
+      "1. Стоп-кран: откат последнего релиза — 2 минуты.",
+      "2. Смотрю RED-метрики и логи по trace_id.",
+      "3. Таймауты НЕ отключаю: они удерживают пул живым,",
+      "   без них отказ станет каскадным.",
+      "4. Гипотеза: пул БД исчерпан → лимит + circuit breaker.",
+      "5. Постмортем с таймлайном и владельцем действия.",
+    ],
+    checks: ["Сначала стабилизация, потом поиск причины", "Аргументированный отказ от вредного совета ИИ", "Гипотезы проверяются метриками, а не интуицией"],
+    redflag: "«Отключу таймауты, как советует модель» — усугубит каскадный отказ и продлит простой.",
+  },
+  {
+    icon: MessageSquare, title: "Soft skills", short: "Communication", tone: "#5FD08A", weight: 14,
+    desc: "Ясность изложения и умение объяснять сложное простыми словами — на языке выгод и рисков собеседника.",
+    ask: "Объясни продакту, почему релиз сдвигается на неделю. У тебя 60 секунд.",
+    sample: [
+      "«Сейчас платёжный путь теряет 3 операции из 1000.",
+      "Неделя работы закрывает риск возврата денег клиентам.",
+      "Альтернатива — выпустить сегодня и потерять около",
+      "180 тыс ₽ на спорных транзакциях за месяц.",
+      "Рекомендую неделю. Промежуточный результат покажу",
+      "в четверг на стенде».",
+    ],
+    checks: ["Язык выгод и рисков вместо технических деталей", "Даёт альтернативу и собственную рекомендацию", "Укладывается в отведённое время"],
+    redflag: "«Там рефакторинг легаси, сложно объяснить» — перекладывание непонимания на собеседника.",
+  },
 ];
 
 const MATCHING = [
@@ -388,39 +452,6 @@ function StagesShowcase() {
   );
 }
 
-const COMP_POS = [{ x: 50, y: 6 }, { x: 90, y: 36 }, { x: 74, y: 82 }, { x: 26, y: 82 }, { x: 10, y: 36 }];
-
-function SkillsWeb() {
-  const [active, setActive] = useState<number | null>(null);
-  const cur = active === null ? null : COMPETENCIES[active];
-  return (
-    <div className="mx-auto w-full max-w-[620px]">
-      <div className="relative w-full aspect-square max-h-[520px] mx-auto">
-        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full">
-          {COMP_POS.map((pp, i) => COMP_POS.map((q, j) => i < j ? (
-            <line key={`${i}-${j}`} x1={pp.x} y1={pp.y} x2={q.x} y2={q.y} stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke"
-              className={`transition-colors duration-200 ${active === i || active === j ? "text-accent" : "text-line"}`}
-              opacity={active === null ? 0.5 : active === i || active === j ? 0.9 : 0.25} />
-          ) : null))}
-        </svg>
-        {COMPETENCIES.map((c, i) => (
-          <button key={i} type="button" onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)} onClick={() => setActive(active === i ? null : i)}
-            className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2 group" style={{ left: `${COMP_POS[i].x}%`, top: `${COMP_POS[i].y}%` }}>
-            <div className={`w-14 h-14 rounded-full border flex items-center justify-center transition-colors ${active === i ? "bg-accent text-white border-accent" : "bg-surface border-line text-accent group-hover:border-accent/60"}`}><c.icon size={22} /></div>
-            <div className={`text-[12px] font-semibold whitespace-nowrap ${active === i ? "text-ink" : "text-ink-3"}`}>{c.title}</div>
-          </button>
-        ))}
-      </div>
-      <div className="mt-6 min-h-[72px] flex items-center justify-center text-center px-4">
-        <AnimatePresence mode="wait">
-          <motion.div key={active === null ? "hint" : active} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
-            {cur ? <p className="text-[16px] md:text-[19px] text-ink-2 max-w-[560px] mx-auto">{cur.desc}</p> : <p className="text-[13px] text-ink-4">Наведи на узел паутины, чтобы увидеть описание компетенции</p>}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-    </div>
-  );
-}
 
 function useCountUp(target: number, decimals: number, start: boolean, duration = 1600, delay = 0) {
   const [val, setVal] = useState(0);
@@ -494,7 +525,7 @@ function MetricsShowcase() {
   const pick = (k: string) => setSel((prev) => (prev === k ? null : k));
   return (
     <div ref={ref}>
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-8 lg:gap-14 items-center max-w-[900px] mx-auto">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-8 lg:gap-14 items-center max-w-[1080px] mx-auto">
         <div className="order-2 lg:order-1 flex flex-col gap-8 items-center">
           {METRIC_LEFT.map((d, i) => (<MetricStat key={d.key} def={d} start={inView} delay={i * 120} active={sel === d.key} onSelect={() => pick(d.key)} />))}
         </div>
@@ -685,6 +716,69 @@ function ComparisonTable() {
   );
 }
 
+
+const COMP_POS = [{ x: 50, y: 8 }, { x: 90, y: 38 }, { x: 74, y: 84 }, { x: 26, y: 84 }, { x: 10, y: 38 }];
+function CompetencyExplorer() {
+  const [active, setActive] = useState<number | null>(null);
+  const cur = active === null ? null : COMPETENCIES[active];
+  const n = COMP_POS.length;
+  return (
+    <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+      {/* паутина: узлы по кругу, линии только между соседями — без пентаграммы */}
+      <div className="relative mx-auto aspect-square w-full max-w-[440px]">
+        <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
+          {COMP_POS.map((pp, i) => {
+            const q = COMP_POS[(i + 1) % n];
+            return (
+              <line key={i} x1={pp.x} y1={pp.y} x2={q.x} y2={q.y}
+                stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke"
+                className="text-line" opacity={0.6} />
+            );
+          })}
+          <circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" className="text-line" strokeWidth="0.4" strokeDasharray="2 3" opacity={0.5} />
+        </svg>
+        <div className="absolute left-1/2 top-1/2 flex h-[96px] w-[96px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-line bg-surface">
+          <span className="font-heading text-[24px] font-extrabold leading-none text-accent">100</span>
+          <span className="text-[9px] uppercase tracking-[0.2em] text-ink-4">баллов</span>
+        </div>
+        {COMPETENCIES.map((c, i) => (
+          <button key={c.title} type="button" aria-label={c.title}
+            onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onClick={() => setActive(i)}
+            className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2"
+            style={{ left: `${COMP_POS[i].x}%`, top: `${COMP_POS[i].y}%` }}>
+            <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full border border-line bg-surface text-accent transition-transform duration-300 group-hover:scale-110">
+              <c.icon size={20} />
+            </span>
+            <span className="whitespace-nowrap text-[11px] font-semibold text-ink-3">{c.title}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* справа — только текст и описание */}
+      <div className="flex min-h-[150px] items-center">
+        <AnimatePresence mode="wait" initial={false}>
+          {cur ? (
+            <motion.div key={cur.title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25, ease: EASE }} className="w-full">
+              <div className="mb-3 flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent"><cur.icon size={20} /></span>
+                <div className="min-w-0">
+                  <h3 className="font-heading text-[20px] font-bold leading-tight text-ink md:text-[24px]">{cur.title}</h3>
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-4">{cur.short} · {cur.weight}% веса</div>
+                </div>
+              </div>
+              <p className="text-[15px] leading-relaxed text-ink-2 md:text-[17px]">{cur.desc}</p>
+            </motion.div>
+          ) : (
+            <motion.div key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+              <p className="text-[14px] text-ink-4">Наведи на узел — справа появится описание компетенции</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
 export function Landing() {
   const navigate = useNavigate();
   const user = useAppStore((s) => s.user);
@@ -705,11 +799,11 @@ export function Landing() {
     <div className="w-full bg-bg text-ink font-sans">
       {/* HERO: текст — нижний слой на всю ширину, кнопки — верхний слой */}
       <section className="relative overflow-hidden pt-24 pb-16 md:pt-32 md:pb-24">
-        <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
+        <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] gap-10 lg:gap-14 items-center">
             <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE }} className="text-left">
-              <h1 className="font-heading font-extrabold text-[clamp(28px,3.6vw,48px)] leading-[1.12] tracking-tight text-ink mb-6">
-                <SlotHeadline />
+              <h1 className="font-heading font-extrabold text-[clamp(36px,5.5vw,68px)] leading-[1.1] tracking-tight text-ink mb-6">
+                Нанимайте только <span className="text-accent">проверенных</span> разработчиков
               </h1>
               <p className="text-[15px] md:text-[17px] text-ink-2 font-medium leading-relaxed mb-9 max-w-[440px]">
                 Скрининг через ИИ-интервью с античитом и записью видео. Отсеиваем 70% кандидатов и экономим до 1.5 млн ₽ в год.
@@ -732,7 +826,7 @@ export function Landing() {
 
       {/* ROLE SELECTION */}
       <section className="pt-4 md:pt-6 pb-16 md:pb-24">
-        <div className="max-w-[1120px] mx-auto px-4 md:px-6 lg:px-8">
+        <div className="max-w-[1120px] mx-auto px-3 md:px-5 lg:px-8">
           <div className="text-center mb-10">
             <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent mb-3">Кто вы?</div>
             <h2 className="font-heading text-[clamp(26px,3vw,36px)] font-bold text-ink mb-3">Выберите свою роль</h2>
@@ -765,29 +859,29 @@ export function Landing() {
             <>
               <SectionDivider icon={TrendingUp} />
           <section className="pt-4 md:pt-6 pb-16 md:pb-20">
-            <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
+            <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
               <div className="text-center mb-10"><AccentTitle>Почему выбирают нас</AccentTitle></div>
               <MetricsShowcase />
             </div>
           </section>
           <SectionDivider icon={Route} />
           <section className="pt-4 md:pt-6 pb-16 md:pb-24">
-            <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
+            <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
               <div className="text-center mb-16 md:mb-20"><AccentTitle>От вакансии до финалиста — 4 шага</AccentTitle></div>
               <StepsShowcase />
             </div>
           </section>
           <SectionDivider icon={Target} />
               <section className="pt-4 md:pt-6 pb-16 md:pb-24">
-                <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
+                <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
                   <div className="mb-12"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
-                  <SkillsWeb />
+                  <CompetencyExplorer />
                 </div>
               </section>
 
               <SectionDivider icon={CircleDollarSign} />
               <section className="pt-4 md:pt-6 pb-16 md:pb-24">
-                <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
+                <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
                   <div className="text-center mb-10"><AccentTitle>Прозрачные цены без скрытых платежей</AccentTitle></div>
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
                     {PRICING.map((plan, i) => (
@@ -806,7 +900,7 @@ export function Landing() {
 
               <SectionDivider icon={ExternalLink} />
               <section className="pt-4 md:pt-6 pb-16 md:pb-24">
-                <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
+                <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
                   <div className="text-center mb-10"><AccentTitle>Как нанимать через Верум</AccentTitle></div>
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5 mb-5">
                     {NAV_METHODS.map((method, idx) => (
@@ -834,7 +928,7 @@ export function Landing() {
 
               <SectionDivider icon={ShieldCheck} />
               <section className="pt-4 md:pt-6 pb-16 md:pb-24">
-                <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
+                <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
                   <div className="mb-12"><AccentTitle>Технология, которая заменяет 20 часов собеседований</AccentTitle></div>
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {WHY_US.map((f, i) => (
@@ -849,7 +943,7 @@ export function Landing() {
               </section>
             <SectionDivider icon={Scale} />
           <section className="pt-4 md:pt-6 pb-16 md:pb-24">
-            <div className="max-w-[1160px] mx-auto px-4 md:px-6 lg:px-8">
+            <div className="max-w-[1160px] mx-auto px-3 md:px-5 lg:px-8">
               <div className="text-center mb-10"><AccentTitle>Верум vs Обычный найм</AccentTitle></div>
               <ComparisonTable />
             </div>
@@ -859,28 +953,28 @@ export function Landing() {
             <>
               <SectionDivider icon={Timer} />
           <section className="pt-4 md:pt-6 pb-16 md:pb-24">
-            <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
+            <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
               <StagesShowcase />
             </div>
           </section>
           <SectionDivider icon={ClipboardCheck} />
           <section className="pt-4 md:pt-6 pb-16 md:pb-24">
-            <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
+            <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
               <div className="text-center mb-10"><AccentTitle>Что вы получаете после теста</AccentTitle></div>
               <ResultsWheel />
             </div>
           </section>
           <SectionDivider icon={Target} />
               <section className="pt-4 md:pt-6 pb-16 md:pb-24">
-                <div className="max-w-[1200px] mx-auto px-4 md:px-6 lg:px-8">
+                <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
                   <div className="mb-12"><AccentTitle>5 компетенций в 100-балльной шкале</AccentTitle></div>
-                  <SkillsWeb />
+                  <CompetencyExplorer />
                 </div>
               </section>
 
               <SectionDivider icon={UserCheck} />
               <section className="pt-4 md:pt-6 pb-16 md:pb-24">
-                <div className="max-w-[1160px] mx-auto px-4 md:px-6 lg:px-8">
+                <div className="max-w-[1160px] mx-auto px-3 md:px-5 lg:px-8">
                   <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="bg-surface border-2 border-accent rounded-[14px] p-7 md:p-10">
                     <div className="grid lg:grid-cols-2 gap-8 items-center">
                       <div>
