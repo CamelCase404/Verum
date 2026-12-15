@@ -3,10 +3,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ScoreRow } from "@/components/ui/ScoreRow";
 import {
   ShieldCheck, Github, Plus, Pencil, Trash2, Image as ImageIcon,
-  Star, GitFork, GitCommit, AlertCircle, Banknote, Brain, CheckCircle2,
-  RefreshCw, Layers, Code2, Monitor, Server, Smartphone, Cloud, Database,
-  Atom, Hexagon, Braces, Palette, Terminal, Rabbit, Coffee, Hash,
-  FileCode2, Briefcase, TrendingUp, Eye, Zap, Sparkles, Activity, Award,
+  Star, GitFork, GitCommit, AlertCircle, Banknote, Brain,
+  CheckCircle2, RefreshCw, Layers, Code2, Monitor, Server,
+  Smartphone, Cloud, Database, Atom, Hexagon, Braces, Palette,
+  Terminal, Rabbit, Coffee, Hash, FileCode2, Briefcase,
+  TrendingUp, Eye, Zap, Sparkles, Activity, Award,
 } from "lucide-react";
 import { EditProfileModal } from "@/components/modals/EditProfileModal";
 import { AddProjectModal } from "@/components/modals/AddProjectModal";
@@ -14,11 +15,6 @@ import { ViewProjectModal } from "@/components/modals/ViewProjectModal";
 import { InterviewModal } from "@/components/modals/InterviewModal";
 import { authApi } from "@/api";
 import { toast } from "@/components/layout/ToastContainer";
-
-/* ── строгая геометрия: радиусы <= 12px ── */
-const RC = "rounded-[12px]";
-const RS = "rounded-[10px]";
-const RP = "rounded-[8px]";
 
 const LANG_COLORS = [
   "bg-[#3178c6]", "bg-[#e34c26]", "bg-[#178600]",
@@ -154,11 +150,9 @@ export function DeveloperDashboard({
             <h1 className="font-heading text-[24px] md:text-[30px] font-bold tracking-tight">Личный кабинет</h1>
             <p className="text-[13px] text-ink-3 mt-0.5">Добро пожаловать, <span className="text-ink font-semibold">{backendUser?.full_name || "Разработчик"}</span></p>
           </div>
-          <div className={`inline-flex items-center gap-2.5 ${RC} px-3.5 py-2 border`}
+          <div className="inline-flex items-center gap-2.5 rounded-[12px] px-3.5 py-2 border"
             style={{ background: "var(--surface)", borderColor: isTested ? "var(--accent)" : "var(--line)" }}>
-            {isTested
-              ? <ShieldCheck size={16} className="text-accent" />
-              : <AlertCircle size={16} className="text-warn" />}
+            {isTested ? <ShieldCheck size={16} className="text-accent" /> : <AlertCircle size={16} className="text-warn" />}
             <div className="leading-tight">
               <div className="text-[12px] font-bold">{isTested ? "Профиль проверен" : "Профиль не проверен"}</div>
               <div className="text-[10.5px] text-ink-3">{isTested ? `Уровень ${skills.final_grade} подтверждён` : "Пройдите собеседование"}</div>
@@ -166,18 +160,15 @@ export function DeveloperDashboard({
           </div>
         </div>
 
-        {/* ── layout: контент + правое меню (профиль сверху) ── */}
+        {/* ── layout: контент + правое меню ── */}
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-5">
           {/* Контент */}
           <div className="min-w-0 order-2 lg:order-1">
             <AnimatePresence mode="wait">
               <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.22 }}>
-                {tab === "activity" && <ActivityTab {...{ backendUser, profileScore, recommendedJobs, showAllRecs, setShowAllRecs, isTested }} />}
-                {tab === "assessment" && <AssessmentTab {...{ skills, isTested, isPending, isRejected, isBlocked, canRetake, attemptsLeft, nextRetakeDate, onRetake: handleRetakeClick, onInterview: () => setIsInterviewOpen(true) }} />}
-                {tab === "github" && <GithubTab {...{ githubData, projects, showAllRepos, setShowAllRepos, getLangColor,
-                  onAdd: () => { setEditingProject(null); setIsProjectModalOpen(true); },
-                  onEdit: (pr: any) => { setEditingProject(pr); setIsProjectModalOpen(true); },
-                  onDelete: handleDeleteProject, onView: (pr: any) => setViewingProject(pr) }} />}
+                {tab === "activity" && <ActivityTab backendUser={backendUser} profileScore={profileScore} recommendedJobs={recommendedJobs} showAllRecs={showAllRecs} setShowAllRecs={setShowAllRecs} isTested={isTested} />}
+                {tab === "assessment" && <AssessmentTab skills={skills} isTested={isTested} isPending={isPending} isRejected={isRejected} isBlocked={isBlocked} canRetake={canRetake} attemptsLeft={attemptsLeft} nextRetakeDate={nextRetakeDate} onRetake={handleRetakeClick} onInterview={() => setIsInterviewOpen(true)} />}
+                {tab === "github" && <GithubTab githubData={githubData} projects={projects} showAllRepos={showAllRepos} setShowAllRepos={setShowAllRepos} getLangColor={getLangColor} onAdd={() => { setEditingProject(null); setIsProjectModalOpen(true); }} onEdit={(pr: any) => { setEditingProject(pr); setIsProjectModalOpen(true); }} onDelete={handleDeleteProject} onView={(pr: any) => setViewingProject(pr)} />}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -185,7 +176,7 @@ export function DeveloperDashboard({
           {/* Правое меню */}
           <aside className="order-1 lg:order-2 lg:sticky lg:top-6 self-start space-y-4">
             {/* профиль */}
-            <div className={`bg-surface border border-line ${RC} p-5`}>
+            <div className="rounded-[12px] bg-surface border border-line p-5">
               <div className="flex items-center gap-3.5 mb-4">
                 <div className="w-14 h-14 rounded-full overflow-hidden bg-accent flex items-center justify-center font-bold text-white text-lg shrink-0">
                   {backendUser?.avatar_url ? <img src={backendUser.avatar_url} alt="" className="w-full h-full object-cover" /> : initials}
@@ -232,7 +223,7 @@ export function DeveloperDashboard({
                     <div className="flex flex-wrap gap-1 pt-1">
                       {skills.language_id.split(",").map((l: string) => {
                         const LI = LANG_ICONS[l.trim().toLowerCase()] || Code2;
-                        return <span key={l} className={`inline-flex items-center gap-1 ${RP} px-2 py-0.5 bg-surface-2 border border-line text-[10.5px] font-semibold uppercase text-ink-2`}>
+                        return <span key={l} className="inline-flex items-center gap-1 rounded-[8px] px-2 py-0.5 bg-surface-2 border border-line text-[10.5px] font-semibold uppercase text-ink-2">
                           <LI size={10} />{l.trim()}
                         </span>;
                       })}
@@ -253,14 +244,14 @@ export function DeveloperDashboard({
             </div>
 
             {/* вкладки */}
-            <div className={`bg-surface border border-line ${RC} p-3`}>
+            <div className="rounded-[12px] bg-surface border border-line p-3">
               <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-4 px-1 mb-2">Разделы</div>
               <nav className="space-y-1.5">
                 {TABS.map((t) => {
                   const on = tab === t.id;
                   return (
                     <button key={t.id} onClick={() => setTab(t.id)}
-                      className={`w-full ${RS} px-3.5 py-2.5 flex items-center gap-2.5 text-[13px] font-semibold transition-colors ${on ? "bg-accent text-white" : "bg-surface-2 text-ink-2 hover:text-ink"}`}>
+                      className={`w-full rounded-[10px] px-3.5 py-2.5 flex items-center gap-2.5 text-[13px] font-semibold transition-colors ${on ? "bg-accent text-white" : "bg-surface-2 text-ink-2 hover:text-ink"}`}>
                       <t.icon size={15} />{t.label}
                     </button>
                   );
@@ -270,7 +261,7 @@ export function DeveloperDashboard({
 
             {/* быстрая статистика */}
             {isTested && (
-              <div className={`bg-surface border border-line ${RC} p-4`}>
+              <div className="rounded-[12px] bg-surface border border-line p-4">
                 <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-4 mb-2.5">Статистика</div>
                 <div className="space-y-2 text-[12.5px]">
                   <div className="flex justify-between"><span className="text-ink-3 flex items-center gap-1.5"><Eye size={12} />Просмотры</span><span className="font-bold">{backendUser?.profile_views || 0}</span></div>
@@ -294,7 +285,7 @@ export function DeveloperDashboard({
 }
 
 /* ═══ ВКЛАДКА: АКТИВНОСТЬ ═══ */
-function ActivityTab({ backendUser, recommendedJobs, showAllRecs, setShowAllRecs, isTested }: any) {
+function ActivityTab({ backendUser, profileScore, recommendedJobs, showAllRecs, setShowAllRecs, isTested }: any) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -302,7 +293,7 @@ function ActivityTab({ backendUser, recommendedJobs, showAllRecs, setShowAllRecs
           { icon: Eye, label: "Просмотры профиля", value: backendUser?.profile_views || 0, ic: TrendingUp },
           { icon: TrendingUp, label: "Место в топе", value: `#${backendUser?.top_rank || "—"}`, ic: Briefcase },
         ].map((s) => (
-          <div key={s.label} className="bg-surface border border-line rounded-[12px] p-5 flex items-center justify-between">
+          <div key={s.label} className="rounded-[12px] bg-surface border border-line p-5 flex items-center justify-between">
             <div>
               <div className="flex items-center gap-2 text-ink-3 mb-1"><s.icon size={13} /><span className="text-[11.5px] font-semibold uppercase tracking-wide">{s.label}</span></div>
               <div className="font-heading text-[28px] font-extrabold leading-none">{s.value}</div>
@@ -312,7 +303,20 @@ function ActivityTab({ backendUser, recommendedJobs, showAllRecs, setShowAllRecs
         ))}
       </div>
 
-      <div className="bg-surface border border-line rounded-[12px] p-5">
+      <div className="rounded-[12px] bg-surface border border-line p-5">
+        <div className="flex justify-between text-[13px] font-medium mb-2">
+          <span className="text-ink-2">Заполненность профиля</span>
+          <span className={profileScore === 100 ? "text-accent" : "text-warn"}>{profileScore}%</span>
+        </div>
+        <div className="h-2 w-full bg-surface-2 rounded-full overflow-hidden">
+          <div className={`h-full rounded-full transition-all duration-1000 ${profileScore === 100 ? "bg-accent" : "bg-warn"}`} style={{ width: `${profileScore}%` }} />
+        </div>
+        {profileScore < 100 && (
+          <p className="text-[12px] text-ink-3 mt-2.5">Заполните профиль на 100%, чтобы получать в 2 раза больше приглашений от компаний.</p>
+        )}
+      </div>
+
+      <div className="rounded-[12px] bg-surface border border-line p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-4">
           <h3 className="font-heading text-[13px] font-bold uppercase tracking-[0.14em] text-ink-3 flex items-center gap-2"><Briefcase size={14} />Вакансии и кейсы под ваш стек</h3>
           <span className="text-[11px] text-ink-4">Только за последние 24 часа</span>
@@ -321,7 +325,7 @@ function ActivityTab({ backendUser, recommendedJobs, showAllRecs, setShowAllRecs
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {(showAllRecs ? recommendedJobs : recommendedJobs.slice(0, 4)).map((job: any) => (
-                <div key={job.id} className="bg-surface-2 border border-line rounded-[12px] p-4 flex flex-col justify-between">
+                <div key={job.id} className="rounded-[12px] bg-surface-2 border border-line p-4 flex flex-col justify-between">
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-9 h-9 rounded-[10px] bg-surface border border-line overflow-hidden shrink-0 flex items-center justify-center">
@@ -375,7 +379,7 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
           : { icon: ShieldCheck, tone: "text-ink-4", title: "Навыки не проверены", sub: `Пройдите собеседование, чтобы подтвердить уровень. Осталось попыток: ${attemptsLeft} / 3`, extra: <button onClick={onInterview} className="mt-4 px-5 py-2 bg-accent text-white rounded-[12px] text-[13px] font-semibold hover:bg-accent-2 transition-colors">Начать собеседование</button> };
     const Icon = state.icon;
     return (
-      <div className="bg-surface border border-line rounded-[12px] p-10 text-center">
+      <div className="rounded-[12px] bg-surface border border-line p-10 text-center">
         <Icon size={36} className={`mx-auto mb-3 ${state.tone} opacity-80`} />
         <div className="font-heading text-[17px] font-bold">{state.title}</div>
         <p className="text-[13px] text-ink-3 mt-1">{state.sub}</p>
@@ -386,7 +390,7 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
 
   return (
     <div className="space-y-4">
-      <div className="bg-surface border border-line rounded-[12px] p-5">
+      <div className="rounded-[12px] bg-surface border border-line p-5">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-heading text-[15px] font-bold flex items-center gap-2"><ShieldCheck size={15} className="text-accent" />Навыки и ИИ-анализ</h3>
           <span className="px-2.5 py-1 rounded-[10px] bg-accent/15 text-accent text-[12px] font-bold">{skills.final_grade}</span>
@@ -401,9 +405,9 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
       </div>
 
       {skills.summary && (
-        <div className="bg-surface border border-line rounded-[12px] p-5 space-y-4">
+        <div className="rounded-[12px] bg-surface border border-line p-5 space-y-4">
           {skills.ai_resume && (
-            <div className="bg-accent-soft border border-line rounded-[12px] p-4">
+            <div className="rounded-[12px] bg-accent-soft border border-line p-4">
               <h4 className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-accent mb-1.5 flex items-center gap-2"><Sparkles size={13} />ИИ-резюме для профиля</h4>
               <p className="text-[13px] leading-relaxed text-ink-2">{skills.ai_resume}</p>
             </div>
@@ -426,7 +430,7 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
       )}
 
       {skills.chat_history?.length > 0 && (
-        <details className="bg-surface border border-line rounded-[12px] p-4">
+        <details className="rounded-[12px] bg-surface border border-line p-4">
           <summary className="cursor-pointer text-[13px] font-semibold flex items-center justify-between">
             <span className="flex items-center gap-2"><Brain size={13} className="text-accent" />История собеседования<span className="text-[11px] font-normal text-ink-3">({skills.chat_history.length} сообщ.)</span></span>
             <span className="text-[12px] text-accent">Развернуть ▼</span>
@@ -470,7 +474,7 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
 function GithubTab({ githubData, projects, showAllRepos, setShowAllRepos, getLangColor, onAdd, onEdit, onDelete, onView }: any) {
   return (
     <div className="space-y-4">
-      <div className="bg-surface border border-line rounded-[12px] p-5">
+      <div className="rounded-[12px] bg-surface border border-line p-5">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-heading text-[15px] font-bold flex items-center gap-2"><ImageIcon size={15} className="text-accent" />Мои проекты</h3>
           <button onClick={onAdd} className="h-8 px-3 rounded-[12px] bg-surface-2 border border-line text-[12px] font-semibold flex items-center gap-1.5 hover:text-accent hover:border-accent/50 transition-colors">
@@ -508,7 +512,7 @@ function GithubTab({ githubData, projects, showAllRepos, setShowAllRepos, getLan
         )}
       </div>
 
-      <div className="bg-surface border border-line rounded-[12px] p-5">
+      <div className="rounded-[12px] bg-surface border border-line p-5">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-heading text-[15px] font-bold flex items-center gap-2"><Github size={15} className="text-accent" />GitHub</h3>
           {githubData && <span className="text-[12px] text-ink-3">@{githubData.username}</span>}
@@ -517,7 +521,7 @@ function GithubTab({ githubData, projects, showAllRepos, setShowAllRepos, getLan
           <>
             <div className="grid grid-cols-3 gap-3 mb-5">
               {[{ v: githubData.public_repos, l: "репозиториев" }, { v: githubData.total_stars, l: "звёзд" }, { v: githubData.followers, l: "подписчиков" }].map((x) => (
-                <div key={x.l} className="bg-surface-2 border border-line rounded-[12px] p-3 text-center">
+                <div key={x.l} className="rounded-[12px] bg-surface-2 border border-line p-3 text-center">
                   <div className="font-heading text-[20px] font-extrabold">{x.v}</div>
                   <div className="text-[10.5px] text-ink-3">{x.l}</div>
                 </div>
