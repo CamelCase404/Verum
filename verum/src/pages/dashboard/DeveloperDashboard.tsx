@@ -63,6 +63,8 @@ const COMP_META = [
       { t: "Как объяснять решения", u: "https://newsletter.pragmaticengineer.com/" },
     ] },
 ];
+const COMP_POS = COMP_META.map((c) => c.pos);
+
 
 /* ── актуальность стека ── */
  // 3 дня
