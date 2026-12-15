@@ -65,50 +65,7 @@ const COMP_META = [
 ];
 
 /* ── актуальность стека ── */
-const STACK_DEMAND: Record<string, { pct: number; delta: number; weeks: number[] }> = {
-  backend: { pct: 82, delta: 6, weeks: [64, 70, 75, 82] },
-  frontend: { pct: 71, delta: -4, weeks: [78, 76, 74, 71] },
-  fullstack: { pct: 88, delta: 9, weeks: [70, 76, 82, 88] },
-  mobile: { pct: 64, delta: -2, weeks: [68, 66, 65, 64] },
-  devops: { pct: 79, delta: 5, weeks: [70, 73, 76, 79] },
-  "data / ml": { pct: 91, delta: 12, weeks: [74, 80, 86, 91] },
-};
-
-/* ── новости по стекам (обновление раз в 3 дня) ── */
-const STACK_NEWS: Record<string, { title: string; source: string; url: string }[]> = {
-  backend: [
-    { title: "Postgres 17: логическое реплицирование стало заметно быстрее", source: "postgresql.org", url: "https://www.postgresql.org/about/news/" },
-    { title: "Connection pooling: как срезать p99 на 40% под нагрузкой", source: "highscalability.com", url: "https://highscalability.com/" },
-    { title: "Идемпотентные вебхуки: паттерны, которые спасают деньги", source: "martinfowler.com", url: "https://martinfowler.com/articles/patterns-of-distributed-systems/" },
-  ],
-  frontend: [
-    { title: "React 19: компилятор и Server Actions в проде", source: "react.dev", url: "https://react.dev/blog" },
-    { title: "View Transitions API — плавные переходы без библиотек", source: "web.dev", url: "https://web.dev/view-transitions/" },
-    { title: "Vite 6: environment API и кэш сборки", source: "vitejs.dev", url: "https://vitejs.dev/blog/" },
-  ],
-  fullstack: [
-    { title: "Next.js 15: async params и Partial Prerendering", source: "nextjs.org", url: "https://nextjs.org/blog" },
-    { title: "Edge-рендеринг: когда это действительно оправдано", source: "vercel.com", url: "https://vercel.com/blog" },
-    { title: "tRPC 11: типобезопасность без кодогенерации", source: "trpc.io", url: "https://trpc.io/blog" },
-  ],
-  mobile: [
-    { title: "Swift 6: strict concurrency по умолчанию", source: "swift.org", url: "https://www.swift.org/blog/" },
-    { title: "Compose Multiplatform: один код на iOS и Android", source: "developer.android.com", url: "https://developer.android.com/jetpack/compose/kotlin-multiplatform" },
-    { title: "React Native 0.76: новая архитектура по умолчанию", source: "reactnative.dev", url: "https://reactnative.dev/blog" },
-  ],
-  devops: [
-    { title: "Kubernetes 1.31: вложенные persistent volumes", source: "kubernetes.io", url: "https://kubernetes.io/blog/" },
-    { title: "OpenTelemetry стал стандартом трейсинга", source: "opentelemetry.io", url: "https://opentelemetry.io/blog/" },
-    { title: "GitOps на Flux v2: практический разбор", source: "fluxcd.io", url: "https://fluxcd.io/blog/" },
-  ],
-  "data / ml": [
-    { title: "vLLM: 2x throughput для LLM-инференса", source: "github.com", url: "https://github.com/vllm-project/vllm" },
-    { title: "ClickHouse для аналитики в реальном времени", source: "clickhouse.com", url: "https://clickhouse.com/blog" },
-    { title: "LangGraph: stateful-агенты вместо цепочек", source: "langchain.dev", url: "https://langchain-ai.github.io/langgraph/" },
-  ],
-};
-
-const NEWS_REFRESH_MS = 3 * 24 * 60 * 60 * 1000; // 3 дня
+ // 3 дня
 
 type TabId = "activity" | "assessment" | "projects";
 const TABS: { id: TabId; label: string; icon: any }[] = [
@@ -230,9 +187,9 @@ export function DeveloperDashboard({
           <p className="text-[13px] text-ink-3 mt-0.5">Добро пожаловать, <span className="text-ink font-semibold">{backendUser?.full_name || "Разработчик"}</span></p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-5">
           {/* Контент */}
-          <div className="min-w-0 order-2 lg:order-1">
+          <div className="min-w-0 order-2 lg:order-2">
             <AnimatePresence mode="wait">
               <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.22 }}>
                 {tab === "activity" && <ActivityTab backendUser={backendUser} skills={skills} recommendedJobs={recommendedJobs} showAllRecs={showAllRecs} setShowAllRecs={setShowAllRecs} isTested={isTested} />}
@@ -246,7 +203,7 @@ export function DeveloperDashboard({
           </div>
 
           {/* Правое меню */}
-          <aside className="order-1 lg:order-2 lg:sticky lg:top-6 self-start space-y-4">
+          <aside className="order-1 lg:order-1 lg:sticky lg:top-6 self-start space-y-4">
             {/* профиль: вид слева, данные справа */}
             <div className="relative rounded-[12px] bg-surface border border-line p-4">
               <button onClick={() => setIsEditOpen(true)} aria-label="Редактировать"
@@ -356,30 +313,7 @@ export function DeveloperDashboard({
 }
 
 /* ═══ ВКЛАДКА: АКТИВНОСТЬ ═══ */
-function ActivityTab({ backendUser, skills, recommendedJobs, showAllRecs, setShowAllRecs, isTested }: any) {
-  const stackKey = (skills?.stack_id || "").toLowerCase();
-  const demand = STACK_DEMAND[stackKey] || { pct: 65, delta: 0, weeks: [55, 60, 62, 65] };
-  const newsKey = `verum_news_${stackKey || "default"}`;
-  const [news, setNews] = useState<any[]>([]);
-  const [newsStamp, setNewsStamp] = useState<number>(0);
-
-  useEffect(() => {
-    let ts = 0; let items: any[] | null = null;
-    try {
-      const raw = localStorage.getItem(newsKey);
-      if (raw) { const c = JSON.parse(raw); ts = c.ts || 0; items = c.items; }
-    } catch { /* noop */ }
-    const fresh = items && Date.now() - ts < NEWS_REFRESH_MS;
-    if (fresh && items) { setNews(items); setNewsStamp(ts); return; }
-    const next = STACK_NEWS[stackKey] || STACK_NEWS.backend;
-    const stamp = Date.now();
-    setNews(next); setNewsStamp(stamp);
-    try { localStorage.setItem(newsKey, JSON.stringify({ ts: stamp, items: next })); } catch { /* noop */ }
-  }, [newsKey, stackKey]);
-
-  const daysAgo = newsStamp ? Math.max(0, Math.floor((Date.now() - newsStamp) / 86400000)) : 0;
-  const maxWeek = Math.max(...demand.weeks);
-
+function ActivityTab({ backendUser, recommendedJobs, showAllRecs, setShowAllRecs, isTested }: any) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -398,56 +332,7 @@ function ActivityTab({ backendUser, skills, recommendedJobs, showAllRecs, setSho
         ))}
       </div>
 
-      {/* Актуальность стека */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.08 }}
-        className="rounded-[12px] bg-surface border border-line p-5">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-heading text-[13px] font-bold uppercase tracking-[0.14em] text-ink-3 flex items-center gap-2"><FlameIcon /> Актуальность стека</h3>
-          <span className={`text-[11px] font-bold ${demand.delta >= 0 ? "text-accent" : "text-warn"}`}>
-            {demand.delta >= 0 ? "+" : ""}{demand.delta}% за месяц
-          </span>
-        </div>
-        <div className="flex items-center gap-5">
-          <div>
-            <div className="font-heading text-[34px] font-extrabold leading-none">{demand.pct}<span className="text-accent">%</span></div>
-            <div className="text-[11px] text-ink-3 mt-1">спрос на {skills?.stack_id || "ваш стек"}</div>
-          </div>
-          <div className="flex-1 flex items-end gap-1.5 h-16">
-            {demand.weeks.map((w, i) => (
-              <motion.div key={i} initial={{ height: 0 }} animate={{ height: `${(w / maxWeek) * 100}%` }} transition={{ duration: 0.5, delay: 0.2 + i * 0.08 }}
-                className="flex-1 rounded-t-[6px]" style={{ background: i === 3 ? "var(--accent)" : "rgba(255,255,255,0.14)" }} />
-            ))}
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Новости по стеку */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.12 }}
-        className="rounded-[12px] bg-surface border border-line p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-4">
-          <h3 className="font-heading text-[13px] font-bold uppercase tracking-[0.14em] text-ink-3 flex items-center gap-2"><Zap size={14} className="text-white" /> Новости по стеку</h3>
-          <span className="text-[11px] text-ink-4">обновляется раз в 3 дня · обновлено {daysAgo === 0 ? "сегодня" : `${daysAgo} дн. назад`}</span>
-        </div>
-        <div className="space-y-2.5">
-          {news.map((n: any, i: number) => (
-            <motion.a key={n.title} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, delay: i * 0.06 }}
-              href={n.url} target="_blank" rel="noreferrer"
-              className="group flex items-start gap-3 rounded-[10px] border border-line bg-surface-2 p-3.5 hover:border-accent/50 transition-colors">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-surface border border-line text-white">
-                <FileCode2 size={13} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-semibold leading-snug">{n.title}</span>
-                <span className="block text-[11px] text-ink-4 mt-0.5">{n.source}</span>
-              </span>
-              <ExternalLink size={13} className="text-white opacity-40 shrink-0 mt-0.5 group-hover:opacity-100 transition-opacity" />
-            </motion.a>
-          ))}
-        </div>
-      </motion.div>
-
-      {/* Рекомендации */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.16 }}
         className="rounded-[12px] bg-surface border border-line p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-4">
           <h3 className="font-heading text-[13px] font-bold uppercase tracking-[0.14em] text-ink-3 flex items-center gap-2"><Briefcase size={14} className="text-white" /> Вакансии и кейсы под ваш стек</h3>
@@ -535,15 +420,17 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
     adaptability: skills.competency_adaptability || 0,
     soft_skills: skills.competency_soft_skills || 0,
   };
+  const gaps: string[] = skills.gaps || [];
   const weak = COMP_META.filter((c) => scores[c.key] < 75);
   const cur = sel === null ? null : COMP_META[sel];
   const n = COMP_META.length;
 
   return (
     <div className="space-y-4">
-      {/* суммарный балл */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-[12px] bg-surface border border-line p-5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      {/* суммарный балл + честный статус пересдачи */}
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+        className="rounded-[12px] bg-surface border border-line p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-5">
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3 mb-1">Суммарный балл</div>
             <div className="font-heading text-[40px] font-extrabold leading-none">{total}<span className="text-ink-3 text-[20px]">/100</span></div>
@@ -554,9 +441,19 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
             <div className="font-heading text-[24px] font-extrabold leading-none text-accent">{skills.final_grade}</div>
           </div>
         </div>
-        <button onClick={onInterview} className="shrink-0 h-9 px-4 rounded-[10px] bg-surface-2 border border-line text-[12.5px] font-semibold text-ink-2 hover:text-ink hover:border-accent/50 transition-colors inline-flex items-center gap-2">
-          <RefreshCw size={13} className="text-white" /> Пересдать
-        </button>
+        {!canRetake ? (
+          <div className="flex items-center gap-2.5 rounded-[10px] border border-line bg-surface-2 px-4 py-2.5">
+            <RefreshCw size={14} className="text-white opacity-60" />
+            <div className="leading-tight">
+              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-4">Откат 6 месяцев</div>
+              <div className="text-[12.5px] text-ink-2">Пересдача с <span className="font-bold text-accent">{nextRetakeDate}</span></div>
+            </div>
+          </div>
+        ) : (
+          <button onClick={onRetake} className="h-9 px-4 rounded-[10px] bg-surface-2 border border-line text-[12.5px] font-semibold text-ink-2 hover:text-ink hover:border-accent/50 transition-colors inline-flex items-center gap-2">
+            <RefreshCw size={13} className="text-white" /> Пересдать
+          </button>
+        )}
       </motion.div>
 
       {/* паутина навыков */}
@@ -567,7 +464,7 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
             {COMP_META.map((c, i) => {
               const q = COMP_META[(i + 1) % n];
               return (
-                <line key={i} x1={c.pos.x} y1={c.pos.y} x2={q.pos.x} y2={q.pos.y} stroke="currentColor" className="text-white" strokeWidth={0.5}
+                <line key={i} x1={c.pos.x} y1={c.pos.y} x2={q.x} y2={q.y} stroke="currentColor" className="text-white" strokeWidth={0.5}
                   opacity={sel === i || sel === (i + 1) % n ? 0.8 : 0.25} vectorEffect="non-scaling-stroke" />
               );
             })}
@@ -607,7 +504,10 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
                   </div>
                 </div>
                 {scores[cur.key] < 75 ? (
-                  <p className="text-[13px] leading-relaxed text-ink-2 mb-3"><span className="text-red-400 font-semibold">Что не так: </span>{cur.gap}</p>
+                  <p className="text-[13px] leading-relaxed text-ink-2 mb-3">
+                    <span className="text-red-400 font-semibold">Что не так: </span>
+                    {gaps.find((g) => g.toLowerCase().includes(cur.label.split(" ")[0].toLowerCase().slice(0, 6))) || cur.gap}
+                  </p>
                 ) : (
                   <p className="text-[13px] leading-relaxed text-ink-2 mb-3"><span className="text-accent font-semibold">Сильная сторона: </span>результат выше порога 75 — поддерживайте практику на реальных задачах.</p>
                 )}
@@ -648,7 +548,6 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
         </div>
       </div>
 
-      {/* вердикт ИИ */}
       {skills.summary && (
         <div className="rounded-[12px] bg-surface border border-line p-5 space-y-4">
           {skills.ai_resume && (
@@ -661,48 +560,46 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
             <h4 className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-ink-3 mb-1.5 flex items-center gap-2"><Brain size={13} className="text-white" /> Вердикт ИИ</h4>
             <p className="text-[13.5px] leading-relaxed text-ink-2">{skills.summary}</p>
           </div>
-          <div className="grid sm:grid-cols-2 gap-4 pt-4 border-t border-line">
+          {skills.strengths?.length > 0 && (
             <div>
               <h4 className="text-[11.5px] font-bold text-accent mb-1.5 flex items-center gap-1"><CheckCircle2 size={13} /> Сильные стороны</h4>
-              <ul className="list-disc pl-4 text-[12.5px] text-ink-2 space-y-1">{skills.strengths?.map((s: string, i: number) => <li key={i}>{s}</li>)}</ul>
+              <ul className="list-disc pl-4 text-[12.5px] text-ink-2 space-y-1">{skills.strengths.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>
             </div>
-            <div>
-              <h4 className="text-[11.5px] font-bold text-warn mb-1.5 flex items-center gap-1"><AlertCircle size={13} /> Зоны роста</h4>
-              <ul className="list-disc pl-4 text-[12.5px] text-ink-2 space-y-1">{skills.gaps?.map((s: string, i: number) => <li key={i}>{s}</li>)}</ul>
-            </div>
-          </div>
+          )}
         </div>
       )}
 
-      {/* план прокачки */}
+      {/* план прокачки — из реальных competency_* и gaps */}
       {weak.length > 0 && (
         <div className="rounded-[12px] bg-surface border border-line p-5">
           <h3 className="font-heading text-[13px] font-bold uppercase tracking-[0.14em] text-ink-3 flex items-center gap-2 mb-3"><Zap size={14} className="text-white" /> План прокачки</h3>
           <div className="space-y-2">
-            {weak.map((c) => (
-              <div key={c.key} className="flex items-start gap-3 rounded-[10px] border border-line bg-surface-2 p-3.5">
-                <c.icon size={14} className="text-white mt-0.5 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-semibold">{c.label}</span>
-                    <span className="text-[11px] font-bold text-red-400 tabular-nums">{scores[c.key]}/100</span>
-                  </div>
-                  <p className="text-[12px] text-ink-3 mt-0.5">{c.gap}</p>
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {c.links.map((l) => (
-                      <a key={l.u} href={l.u} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-[8px] border border-line bg-surface px-2.5 py-1 text-[11.5px] font-semibold text-ink-2 hover:text-accent hover:border-accent/50 transition-colors">
-                        <ExternalLink size={11} className="text-white" /> {l.t}
-                      </a>
-                    ))}
+            {weak.map((c) => {
+              const gapText = gaps.find((g: string) => g.toLowerCase().includes(c.label.split(" ")[0].toLowerCase().slice(0, 6))) || c.gap;
+              return (
+                <div key={c.key} className="flex items-start gap-3 rounded-[10px] border border-line bg-surface-2 p-3.5">
+                  <c.icon size={14} className="text-white mt-0.5 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13px] font-semibold">{c.label}</span>
+                      <span className="text-[11px] font-bold text-red-400 tabular-nums">{scores[c.key]}/100</span>
+                    </div>
+                    <p className="text-[12px] text-ink-3 mt-0.5">{gapText}</p>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {c.links.map((l) => (
+                        <a key={l.u} href={l.u} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-[8px] border border-line bg-surface px-2.5 py-1 text-[11.5px] font-semibold text-ink-2 hover:text-accent hover:border-accent/50 transition-colors">
+                          <ExternalLink size={11} className="text-white" /> {l.t}
+                        </a>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* история */}
       {skills.chat_history?.length > 0 && (
         <details className="rounded-[12px] bg-surface border border-line p-4">
           <summary className="cursor-pointer text-[13px] font-semibold flex items-center justify-between">
@@ -712,7 +609,10 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
           <div className="mt-3 space-y-2 max-h-[400px] overflow-y-auto pr-2">
             {skills.chat_history.map((m: any, i: number) => {
               const isUser = m.role === "user";
-              const codeMatch = String(m.content).match(/\n\nКод:\n([\s\S]*)$/);
+              const codeMatch = String(m.content).match(/
+
+Код:
+([\s\S]*)$/);
               const textPart = codeMatch ? m.content.slice(0, codeMatch.index) : m.content;
               const codePart = codeMatch ? codeMatch[1] : "";
               return (
@@ -726,17 +626,6 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
             })}
           </div>
         </details>
-      )}
-
-      {!canRetake ? (
-        <div className="text-center bg-surface border border-line rounded-[12px] p-4">
-          <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-ink-4 mb-1">Грейд подтверждён</div>
-          <div className="text-[12.5px] text-ink-2">Пересдача доступна с <span className="font-bold text-accent">{nextRetakeDate}</span></div>
-        </div>
-      ) : (
-        <button onClick={onRetake} className="w-full py-2.5 bg-surface border border-line hover:border-accent hover:text-accent rounded-[12px] text-[13px] font-semibold transition-colors flex items-center justify-center gap-2">
-          <RefreshCw size={14} className="text-white" /> Перепройти собеседование
-        </button>
       )}
     </div>
   );
