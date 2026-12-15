@@ -464,7 +464,7 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
             {COMP_META.map((c, i) => {
               const q = COMP_META[(i + 1) % n];
               return (
-                <line key={i} x1={c.pos.x} y1={c.pos.y} x2={q.x} y2={q.y} stroke="currentColor" className="text-white" strokeWidth={0.5}
+                <line key={i} x1={COMP_POS[i].x} y1={COMP_POS[i].y} x2={COMP_POS[(i + 1) % n].x} y2={COMP_POS[(i + 1) % n].y} stroke="currentColor" className="text-white" strokeWidth={0.5}
                   opacity={sel === i || sel === (i + 1) % n ? 0.8 : 0.25} vectorEffect="non-scaling-stroke" />
               );
             })}
@@ -481,7 +481,7 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
               <button key={c.key} type="button" aria-label={c.label}
                 onMouseEnter={() => setSel(i)} onFocus={() => setSel(i)} onClick={() => setSel(sel === i ? null : i)}
                 className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5"
-                style={{ left: `${c.pos.x}%`, top: `${c.pos.y}%` }}>
+                style={{ left: `${COMP_POS[i].x}%`, top: `${COMP_POS[i].y}%` }}>
                 <span className={`flex h-[44px] w-[44px] items-center justify-center rounded-full border transition-all duration-300 group-hover:scale-110 ${isWeak ? "border-red-500/70 bg-red-500/10" : "border-white/50 bg-surface"}`}>
                   <c.icon size={17} className="text-white" />
                 </span>
