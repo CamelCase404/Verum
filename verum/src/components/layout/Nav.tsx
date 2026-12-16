@@ -170,15 +170,15 @@ export function Nav() {
                     hidden ? "-translate-y-full" : "translate-y-0"
                 }`}
             >
-                <div className="w-full px-2 sm:px-4 md:px-8 h-14 md:h-16 flex items-center justify-between gap-2">
+                <div className="w-full px-2 sm:px-4 md:px-8 h-14 md:h-16 flex items-center gap-2 justify-between gap-2">
                     {/* ЛЕВАЯ СТОРОНА: Бургер и Лого */}
                     <div className="flex items-center gap-4">
                         <Link
                          to="/"
                          title="Верум — на главную"
-                         className="font-heading font-bold text-[21px] md:text-[23px] tracking-tight flex items-center group hover:opacity-90 transition-opacity"
+                         className="flex items-center gap-2 font-heading font-bold text-[21px] md:text-[23px] tracking-tight flex items-center group hover:opacity-90 transition-opacity"
                      >
-                         Верум<span className="text-accent transition-transform duration-200 group-hover:translate-x-0.5">.</span>
+                         <img src="/favicon-192x192.png" alt="" className="w-7 h-7 md:w-8 md:h-8 object-contain drop-shadow" />Верум<span className="text-accent transition-transform duration-200 group-hover:translate-x-0.5">.</span>
                      </Link>
                     </div>
                     {/* ПРАВАЯ СТОРОНА */}
