@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { AnimatePresence, motion, useInView } from "framer-motion";
 import { ScoreRow } from "@/components/ui/ScoreRow";
 import {
@@ -671,7 +671,7 @@ function ProjectsTab({ githubData, projects, showAllRepos, setShowAllRepos, getL
                     : <div className="w-full h-full flex items-center justify-center text-ink-4"><ImageIcon size={22} className="text-white opacity-40" /></div>}
                   <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(project); }} className="w-7 h-7 rounded-full bg-white/90 text-ink-2 hover:text-accent flex items-center justify-center"><Pencil size={11} /></button>
-                    <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(project.id); }} className="w-7 h-7 rounded-full bg-white/90 text-red-600 hover:text-red-700 flex items-center justify-center"><Trash2 size={11} /></button>
+                    <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(project.id); }} className="w-7 h-7 rounded-full bg-white/90 text-ink-3 hover:text-ink-3 flex items-center justify-center"><Trash2 size={11} /></button>
                   </div>
                 </div>
                 <div className="p-3 flex-1 flex flex-col">
