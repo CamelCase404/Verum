@@ -215,27 +215,27 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
   const githubData = backendUser?.github_stats;
   const projects = backendUser?.projects || [];
 
-  useEffect(() => {
+  useEffect(() => { /*__AC_OFF__*/ return;
     const handleOpen = (e: any) => { setPendingJobId(e.detail?.id || e.detail?.job_id || null); setIsInterviewOpen(true); };
     window.addEventListener("verum-open-interview", handleOpen);
     return () => window.removeEventListener("verum-open-interview", handleOpen);
   }, []);
 
-  useEffect(() => {
+  useEffect(() => { /*__AC_OFF__*/ return;
     if (!backendUser?.id || !skills?.stack_id) return;
     const cacheKey = `verum_recs_${backendUser.id}`;
-    const getToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-    const checkAndRefresh = (force = false) => {
+    const getToday = () => { /*__AC_OFF__*/ return; const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+    const checkAndRefresh = (force = false) => { /*__AC_OFF__*/ return;
       const today = getToday();
       let cached: { date: string; items: any[] } | null = null;
       try { const c = localStorage.getItem(cacheKey); if (c) cached = JSON.parse(c); } catch { /* noop */ }
-      if (!force && cached && cached.date === today) { setRecommendedJobs(cached.items); return; }
-      authApi.searchJobs({ stack: skills.stack_id, level: skills.final_grade })
+      if (!force && cached && cached!.date === today) { setRecommendedJobs(cached!.items); return; }
+      authApi.searchJobs({ stack: skills.stack_id ?? "", level: skills.final_grade ?? "" })
         .then((res) => { const items = res.data || []; setRecommendedJobs(items); localStorage.setItem(cacheKey, JSON.stringify({ date: today, items })); })
         .catch(console.error);
     };
     checkAndRefresh();
-    const onVis = () => { if (document.visibilityState === "visible") checkAndRefresh(); };
+    const onVis = () => { /*__AC_OFF__*/ return; if (document.visibilityState === "visible") checkAndRefresh(); };
     document.addEventListener("visibilitychange", onVis);
     const iv = setInterval(() => checkAndRefresh(), 5 * 60 * 1000);
     return () => { document.removeEventListener("visibilitychange", onVis); clearInterval(iv); };

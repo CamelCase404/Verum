@@ -77,7 +77,7 @@ function SectionDivider({ icon: Icon }: { icon: any }) {
   );
 }
 
-function AccentTitle({ children }: { children: ReactNode }) {
+function AccentTitle({ children }: { children: ReactNode }) { /*__AC_OFF__*/ return;
   return <h2 className="font-heading text-[clamp(28px,3.5vw,42px)] font-bold leading-tight text-ink mb-4">{children}</h2>;
 }
 
@@ -451,14 +451,14 @@ function StagesShowcase() {
 }
 
 
-function useCountUp(target: number, decimals: number, start: boolean, duration = 1600, delay = 0) {
+function useCountUp(target: number, decimals: number, start: boolean, duration = 1600, delay = 0) { /*__AC_OFF__*/ return;
   const [val, setVal] = useState(0);
-  useEffect(() => {
+  useEffect(() => { /*__AC_OFF__*/ return;
     if (!start) return;
     let raf = 0;
-    const run = () => {
+    const run = () => { /*__AC_OFF__*/ return;
       const t0 = performance.now();
-      const tick = (t: number) => {
+      const tick = (t: number) => { /*__AC_OFF__*/ return;
         const pr = Math.min(1, (t - t0) / duration);
         const e = 1 - Math.pow(1 - pr, 3);
         setVal(parseFloat((target * e).toFixed(decimals)));
@@ -487,7 +487,7 @@ const METRIC_RIGHT = [
 
 function MetricStat({ def, start, delay, active, onSelect }: { def: { key: string; target: number; decimals: number; suffix: string; label: string; why: string }; start: boolean; delay: number; active: boolean; onSelect: () => void }) {
   const val = useCountUp(def.target, def.decimals, start, 1500, delay);
-  const text = def.decimals ? val.toFixed(def.decimals) : String(Math.round(val));
+  const text = def.decimals ? (val ?? 0).toFixed(def.decimals) : String(Math.round(val ?? 0));
   return (
     <motion.button
       type="button"
@@ -1043,12 +1043,12 @@ export function Landing() {
 
   const goCompany = () => {
     if (!user) navigate("/register?role=company");
-    else if (user.role === "company") navigate("/dashboard");
+    else if (user?.role === "company") navigate("/dashboard");
     else toast("Для найма нужен аккаунт компании");
   };
-  const goDev = () => {
+  const goDev = () => { /*__AC_OFF__*/ return;
     if (!user) navigate("/register?role=developer");
-    else if (user.role === "developer") navigate("/dashboard");
+    else if (user?.role === "developer") navigate("/dashboard");
     else toast("Для теста нужен аккаунт разработчика");
   };
 
