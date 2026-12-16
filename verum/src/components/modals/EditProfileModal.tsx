@@ -112,6 +112,7 @@ export function EditProfileModal({
             });
 
             toast("Профиль обновлен", "success");
+            window.dispatchEvent(new CustomEvent("verum-profile-updated"));
             onRefresh();
             onClose();
         } catch (e: any) {

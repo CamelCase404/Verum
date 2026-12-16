@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { chatApi } from "@/api";
+import { chatApi, authApi } from "@/api";
 import {
     Menu,
     MessageSquare,
@@ -56,6 +56,35 @@ export function Nav() {
             document.removeEventListener("visibilitychange", onVis);
         };
     }, [user]);
+
+    const [profile, setProfile] = useState<any>(null);
+
+    /* Хедер сам догружает полный профиль: в store после логина нет avatar_url */
+    useEffect(() => {
+        if (!user) {
+            setProfile(null);
+            return;
+        }
+        let alive = true;
+        const load = () => {
+            const api: any = authApi as any;
+            if (typeof api.verifyEmail !== "function") return;
+            api.verifyEmail()
+                .then((res: any) => {
+                    if (alive) setProfile(res?.data || res);
+                })
+                .catch(() => {});
+        };
+        load();
+        const onUpdate = () => load();
+        window.addEventListener("verum-profile-updated", onUpdate);
+        return () => {
+            alive = false;
+            window.removeEventListener("verum-profile-updated", onUpdate);
+        };
+    }, [user]);
+
+    const avatarUrl = profile?.avatar_url || (user as any)?.avatar_url || "";
 
     const location = useLocation();
 
@@ -126,9 +155,7 @@ export function Nav() {
         }
     };
 
-    const initials = ((user as any)?.full_name || (user as any)?.email || "??")
-        .substring(0, 2)
-        .toUpperCase();
+    const initials = String(profile?.full_name || (user as any)?.full_name || (user as any)?.email || "??").substring(0, 2).toUpperCase();
 
     return (
         <>
@@ -224,9 +251,9 @@ export function Nav() {
                                     title="Личный кабинет"
                                     className="flex items-center justify-center w-9 h-9 shrink-0 rounded-full overflow-hidden border border-line bg-accent hover:border-accent/60 transition-colors shadow-sm"
                                 >
-                                    {(user as any)?.avatar_url ? (
+                                    {avatarUrl ? (
                                         <img
-                                            src={(user as any).avatar_url}
+                                            src={avatarUrl}
                                             alt=""
                                             className="w-full h-full object-cover"
                                         />
