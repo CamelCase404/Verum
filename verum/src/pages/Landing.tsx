@@ -1,10 +1,11 @@
-import { motion, AnimatePresence, useInView } from "framer-motion";
+import {
+  motion, AnimatePresence, useInView } from "framer-motion";
 import { useState, useEffect, useRef, type ReactNode, type TouchEvent as ReactTouchEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppStore } from "@/store/useAppStore";
 import { toast } from "@/components/layout/ToastContainer";
 import {
-  ArrowRight, ChevronLeft, ChevronRight, ShieldCheck, FileText, Search, CheckCircle2, Brain, Eye, XCircle, Check, Database, Clock, TrendingUp, Wallet, Users, Code2, Lock, Zap, Gauge, Target, Sparkles, MessageSquare, Star, Code, Layers, ExternalLink, UserPlus, Timer, ClipboardCheck, UserCheck, Building2, User, Route, CircleDollarSign, Scale, Award, AlertCircle, Github, Banknote, Plus, Minus, MousePointerClick,
+  ArrowRight, ChevronLeft, ChevronRight, ShieldCheck, FileText, Search, CheckCircle2, Brain, Eye, XCircle, Check, Database, Clock, TrendingUp, Wallet, Users, Code2, Lock, Zap, Gauge, Target, Sparkles, MessageSquare, Star, Code, Layers, ExternalLink, UserPlus, Timer, ClipboardCheck, UserCheck, Building2, User, Route, CircleDollarSign, Scale, Award, AlertCircle, Github, Banknote, Plus, Minus, MousePointerClick, ChevronDown,
 } from "lucide-react";
 
 const ALL_3D_IMGS = [
@@ -710,78 +711,100 @@ function useTweenW(target: number, dur = 700) {
 function CompetencyExplorer() {
   const [active, setActive] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
-  const idx = hover ?? active;
+  const focus = hover ?? active;
   const n = COMPETENCIES.length;
   useEffect(() => {
     if (hover !== null) return;
-    const t = window.setInterval(() => setActive((a) => (a + 1) % n), 4200);
+    const t = window.setInterval(() => setActive((a) => (a + 1) % n), 2600);
     return () => window.clearInterval(t);
   }, [hover, n]);
   const maxW = Math.max(...COMPETENCIES.map((c) => c.weight));
-  const pts = COMPETENCIES.map((c, i) => `${50 + (COMP_POS[i].x - 50) * (c.weight / maxW)},${50 + (COMP_POS[i].y - 50) * (c.weight / maxW)}`).join(" ");
+  const vert = (i: number) => {
+    const c = COMPETENCIES[i];
+    return { x: 50 + (COMP_POS[i].x - 50) * (c.weight / maxW), y: 50 + (COMP_POS[i].y - 50) * (c.weight / maxW) };
+  };
+  const pts = COMPETENCIES.map((_, i) => { const v = vert(i); return `${v.x},${v.y}`; }).join(" ");
   const outer = COMP_POS.map((pp) => `${pp.x},${pp.y}`).join(" ");
-  const cur = COMPETENCIES[idx];
-  const w = useTweenW(cur.weight);
+  const fv = vert(focus);
+  const cur = hover === null ? null : COMPETENCIES[hover];
+  const w = useTweenW(cur ? cur.weight : 0);
   return (
     <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-      <div className="relative mx-auto aspect-square w-full max-w-[440px]">
+      <div className="relative mx-auto aspect-square w-full max-w-[460px]">
         <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
           {COMP_POS.map((pp, i) => (
-            <line key={i} x1={50} y1={50} x2={pp.x} y2={pp.y} stroke="currentColor" className="text-line-2" strokeWidth={0.4} opacity={0.6} vectorEffect="non-scaling-stroke" />
+            <line key={i} x1={50} y1={50} x2={pp.x} y2={pp.y} stroke="currentColor" strokeWidth={0.4} vectorEffect="non-scaling-stroke"
+              className={`transition-colors duration-300 ${i === focus ? "text-accent" : "text-line-2"}`} opacity={i === focus ? 0.9 : 0.55} />
           ))}
           <polygon points={outer} fill="none" stroke="currentColor" className="text-line-2" strokeWidth={0.4} strokeDasharray="2 3" opacity={0.5} />
           <polygon points={pts} fill="currentColor" fillOpacity={0.14} stroke="currentColor" className="text-accent" strokeWidth={0.9} vectorEffect="non-scaling-stroke" />
+          <motion.circle key={focus} cx={fv.x} cy={fv.y} fill="currentColor" className="text-accent"
+            initial={{ r: 0.4, opacity: 0 }} animate={{ r: 1.8, opacity: 1 }} transition={{ duration: 0.3 }} />
         </svg>
         {COMPETENCIES.map((c, i) => {
-          const on = i === idx;
+          const on = i === focus;
           return (
             <button key={c.title} type="button" aria-label={c.title}
-              onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} onClick={() => setActive(i)}
+              onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)}
+              onMouseLeave={() => setHover(null)} onBlur={() => setHover(null)}
+              onClick={() => setHover(hover === i ? null : i)}
               className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2"
               style={{ left: `${COMP_POS[i].x}%`, top: `${COMP_POS[i].y}%` }}>
               <span className={`flex h-12 w-12 items-center justify-center rounded-full border transition-all duration-300 group-hover:scale-110 ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-3"}`}>
                 <c.icon size={19} />
               </span>
-              <span className={`whitespace-nowrap text-[12.5px] font-semibold ${on ? "text-ink" : "text-ink-3"}`}>{c.title}</span>
+              <span className={`whitespace-nowrap text-[12.5px] font-semibold transition-colors ${on ? "text-ink" : "text-ink-3"}`}>{c.title}</span>
             </button>
           );
         })}
       </div>
-      <div className="min-h-[240px] flex items-center">
+      <div className="min-h-[260px] flex items-center">
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={cur.title} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }} className="w-full">
-            <div className="mb-3 flex items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-accent/10 text-accent"><cur.icon size={20} /></span>
-              <div className="min-w-0">
-                <h3 className="font-heading text-[20px] font-bold leading-tight text-ink md:text-[24px]">{cur.title}</h3>
-                <div className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-4">{cur.short}</div>
+          {cur ? (
+            <motion.div key={cur.title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25, ease: EASE }} className="w-full">
+              <div className="mb-3 flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-accent/10 text-accent"><cur.icon size={20} /></span>
+                <div className="min-w-0">
+                  <h3 className="font-heading text-[20px] font-bold leading-tight text-ink md:text-[24px]">{cur.title}</h3>
+                  <div className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-4">{cur.short}</div>
+                </div>
               </div>
-            </div>
-            <p className="text-[15px] leading-relaxed text-ink-2 md:text-[16.5px] mb-5">{cur.desc}</p>
-            <div className="mb-4">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-4 mb-1.5">Вес оси в грейде</div>
-              <div className="h-2 w-full max-w-[320px] bg-surface-2 rounded-full overflow-hidden">
-                <div className="h-full rounded-full bg-accent" style={{ width: `${(w / 30) * 100}%` }} />
+              <p className="text-[15px] leading-relaxed text-ink-2 md:text-[16.5px] mb-5">{cur.desc}</p>
+              <div className="mb-4">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-4 mb-1.5">Вес оси в грейде</div>
+                <div className="h-2 w-full max-w-[320px] bg-surface-2 rounded-full overflow-hidden">
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${(w / 30) * 100}%` }} />
+                </div>
               </div>
-            </div>
-            <div className="grid grid-cols-2 gap-8 mb-5">
-              <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-4 mb-1">Порог нормы</div>
-                <div className="font-heading text-[20px] font-extrabold tabular-nums">75<span className="text-ink-4 text-[14px]">/100</span></div>
+              <div className="grid grid-cols-2 gap-8 mb-5">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-4 mb-1">Порог нормы</div>
+                  <div className="font-heading text-[20px] font-extrabold tabular-nums">75<span className="text-ink-4 text-[14px]">/100</span></div>
+                </div>
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-4 mb-1">Критериев проверки</div>
+                  <div className="font-heading text-[20px] font-extrabold tabular-nums">{cur.checks.length}</div>
+                </div>
               </div>
-              <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-4 mb-1">Критериев проверки</div>
-                <div className="font-heading text-[20px] font-extrabold tabular-nums">{cur.checks.length}</div>
-              </div>
-            </div>
-            <ul className="space-y-1.5">
-              {cur.checks.map((c: string) => (
-                <li key={c} className="flex items-start gap-2.5 text-[13.5px] text-ink-3">
-                  <Check size={14} className="mt-[3px] shrink-0 text-accent" />{c}
-                </li>
-              ))}
-            </ul>
-          </motion.div>
+              <ul className="space-y-1.5">
+                {cur.checks.map((c: string) => (
+                  <li key={c} className="flex items-start gap-2.5 text-[13.5px] text-ink-3">
+                    <Check size={14} className="mt-[3px] shrink-0 text-accent" />{c}
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          ) : (
+            <motion.div key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
+              className="flex w-full flex-col items-center justify-center gap-3 text-center">
+              <motion.span animate={{ y: [0, -6, 0] }} transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/12 text-accent">
+                <MousePointerClick size={19} />
+              </motion.span>
+              <p className="text-[15px] md:text-[16px] font-medium text-ink-2">Наведите на узел паутины, чтобы узнать подробности</p>
+              <p className="text-[11px] uppercase tracking-[0.14em] text-ink-4">Вес оси · порог нормы · критерии проверки</p>
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
     </div>
@@ -853,6 +876,7 @@ function HireCalc() {
 
 function MethodsShowcase() {
   const [idx, setIdx] = useState(0);
+  const [calcOpen, setCalcOpen] = useState(true);
   const n = METHODS.length;
   const go = (d: number) => setIdx((i) => (i + d + n) % n);
   const m = METHODS[idx];
@@ -873,7 +897,24 @@ function MethodsShowcase() {
             <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent mb-3">{m.badge}</div>
             <h3 className="font-heading text-[24px] md:text-[30px] font-bold mb-4">{m.title}</h3>
             <p className="text-[16px] md:text-[18px] leading-relaxed text-ink-2">{m.desc}</p>
-            {idx === 1 && <HireCalc />}
+            {idx === 1 && (
+            <div className="mt-6 overflow-hidden rounded-[12px] border border-line bg-surface">
+              <button type="button" onClick={() => setCalcOpen((o) => !o)} aria-expanded={calcOpen}
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-2/60 transition-colors">
+                <span className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-ink-3">
+                  <Banknote size={14} className="text-accent" /> Справка: стоимость найма
+                </span>
+                <ChevronDown size={15} className={`text-ink-4 transition-transform duration-300 ${calcOpen ? "rotate-180" : ""}`} />
+              </button>
+              <AnimatePresence initial={false}>
+                {calcOpen && (
+                  <motion.div key="calc" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: EASE }} className="overflow-hidden">
+                    <HireCalc />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
           </motion.div>
         </AnimatePresence>
         <div className="mt-8 flex items-center gap-3">
