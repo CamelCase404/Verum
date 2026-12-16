@@ -87,9 +87,14 @@ async def _fetch(client: httpx.AsyncClient, url: str):
     try:
         r = await client.get(url, timeout=12, follow_redirects=True, headers={"User-Agent": UA})
         if r.status_code != 200:
+            print(f"[feed] {url} -> HTTP {r.status_code}")
             return url, []
-        return url, _parse_feed(r.text, url)
-    except Exception:
+        parsed = _parse_feed(r.text, url)
+        if not parsed:
+            print(f"[feed] {url} ->解析 пусто (формат/пустой фид)")
+        return url, parsed
+    except Exception as e:
+        print(f"[feed] {url} -> {type(e).__name__}: {e}")
         return url, []
 
 
@@ -170,6 +175,10 @@ async def get_stack_feed(stack: str | None, limit: int = 5, force: bool = False)
         if items:
             row.items = items
             row.generated_at = datetime.utcnow()
+        else:
+            # ничего не собрали — не морозим пустоту на 72ч, ретрай через час
+            row.generated_at = datetime.utcnow() - timedelta(hours=TTL_HOURS - 1)
+            print(f"[feed] stack={key}: пусто, мёртвые источники: {dead}")
         elif row.items is None:
             row.items = []
         row.dead_sources = dead

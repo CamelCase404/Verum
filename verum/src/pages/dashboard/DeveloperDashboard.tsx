@@ -361,7 +361,6 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                         </div>
                         <div className="flex flex-wrap items-center gap-2.5 mt-4">
                           <h2 className="font-heading text-[22px] font-bold">{backendUser?.full_name || "Разработчик"}</h2>
-                          {isTested && <span className="px-2.5 py-1 rounded-[8px] bg-accent/15 text-accent text-[12px] font-bold">{skills.final_grade}</span>}
                         </div>
                         <div className="text-[13.5px] text-ink-4 mt-1">{backendUser?.github_username ? `@${backendUser.github_username}` : "@username"}</div>
                         <div className="mt-6 space-y-3">
