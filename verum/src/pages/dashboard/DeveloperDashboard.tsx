@@ -203,12 +203,6 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
     return () => { document.removeEventListener("visibilitychange", onVis); clearInterval(iv); };
   }, [backendUser?.id, skills?.stack_id, skills?.final_grade]);
 
-  let profileScore = 0;
-  if (backendUser?.bio) profileScore += 25;
-  if (backendUser?.github_username) profileScore += 25;
-  if (projects.length > 0) profileScore += 25;
-  if (isTested) profileScore += 25;
-
   const attemptsLeft = Math.max(0, 3 - (backendUser?.attempts_used || 0));
   const lastTestDate = backendUser?.last_test_at ? new Date(backendUser.last_test_at) : null;
   let blockedUntilDate: Date | null = null;
@@ -307,16 +301,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                         <p className="text-[16px] leading-relaxed text-ink-2 mt-3 [overflow-wrap:anywhere]">
                           {backendUser?.bio || "Добавьте описание своего опыта в настройках профиля."}
                         </p>
-                        <div className="mt-5 max-w-[420px]">
-                          <div className="flex items-center justify-between text-[13.5px] mb-1.5">
-                            <span className="text-ink-4">Заполненность профиля</span>
-                            <span className={`font-bold ${profileScore === 100 ? "text-accent" : "text-warn"}`}>{profileScore}%</span>
-                          </div>
-                          <div className="h-2 w-full bg-surface-2 rounded-full overflow-hidden">
-                            <div className={`h-full rounded-full transition-all duration-1000 ${profileScore === 100 ? "bg-accent" : "bg-warn"}`} style={{ width: `${profileScore}%` }} />
-                          </div>
-                        </div>
-                      </div>
+                        
                     </div>
 
                     <div className="mt-12">

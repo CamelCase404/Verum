@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { X } from "lucide-react";
@@ -47,7 +47,40 @@ export function Modal({ children, onClose, size = "md" }: ModalProps) {
         };
     }, []);
 
-    useEffect(() => {
+      /* Блок прокрутки фона: колесо/тач вне скроллируемых зон модалки гасятся */
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const findScrollable = (start: HTMLElement | null): HTMLElement | null => {
+      let el = start;
+      while (el && el !== panelRef.current) {
+        const st = window.getComputedStyle(el);
+        if (/(auto|scroll)/.test(st.overflowY) && el.scrollHeight > el.clientHeight + 1) return el;
+        el = el.parentElement;
+      }
+      return null;
+    };
+    const onWheel = (e: WheelEvent) => {
+      const target = e.target as HTMLElement;
+      if (!panelRef.current || !panelRef.current.contains(target)) { e.preventDefault(); return; }
+      const sc = findScrollable(target);
+      if (!sc) { e.preventDefault(); return; }
+      const atTop = sc.scrollTop <= 0 && e.deltaY < 0;
+      const atBottom = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1 && e.deltaY > 0;
+      if (atTop || atBottom) e.preventDefault();
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const sc = findScrollable(e.target as HTMLElement);
+      if (!sc) e.preventDefault();
+    };
+    window.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: false, capture: true });
+    return () => {
+      window.removeEventListener("wheel", onWheel, true);
+      window.removeEventListener("touchmove", onTouchMove, true);
+    };
+  }, []);
+
+useEffect(() => {
         const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
         document.addEventListener("keydown", onKey);
         return () => document.removeEventListener("keydown", onKey);

@@ -299,13 +299,16 @@ function ResultsWheel() {
     const el = wheelRef.current;
     if (!el) return;
     const h = (e: WheelEvent) => {
-      e.preventDefault();
+      const atStart = active === 0;
+      const atEnd = active === n - 1;
+      if ((atEnd && e.deltaY > 0) || (atStart && e.deltaY < 0)) return;
       if (Math.abs(e.deltaY) < 10) return;
-      setActive((a) => (a + (e.deltaY > 0 ? 1 : -1) + n) % n);
+      e.preventDefault();
+      setActive((a) => Math.min(n - 1, Math.max(0, a + (e.deltaY > 0 ? 1 : -1))));
     };
     el.addEventListener("wheel", h, { passive: false });
     return () => el.removeEventListener("wheel", h);
-  }, [n]);
+  }, [active, n]);
 
   const cur = TEST_RESULTS[active];
   const swipe = useSwipe(() => setActive((a) => (a + 1) % n), () => setActive((a) => (a - 1 + n) % n));
@@ -383,11 +386,14 @@ function StagesShowcase() {
     const el = wrapRef.current; if (!el) return;
     const h = (e: WheelEvent) => {
       if (window.innerWidth < 1024) return;
+      const atStart = idx === 0;
+      const atEnd = idx === STAGES_N - 1;
+      if ((atEnd && e.deltaY > 0) || (atStart && e.deltaY < 0)) { accRef.current = 0; return; }
       e.preventDefault(); accRef.current += e.deltaY;
-      if (Math.abs(accRef.current) > 60) { const d = accRef.current > 0 ? 1 : -1; accRef.current = 0; setIdx((i) => (i + d + STAGES_N) % STAGES_N); }
+      if (Math.abs(accRef.current) > 60) { const d = accRef.current > 0 ? 1 : -1; accRef.current = 0; setIdx((i) => Math.min(STAGES_N - 1, Math.max(0, i + d))); }
     };
     el.addEventListener("wheel", h, { passive: false }); return () => el.removeEventListener("wheel", h);
-  }, []);
+  }, [idx]);
   const st = STAGES[idx];
   const textFirst = idx % 2 === 0;
   const align = textFirst ? "text-left lg:text-right" : "text-left";
@@ -612,11 +618,14 @@ function StepsShowcase() {
     const el = wrapRef.current; if (!el) return;
     const h = (e: WheelEvent) => {
       if (window.innerWidth < 1024) return;
+      const atStart = idx === 0;
+      const atEnd = idx === STEPS_N - 1;
+      if ((atEnd && e.deltaY > 0) || (atStart && e.deltaY < 0)) { accRef.current = 0; return; }
       e.preventDefault(); accRef.current += e.deltaY;
-      if (Math.abs(accRef.current) > 60) { const d = accRef.current > 0 ? 1 : -1; accRef.current = 0; setIdx((i) => (i + d + STEPS_N) % STEPS_N); }
+      if (Math.abs(accRef.current) > 60) { const d = accRef.current > 0 ? 1 : -1; accRef.current = 0; setIdx((i) => Math.min(STEPS_N - 1, Math.max(0, i + d))); }
     };
     el.addEventListener("wheel", h, { passive: false }); return () => el.removeEventListener("wheel", h);
-  }, []);
+  }, [idx]);
   const st = STEPS_DATA[idx];
   const textFirst = idx % 2 === 0;
   const align = textFirst ? "text-left lg:text-right" : "text-left";
