@@ -15,7 +15,9 @@ export function Nav() {
     const [unreadCount, setUnreadCount] = useState(0);
     const isAnimatingRef = useRef(false);
     const [hidden, setHidden] = useState(false);
+    const [profile, setProfile] = useState<any>(null);
     const lastY = useRef(0);
+    const location = useLocation();
 
     /* Хедер: прячется при скролле вниз, выезжает при скролле вверх */
     useEffect(() => {
@@ -28,6 +30,34 @@ export function Nav() {
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => window.removeEventListener("scroll", onScroll);
     }, []);
+
+    /* В zustand после логина лежит урезанный user (без avatar_url) —
+       догружаем полный профиль из /api/auth/me и слушаем его обновления */
+    useEffect(() => {
+        if (!user) {
+            setProfile(null);
+            return;
+        }
+        let alive = true;
+        const load = () => {
+            const api = authApi as any;
+            const fn = api.getMe || api.me || api.getProfile || api.profile;
+            if (typeof fn !== "function") return;
+            fn.call(api)
+                .then((res: any) => {
+                    const data = res?.data?.user ?? res?.data ?? res;
+                    if (alive && data) setProfile(data);
+                })
+                .catch(() => {});
+        };
+        load();
+        const onUpdate = () => load();
+        window.addEventListener("verum-profile-updated", onUpdate);
+        return () => {
+            alive = false;
+            window.removeEventListener("verum-profile-updated", onUpdate);
+        };
+    }, [user]);
 
     useEffect(() => {
         if (!user) {
@@ -56,37 +86,6 @@ export function Nav() {
             document.removeEventListener("visibilitychange", onVis);
         };
     }, [user]);
-
-    const [profile, setProfile] = useState<any>(null);
-
-    /* Хедер сам догружает полный профиль: в store после логина нет avatar_url */
-    useEffect(() => {
-        if (!user) {
-            setProfile(null);
-            return;
-        }
-        let alive = true;
-        const load = () => {
-            const api: any = authApi as any;
-            if (typeof api.verifyEmail !== "function") return;
-            api.verifyEmail()
-                .then((res: any) => {
-                    if (alive) setProfile(res?.data || res);
-                })
-                .catch(() => {});
-        };
-        load();
-        const onUpdate = () => load();
-        window.addEventListener("verum-profile-updated", onUpdate);
-        return () => {
-            alive = false;
-            window.removeEventListener("verum-profile-updated", onUpdate);
-        };
-    }, [user]);
-
-    const avatarUrl = profile?.avatar_url || (user as any)?.avatar_url || "";
-
-    const location = useLocation();
 
     const toggleTheme = (e?: React.MouseEvent) => {
         if (isAnimatingRef.current) return;
@@ -155,7 +154,15 @@ export function Nav() {
         }
     };
 
-    const initials = String(profile?.full_name || (user as any)?.full_name || (user as any)?.email || "??").substring(0, 2).toUpperCase();
+    const avatarUrl = profile?.avatar_url || (user as any)?.avatar_url || "";
+    const initials = String(
+        profile?.full_name ||
+            (user as any)?.full_name ||
+            (user as any)?.email ||
+            "??",
+    )
+        .substring(0, 2)
+        .toUpperCase();
 
     return (
         <>
@@ -177,7 +184,7 @@ export function Nav() {
                             Верум<span className="text-accent">.</span>
                         </Link>
                     </div>
-                    {/* ПРАВАЯ СТОРОНА: Тумблер темы и Кнопки */}
+                    {/* ПРАВАЯ СТОРОНА */}
                     <div className="flex items-center gap-2 sm:gap-4 md:gap-5">
                         <button
                             onClick={toggleTheme}
@@ -208,11 +215,7 @@ export function Nav() {
                             className="sm:hidden p-2 text-ink-2 hover:text-accent transition-colors flex items-center justify-center"
                             title="Переключить тему"
                         >
-                            {theme === "dark" ? (
-                                <Moon size={20} />
-                            ) : (
-                                <Sun size={20} />
-                            )}
+                            {theme === "dark" ? <Moon size={20} /> : <Sun size={20} />}
                         </button>
                         <div className="w-px h-6 bg-line hidden sm:block"></div>
                         {user ? (
@@ -245,7 +248,7 @@ export function Nav() {
                                         Сообщения
                                     </span>
                                 </Link>
-                                {/* Аватарка вместо кнопки «Кабинет» */}
+                                {/* Аватарка → личный кабинет */}
                                 <Link
                                     to="/dashboard"
                                     title="Личный кабинет"
@@ -283,7 +286,7 @@ export function Nav() {
                     </div>
                 </div>
             </header>
-            {/* Спейсер, чтобы контент не прыгал под fixed-хедером */}
+            {/* Спейсер под fixed-хедером */}
             <div className="h-14 md:h-16" aria-hidden="true" />
         </>
     );
