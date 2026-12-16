@@ -764,7 +764,6 @@ function CompetencyExplorer() {
               <c.icon size={18} />
             </span>
             <span className={`whitespace-nowrap text-[12.5px] font-semibold ${hover === i ? "text-ink" : "text-ink-3"}`}>{c.title}</span>
-            <span className="text-[12px] font-bold tabular-nums text-ink-4">{Math.round(vals[i])}</span>
           </button>
         ))}
       </div>
@@ -859,7 +858,7 @@ function HireCalc() {
           <div className="text-[12px] text-ink-4 mb-1">Обычный скрининг</div>
           <div className="font-heading text-[18px] font-extrabold leading-none text-ink-3">{usual.toLocaleString("ru-RU")} ₽</div>
         </div>
-        <div className="rounded-[10px] border border-accent/40 bg-accent/10 px-4 py-3">
+        <div className="rounded-[10px] border border-accent bg-accent/10 px-4 py-3">
           <div className="text-[12px] text-accent mb-1">Экономия</div>
           <div className="font-heading text-[18px] font-extrabold leading-none text-accent">≈{save.toLocaleString("ru-RU")} ₽</div>
         </div>
@@ -879,7 +878,7 @@ function MethodsShowcase() {
   const m = METHODS[idx];
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-start">
-      <div className="relative h-[280px] md:h-[340px]">
+      <div className="relative h-[220px] md:h-[340px]">
         <AnimatePresence mode="wait" initial={false}>
           <motion.img key={m.img} src={m.img} alt={m.title}
             initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 16 }}

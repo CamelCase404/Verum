@@ -4,7 +4,6 @@ import { chatApi } from "@/api";
 import {
     Menu,
     MessageSquare,
-    User,
     Sun,
     Moon,
     ShieldCheck,
@@ -18,6 +17,7 @@ export function Nav() {
     const [hidden, setHidden] = useState(false);
     const lastY = useRef(0);
 
+    /* Хедер: прячется при скролле вниз, выезжает при скролле вверх */
     useEffect(() => {
         const onScroll = () => {
             const y = window.scrollY;
@@ -56,33 +56,27 @@ export function Nav() {
             document.removeEventListener("visibilitychange", onVis);
         };
     }, [user]);
+
     const location = useLocation();
 
     const toggleTheme = (e?: React.MouseEvent) => {
         if (isAnimatingRef.current) return;
         isAnimatingRef.current = true;
-
         const newTheme = theme === "dark" ? "light" : "dark";
-
         const applyTheme = () => {
             document.documentElement.setAttribute("data-theme", newTheme);
             localStorage.setItem("theme", newTheme);
             const setTheme = useAppStore.getState().setTheme;
             if (setTheme) setTheme(newTheme);
         };
-
-        // Firefox заявляет поддержку startViewTransition, но не умеет в псевдоэлементы анимации.
-        // Проверяем, поддерживает ли браузер новые селекторы переходов. Если нет — меняем тему мгновенно.
-        const isViewTransitionSupported = 
-            typeof document.startViewTransition === 'function' && 
+        const isViewTransitionSupported =
+            typeof document.startViewTransition === "function" &&
             CSS.supports("selector(::view-transition-new(root))");
-
         if (!isViewTransitionSupported || !e) {
             applyTheme();
             isAnimatingRef.current = false;
             return;
         }
-
         const x =
             e.clientX ||
             (e as any).touches?.[0]?.clientX ||
@@ -91,26 +85,22 @@ export function Nav() {
             e.clientY ||
             (e as any).touches?.[0]?.clientY ||
             window.innerHeight / 2;
-
         const endRadius =
             Math.hypot(
                 Math.max(x, window.innerWidth - x),
                 Math.max(y, window.innerHeight - y),
             ) * 1.05;
-
         try {
             document.documentElement.classList.add("theme-transitioning");
             const transition = document.startViewTransition(() => {
                 applyTheme();
             });
-
             transition.ready
                 .then(() => {
                     const clipPath = [
                         `circle(0px at ${x}px ${y}px)`,
                         `circle(${endRadius}px at ${x}px ${y}px)`,
                     ];
-
                     const animation = document.documentElement.animate(
                         { clipPath },
                         {
@@ -119,7 +109,6 @@ export function Nav() {
                             pseudoElement: "::view-transition-new(root)",
                         },
                     );
-
                     animation.onfinish = () => {
                         isAnimatingRef.current = false;
                     };
@@ -127,7 +116,6 @@ export function Nav() {
                 .catch(() => {
                     isAnimatingRef.current = false;
                 });
-
             transition.finished.finally(() => {
                 document.documentElement.classList.remove("theme-transitioning");
                 isAnimatingRef.current = false;
@@ -138,128 +126,138 @@ export function Nav() {
         }
     };
 
+    const initials = ((user as any)?.full_name || (user as any)?.email || "??")
+        .substring(0, 2)
+        .toUpperCase();
+
     return (
-        // Убрали max-w-[1280px], чтобы шапка растянулась на всю ширину, и добавили px-6
-        <header className={`sticky top-0 z-40 w-full border-b border-line bg-bg shadow-sm rounded-b-[14px] transition-transform duration-300 ${hidden ? "-translate-y-full" : "translate-y-0"}`}>
-            <div className="w-full px-2 sm:px-4 md:px-8 h-14 md:h-16 flex items-center justify-between gap-2">
-                {/* ЛЕВАЯ СТОРОНА: Бургер и Лого */}
-                <div className="flex items-center gap-4">
-                    <button
-                        onClick={toggleDrawer}
-                        className="p-2 -ml-2 text-ink-2 hover:text-ink transition-colors"
-                    >
-                        <Menu size={24} />
-                    </button>
-                    <Link to="/" className="font-bold text-xl tracking-tight">
-                        Верум<span className="text-accent">.</span>
-                    </Link>
-                </div>
-
-                {/* ПРАВАЯ СТОРОНА: Тумблер темы и Кнопки */}
-                <div className="flex items-center gap-2 sm:gap-4 md:gap-5">
-                    {/* Тумблер темы (десктоп) */}
-                    <button
-                        onClick={toggleTheme}
-                        className="hidden sm:inline-flex relative h-7 w-12 items-center rounded-full transition-colors duration-300 focus:outline-none border border-line-2 bg-surface-2"
-                        title="Переключить тему"
-                    >
-                        <span className="sr-only">Переключить тему</span>
-                        <span
-                            className={`absolute left-1.5 transition-opacity duration-300 ${theme === "dark" ? "opacity-100" : "opacity-0"}`}
+        <>
+            <header
+                className={`fixed top-0 left-0 right-0 z-40 border-b border-line bg-bg/95 backdrop-blur-md shadow-sm rounded-b-[14px] transition-transform duration-300 will-change-transform ${
+                    hidden ? "-translate-y-full" : "translate-y-0"
+                }`}
+            >
+                <div className="w-full px-2 sm:px-4 md:px-8 h-14 md:h-16 flex items-center justify-between gap-2">
+                    {/* ЛЕВАЯ СТОРОНА: Бургер и Лого */}
+                    <div className="flex items-center gap-4">
+                        <button
+                            onClick={toggleDrawer}
+                            className="p-2 -ml-2 text-ink-2 hover:text-ink transition-colors"
                         >
-                            <Moon size={12} className="text-ink-4" />
-                        </span>
-                        <span
-                            className={`absolute right-1.5 transition-opacity duration-300 ${theme === "dark" ? "opacity-0" : "opacity-100"}`}
+                            <Menu size={24} />
+                        </button>
+                        <Link to="/" className="font-bold text-xl tracking-tight">
+                            Верум<span className="text-accent">.</span>
+                        </Link>
+                    </div>
+                    {/* ПРАВАЯ СТОРОНА: Тумблер темы и Кнопки */}
+                    <div className="flex items-center gap-2 sm:gap-4 md:gap-5">
+                        <button
+                            onClick={toggleTheme}
+                            className="hidden sm:inline-flex relative h-7 w-12 items-center rounded-full transition-colors duration-300 focus:outline-none border border-line-2 bg-surface-2"
+                            title="Переключить тему"
                         >
-                            <Sun size={12} className="text-ink-4" />
-                        </span>
-                        <span
-                            className={`inline-block h-5 w-5 transform rounded-full shadow-sm ring-0 transition-transform duration-300 ease-in-out ${
-                                theme === "dark"
-                                    ? "translate-x-6 bg-accent"
-                                    : "translate-x-1 bg-white"
-                            }`}
-                        />
-                    </button>
-
-                    {/* Тумблер темы (мобилка) */}
-                    <button
-                        onClick={toggleTheme}
-                        className="sm:hidden p-2 text-ink-2 hover:text-accent transition-colors flex items-center justify-center"
-                        title="Переключить тему"
-                    >
-                        {theme === "dark" ? (
-                            <Moon size={20} />
-                        ) : (
-                            <Sun size={20} />
-                        )}
-                    </button>
-
-                    <div className="w-px h-6 bg-line hidden sm:block"></div>
-
-                    {/* Кнопки авторизации / навигации */}
-                    {user ? (
-                        <div className="flex items-center gap-2">
-                            {/* КНОПКА АДМИНА */}
-                            {user?.role === "admin" && (
+                            <span className="sr-only">Переключить тему</span>
+                            <span
+                                className={`absolute left-1.5 transition-opacity duration-300 ${theme === "dark" ? "opacity-100" : "opacity-0"}`}
+                            >
+                                <Moon size={12} className="text-ink-4" />
+                            </span>
+                            <span
+                                className={`absolute right-1.5 transition-opacity duration-300 ${theme === "dark" ? "opacity-0" : "opacity-100"}`}
+                            >
+                                <Sun size={12} className="text-ink-4" />
+                            </span>
+                            <span
+                                className={`inline-block h-5 w-5 transform rounded-full shadow-sm ring-0 transition-transform duration-300 ease-in-out ${
+                                    theme === "dark"
+                                        ? "translate-x-6 bg-accent"
+                                        : "translate-x-1 bg-white"
+                                }`}
+                            />
+                        </button>
+                        <button
+                            onClick={toggleTheme}
+                            className="sm:hidden p-2 text-ink-2 hover:text-accent transition-colors flex items-center justify-center"
+                            title="Переключить тему"
+                        >
+                            {theme === "dark" ? (
+                                <Moon size={20} />
+                            ) : (
+                                <Sun size={20} />
+                            )}
+                        </button>
+                        <div className="w-px h-6 bg-line hidden sm:block"></div>
+                        {user ? (
+                            <div className="flex items-center gap-2">
+                                {user?.role === "admin" && (
+                                    <Link
+                                        to="/admin"
+                                        className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-red-500/10 text-red-500 border border-red-500/20 text-sm font-semibold hover:bg-red-500/20 transition-colors"
+                                        title="Панель модератора"
+                                    >
+                                        <ShieldCheck size={18} />
+                                        <span className="hidden md:inline">
+                                            Модерация
+                                        </span>
+                                    </Link>
+                                )}
                                 <Link
-                                    to="/admin"
-                                    className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-red-500/10 text-red-500 border border-red-500/20 text-sm font-semibold hover:bg-red-500/20 transition-colors"
-                                    title="Панель модератора"
+                                    to="/messages"
+                                    className="relative flex items-center justify-center gap-1.5 p-2 md:px-3 md:py-2 rounded-lg text-sm font-medium text-ink-2 hover:text-accent hover:bg-surface-2 transition-colors"
+                                    title="Сообщения"
                                 >
-                                    <ShieldCheck size={18} />
-                                    <span className="hidden md:inline">
-                                        Модерация
+                                    <MessageSquare
+                                        size={20}
+                                        className="md:w-[18px] md:h-[18px]"
+                                    />
+                                    {unreadCount > 0 && (
+                                        <span className="absolute top-1.5 right-1.5 md:top-2 md:right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-surface"></span>
+                                    )}
+                                    <span className="hidden lg:inline">
+                                        Сообщения
                                     </span>
                                 </Link>
-                            )}
-
-                            <Link
-                                to="/messages"
-                                className="relative flex items-center justify-center gap-1.5 p-2 md:px-3 md:py-2 rounded-lg text-sm font-medium text-ink-2 hover:text-accent hover:bg-surface-2 transition-colors"
-                                title="Сообщения"
-                            >
-                                <MessageSquare
-                                    size={20}
-                                    className="md:w-[18px] md:h-[18px]"
-                                />
-                                {unreadCount > 0 && (
-                                    <span className="absolute top-1.5 right-1.5 md:top-2 md:right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-surface"></span>
-                                )}
-                                <span className="hidden lg:inline">
-                                    Сообщения
-                                </span>
-                            </Link>
-
-                            <Link
-                                to="/dashboard"
-                                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-2 border border-line text-ink text-sm font-medium hover:bg-surface-3 transition-colors shadow-sm"
-                            >
-                                <User size={18} />
-                                <span className="hidden lg:inline">
-                                    Кабинет
-                                </span>
-                            </Link>
-                        </div>
-                    ) : (
-                        <div className="flex items-center gap-2">
-                            <Link
-                                to="/login"
-                                className="px-2 md:px-4 py-2 text-sm font-medium hover:text-accent transition-colors text-center"
-                            >
-                                Войти
-                            </Link>
-                            <Link
-                                to="/register"
-                                className="px-3 py-2 md:px-4 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent-2 transition-colors shadow-sm text-center"
-                            >
-                                Регистрация
-                            </Link>
-                        </div>
-                    )}
+                                {/* Аватарка вместо кнопки «Кабинет» */}
+                                <Link
+                                    to="/dashboard"
+                                    title="Личный кабинет"
+                                    className="flex items-center justify-center w-9 h-9 shrink-0 rounded-full overflow-hidden border border-line bg-accent hover:border-accent/60 transition-colors shadow-sm"
+                                >
+                                    {(user as any)?.avatar_url ? (
+                                        <img
+                                            src={(user as any).avatar_url}
+                                            alt=""
+                                            className="w-full h-full object-cover"
+                                        />
+                                    ) : (
+                                        <span className="text-[12px] font-bold text-white">
+                                            {initials}
+                                        </span>
+                                    )}
+                                </Link>
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-2">
+                                <Link
+                                    to="/login"
+                                    className="px-2 md:px-4 py-2 text-sm font-medium hover:text-accent transition-colors text-center"
+                                >
+                                    Войти
+                                </Link>
+                                <Link
+                                    to="/register"
+                                    className="px-3 py-2 md:px-4 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent-2 transition-colors shadow-sm text-center"
+                                >
+                                    Регистрация
+                                </Link>
+                            </div>
+                        )}
+                    </div>
                 </div>
-            </div>
-        </header>
+            </header>
+            {/* Спейсер, чтобы контент не прыгал под fixed-хедером */}
+            <div className="h-14 md:h-16" aria-hidden="true" />
+        </>
     );
 }
