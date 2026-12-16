@@ -10,6 +10,7 @@ import { AddProjectModal } from "@/components/modals/AddProjectModal";
 import { ViewProjectModal } from "@/components/modals/ViewProjectModal";
 import { InterviewModal } from "@/components/modals/InterviewModal";
 import { authApi } from "@/api";
+import { feedApi } from "@/lib/feedApi";
 import { useAppStore } from "@/store/useAppStore";
 import { Modal } from "@/components/ui/Modal";
 import { toast } from "@/components/layout/ToastContainer";
@@ -127,7 +128,7 @@ function SkillRadar({ scores, gaps, materials }: { scores: Record<string, number
                   ))}
                 </div>
               ) : (
-                <p className="text-[14px] text-ink-3">Персональные материалы подберёт ИИ под ваши пробелы — раздел подключается к бэкенду.</p>
+                <p className="text-[14px] text-ink-3">Материалы по этой оси пока не подобраны — обновите страницу после пересдачи теста.</p>
               )}
             </motion.div>
           ) : (
@@ -202,9 +203,9 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
             setIsDeleteOpen(false);
         }
     };
-
-  // TODO(backend): authApi.getStackFeed({ stack }) -> { news[], materials{} } — подбор ИИ
-  const [stackNews] = useState<any[]>([]);
+  const [stackNews, setStackNews] = useState<any[]>([]);
+  const [newsLoading, setNewsLoading] = useState(false);
+  const [guides, setGuides] = useState<Record<string, any[]>>({});
 
   const initials = backendUser?.full_name?.substring(0, 2).toUpperCase() || "??";
   const skills = backendUser?.skills;
@@ -239,6 +240,27 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
     const iv = setInterval(() => checkAndRefresh(), 5 * 60 * 1000);
     return () => { document.removeEventListener("visibilitychange", onVis); clearInterval(iv); };
   }, [backendUser?.id, skills?.stack_id, skills?.final_grade]);
+
+  useEffect(() => {
+    const stack = skills?.stack_id;
+    if (!stack) return;
+    let alive = true;
+    setNewsLoading(true);
+    feedApi.stack(stack)
+      .then((d) => { if (alive) setStackNews(d?.items || []); })
+      .catch(() => { if (alive) setStackNews([]); })
+      .finally(() => { if (alive) setNewsLoading(false); });
+    return () => { alive = false; };
+  }, [skills?.stack_id]);
+
+  useEffect(() => {
+    if (!isTested) return;
+    let alive = true;
+    feedApi.guides()
+      .then((d) => { if (alive) setGuides(d?.materials || {}); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [isTested, skills?.total_score_100]);
 
   const attemptsLeft = Math.max(0, 3 - (backendUser?.attempts_used || 0));
   const lastTestDate = backendUser?.last_test_at ? new Date(backendUser.last_test_at) : null;
@@ -283,7 +305,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
     soft_skills: skills?.competency_soft_skills || 0,
   };
   const gaps: string[] = skills?.gaps || [];
-  const materials: Record<string, any[]> = skills?.materials || {};
+  const materials: Record<string, any[]> = { ...(skills?.materials || {}), ...guides };
 
   return (
     <div className="w-full min-h-screen bg-bg text-ink">
@@ -470,14 +492,19 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                     </div>
                     <div className="mt-12">
                       <SectionHead title="Новости по стеку" right={<span className="text-[13px] text-ink-4">обновление раз в 2–3 дня</span>} />
-                      {stackNews.length > 0 ? (
+                      {newsLoading ? (
+                    <p className="text-[14.5px] text-ink-3">Собираем свежие публикации по вашему стеку…</p>
+                  ) : stackNews.length > 0 ? (
                         <div className="divide-y divide-line">
                           {stackNews.map((n: any) => (
                             <a key={n.title} href={n.url} target="_blank" rel="noreferrer" className="flex items-start gap-3.5 py-4 group">
                               <Newspaper size={16} className="text-ink-4 mt-0.5 shrink-0" />
                               <span className="min-w-0 flex-1">
                                 <span className="block text-[15.5px] font-semibold leading-snug group-hover:text-accent transition-colors">{n.title}</span>
-                                <span className="block text-[13px] text-ink-4 mt-0.5">{n.source}</span>
+                                {n.summary && <span className="block text-[13.5px] text-ink-3 mt-1 leading-relaxed">{n.summary}</span>}
+                            <span className="block text-[12.5px] text-ink-4 mt-1">
+                              {n.source}{n.published_at ? ` · ${new Date(n.published_at).toLocaleDateString("ru-RU")}` : ""}
+                            </span>
                               </span>
                               <ExternalLink size={14} className="text-ink-4 shrink-0 mt-1" />
                             </a>
@@ -485,7 +512,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                         </div>
                       ) : (
                         <p className="text-[14.5px] text-ink-3 leading-relaxed">
-                          Новости и библиотеки по вашему стеку ({skills?.stack_id || "stack"}) будет подбирать ИИ после подключения бэкенд-ленты.
+                          Свежих публикаций по стеку «{skills?.stack_id || "—"}» пока нет — лента обновляется автоматически каждые 72 часа.
                         </p>
                       )}
                     </div>
