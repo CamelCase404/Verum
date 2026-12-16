@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useModalScrollLock } from "@/hooks/useModalScrollLock";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Loader2, Sparkles, ChevronDown, Check, Copy, Briefcase, Globe, Link as LinkIcon, RefreshCw } from "lucide-react";
 import { authApi } from "@/api";
@@ -99,6 +100,7 @@ const LANG_ALIASES: Record<string, string> = {
 };
 
 export function CreateJobModal({ onClose, backendUser, onRefresh, jobToEdit }: { onClose: () => void, backendUser: any, onRefresh: () => void, jobToEdit?: any }) {
+    useModalScrollLock();
   const isEditing = !!jobToEdit;
   
   const [step, setStep] = useState<1 | 2>(1);

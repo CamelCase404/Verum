@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { useModalScrollLock } from "@/hooks/useModalScrollLock";
 import { motion } from "framer-motion";
 import { X, Loader2, UploadCloud, Trash2 } from "lucide-react";
 import { authApi } from "@/api";
@@ -6,6 +7,7 @@ import { toast } from "@/components/layout/ToastContainer";
 
 export function AddProjectModal({
  onClose, backendUser, onRefresh, projectToEdit }: { onClose: () => void, backendUser: any, onRefresh: () => void, projectToEdit?: any }) {
+    useModalScrollLock();
 
   const isEditing = !!projectToEdit;
 

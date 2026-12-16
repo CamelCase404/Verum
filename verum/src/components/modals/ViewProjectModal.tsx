@@ -1,7 +1,9 @@
+import { useModalScrollLock } from "@/hooks/useModalScrollLock";
 import { Image as ImageIcon, ExternalLink } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 
 export function ViewProjectModal({ project, onClose }: { project: any; onClose: () => void }) {
+    useModalScrollLock();
     const allImages = project.images || (project.cover ? [project.cover] : []);
 
     return (
