@@ -178,7 +178,7 @@ export function Nav() {
                          title="Верум — на главную"
                          className="flex items-center gap-2 font-heading font-bold text-[21px] md:text-[23px] tracking-tight flex items-center group hover:opacity-90 transition-opacity"
                      >
-                         <img src="/favicon-192x192.png" alt="" className="w-7 h-7 md:w-8 md:h-8 object-contain drop-shadow" />Верум<span className="text-accent transition-transform duration-200 group-hover:translate-x-0.5">.</span>
+                         <img src="/favicon-192x192.png" alt="" className="w-7 h-7 md:w-8 md:h-8 object-contain drop-shadow" />Верум
                      </Link>
                     </div>
                     {/* ПРАВАЯ СТОРОНА */}
