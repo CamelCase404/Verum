@@ -3,6 +3,8 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./index.css";
 
+import "./lib/interviewReset";
+
 // 1. Принимаем токен и тему из URL
 const params = new URLSearchParams(window.location.search);
 const tokenFromUrl = params.get("token");

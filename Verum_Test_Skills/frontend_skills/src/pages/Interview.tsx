@@ -72,7 +72,7 @@ export default function Interview({
     const [isCameraReady, setIsCameraReady] = useState(false);
     const chunksRef = useRef<Blob[]>([]);
     // ---------- Камера ----------
-    useEffect(() => { /*__AC_OFF__*/ return;
+    useEffect(() => {
         let active = true;
         let stream: MediaStream | null = null;
 
@@ -125,11 +125,11 @@ export default function Interview({
     }, []);
 
     // ---------- АНТИЧИТ: копирование/вставка/выделение/перетаскивание ----------
-    const blockCopy = (e: React.ClipboardEvent | React.DragEvent) => { /*__AC_OFF__*/ return;
+    const blockCopy = (e: React.ClipboardEvent | React.DragEvent) => {
     if (DISABLE_ANTICHEAT) return;
     e.preventDefault();
 };
-    const blockSelect = (e: React.SyntheticEvent) => { /*__AC_OFF__*/ return;
+    const blockSelect = (e: React.SyntheticEvent) => {
     if (DISABLE_ANTICHEAT) return;
     const target = e.target as HTMLElement;
     if (target && target.tagName === "TEXTAREA") return;
@@ -137,10 +137,10 @@ export default function Interview({
 };
 
     // ---------- АНТИЧИТ: потеря фокуса / скрытие вкладки (250 мс) ----------
-    useEffect(() => { /*__AC_OFF__*/ return;
+    useEffect(() => {
         if (finished || failed || !isCameraReady || DISABLE_ANTICHEAT) return;
         let timer: number | null = null;
-        const fail = () => { /*__AC_OFF__*/ return;
+        const fail = () => {
             if (isFailingRef.current) return;
             isFailingRef.current = true;
             setFailed(true);
@@ -150,17 +150,17 @@ export default function Interview({
                 () => {},
             );
         };
-        const startTimer = () => { /*__AC_OFF__*/ return;
+        const startTimer = () => {
             if (timer != null || suppressFocusRef.current) return;
             timer = window.setTimeout(fail, 250);
         };
-        const stopTimer = () => { /*__AC_OFF__*/ return;
+        const stopTimer = () => {
             if (timer != null) {
                 window.clearTimeout(timer);
                 timer = null;
             }
         };
-        const onVisibility = () => { /*__AC_OFF__*/ return;
+        const onVisibility = () => {
             if (document.hidden) startTimer();
             else stopTimer();
         };

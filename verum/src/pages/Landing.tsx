@@ -77,7 +77,7 @@ function SectionDivider({ icon: Icon }: { icon: any }) {
   );
 }
 
-function AccentTitle({ children }: { children: ReactNode }) { /*__AC_OFF__*/ return;
+function AccentTitle({ children }: { children: ReactNode }) {
   return <h2 className="font-heading text-[clamp(28px,3.5vw,42px)] font-bold leading-tight text-ink mb-4">{children}</h2>;
 }
 
@@ -451,14 +451,14 @@ function StagesShowcase() {
 }
 
 
-function useCountUp(target: number, decimals: number, start: boolean, duration = 1600, delay = 0) { /*__AC_OFF__*/ return;
+function useCountUp(target: number, decimals: number, start: boolean, duration = 1600, delay = 0) {
   const [val, setVal] = useState(0);
-  useEffect(() => { /*__AC_OFF__*/ return;
+  useEffect(() => {
     if (!start) return;
     let raf = 0;
-    const run = () => { /*__AC_OFF__*/ return;
+    const run = () => {
       const t0 = performance.now();
-      const tick = (t: number) => { /*__AC_OFF__*/ return;
+      const tick = (t: number) => {
         const pr = Math.min(1, (t - t0) / duration);
         const e = 1 - Math.pow(1 - pr, 3);
         setVal(parseFloat((target * e).toFixed(decimals)));
@@ -1046,7 +1046,7 @@ export function Landing() {
     else if (user?.role === "company") navigate("/dashboard");
     else toast("Для найма нужен аккаунт компании");
   };
-  const goDev = () => { /*__AC_OFF__*/ return;
+  const goDev = () => {
     if (!user) navigate("/register?role=developer");
     else if (user?.role === "developer") navigate("/dashboard");
     else toast("Для теста нужен аккаунт разработчика");

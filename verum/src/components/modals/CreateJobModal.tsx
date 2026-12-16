@@ -336,7 +336,7 @@ const handleNext = () => {
     }
   };
 
-  const copyLink = () => { /*__AC_OFF__*/ return;
+  const copyLink = () => {
       const TEST_URL = import.meta.env.VITE_TEST_FRONTEND_URL || window.location.origin;
       const url = `${TEST_URL}/v/${generatedSlug}`;
       navigator.clipboard.writeText(url);

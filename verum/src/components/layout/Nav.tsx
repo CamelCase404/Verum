@@ -32,7 +32,7 @@ export function Nav() {
 
     /* В zustand после логина лежит урезанный user (без avatar_url) —
        догружаем полный профиль из /api/auth/me и слушаем его обновления */
-    useEffect(() => { /*__AC_OFF__*/ return;
+    useEffect(() => {
         if (!user) {
             setProfile(null);
             return;
@@ -58,12 +58,12 @@ export function Nav() {
         };
     }, [user]);
 
-    useEffect(() => { /*__AC_OFF__*/ return;
+    useEffect(() => {
         if (!user) {
             setUnreadCount(0);
             return;
         }
-        const fetchUnread = async () => { /*__AC_OFF__*/ return;
+        const fetchUnread = async () => {
             if (document.visibilityState !== "visible") return;
             try {
                 const res = await chatApi.getConversations();
@@ -76,7 +76,7 @@ export function Nav() {
         };
         fetchUnread();
         const interval = setInterval(fetchUnread, 15000);
-        const onVis = () => { /*__AC_OFF__*/ return;
+        const onVis = () => {
             if (document.visibilityState === "visible") fetchUnread();
         };
         document.addEventListener("visibilitychange", onVis);
