@@ -685,6 +685,28 @@ function StepsShowcase() {
 
 
 const COMP_POS = [{ x: 50, y: 8 }, { x: 90, y: 38 }, { x: 74, y: 84 }, { x: 26, y: 84 }, { x: 10, y: 38 }];
+function useTweenW(target: number, dur = 700) {
+  const [v, setV] = useState(target);
+  const fromRef = useRef(target);
+  useEffect(() => {
+    const from = fromRef.current;
+    if (from === target) return;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const pr = Math.min(1, (t - t0) / dur);
+      const e = 1 - Math.pow(1 - pr, 3);
+      const val = from + (target - from) * e;
+      fromRef.current = val;
+      setV(val);
+      if (pr < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, dur]);
+  return v;
+}
+
 function CompetencyExplorer() {
   const [active, setActive] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
@@ -699,10 +721,10 @@ function CompetencyExplorer() {
   const pts = COMPETENCIES.map((c, i) => `${50 + (COMP_POS[i].x - 50) * (c.weight / maxW)},${50 + (COMP_POS[i].y - 50) * (c.weight / maxW)}`).join(" ");
   const outer = COMP_POS.map((pp) => `${pp.x},${pp.y}`).join(" ");
   const cur = COMPETENCIES[idx];
-  const w = useTween(cur.weight);
+  const w = useTweenW(cur.weight);
   return (
     <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-      <div className="relative mx-auto aspect-square w-full max-w-[460px]">
+      <div className="relative mx-auto aspect-square w-full max-w-[440px]">
         <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
           {COMP_POS.map((pp, i) => (
             <line key={i} x1={50} y1={50} x2={pp.x} y2={pp.y} stroke="currentColor" className="text-line-2" strokeWidth={0.4} opacity={0.6} vectorEffect="non-scaling-stroke" />
@@ -714,37 +736,35 @@ function CompetencyExplorer() {
           const on = i === idx;
           return (
             <button key={c.title} type="button" aria-label={c.title}
-              onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onClick={() => setActive(i)}
-              className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5"
+              onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} onClick={() => setActive(i)}
+              className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2"
               style={{ left: `${COMP_POS[i].x}%`, top: `${COMP_POS[i].y}%` }}>
-              <span className={`flex h-12 w-12 items-center justify-center rounded-full border transition-all duration-300 group-hover:scale-110 ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-accent"}`}>
+              <span className={`flex h-12 w-12 items-center justify-center rounded-full border transition-all duration-300 group-hover:scale-110 ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-3"}`}>
                 <c.icon size={19} />
               </span>
               <span className={`whitespace-nowrap text-[12.5px] font-semibold ${on ? "text-ink" : "text-ink-3"}`}>{c.title}</span>
-              <span className={`text-[13px] font-bold tabular-nums ${on ? "text-accent" : "text-ink-4"}`}>{c.weight}%</span>
             </button>
           );
         })}
       </div>
-      <div className="min-h-[280px]">
+      <div className="min-h-[240px] flex items-center">
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={cur.title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25, ease: EASE }} className="w-full">
+          <motion.div key={cur.title} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }} className="w-full">
             <div className="mb-3 flex items-center gap-3">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px]" style={{ background: `${cur.tone}1f`, color: cur.tone }}><cur.icon size={21} /></span>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-accent/10 text-accent"><cur.icon size={20} /></span>
               <div className="min-w-0">
-                <h3 className="font-heading text-[21px] font-bold leading-tight text-ink">{cur.title}</h3>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-4">{cur.short}</div>
-              </div>
-              <div className="ml-auto text-right">
-                <div className="font-heading text-[34px] font-extrabold leading-none tabular-nums" style={{ color: cur.tone }}>{Math.round(w)}%</div>
-                <div className="text-[10.5px] uppercase tracking-[0.16em] text-ink-4">вес в грейде</div>
+                <h3 className="font-heading text-[20px] font-bold leading-tight text-ink md:text-[24px]">{cur.title}</h3>
+                <div className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-4">{cur.short}</div>
               </div>
             </div>
-            <div className="mb-4 h-2 w-full overflow-hidden rounded-full bg-surface-2">
-              <div className="h-full rounded-full transition-none" style={{ width: `${(w / 30) * 100}%`, background: cur.tone }} />
+            <p className="text-[15px] leading-relaxed text-ink-2 md:text-[16.5px] mb-5">{cur.desc}</p>
+            <div className="mb-4">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-4 mb-1.5">Вес оси в грейде</div>
+              <div className="h-2 w-full max-w-[320px] bg-surface-2 rounded-full overflow-hidden">
+                <div className="h-full rounded-full bg-accent" style={{ width: `${(w / 30) * 100}%` }} />
+              </div>
             </div>
-            <p className="mb-5 text-[15px] leading-relaxed text-ink-2 md:text-[16.5px]">{cur.desc}</p>
-            <div className="mb-3 grid grid-cols-2 gap-6">
+            <div className="grid grid-cols-2 gap-8 mb-5">
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-4 mb-1">Порог нормы</div>
                 <div className="font-heading text-[20px] font-extrabold tabular-nums">75<span className="text-ink-4 text-[14px]">/100</span></div>
@@ -800,31 +820,33 @@ function HireCalc() {
   const usual = 20 * rate;
   const save = Math.max(0, usual - verum);
   return (
-    <div className="mt-8 rounded-[14px] border border-line bg-surface p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <h4 className="font-heading text-[16px] font-bold">Справка: сколько стоит нанять</h4>
-        <div className="flex gap-1.5">
+    <div className="mt-6 rounded-[12px] border border-line bg-surface p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-ink-3">Справка: стоимость найма</span>
+        <div className="flex gap-1">
           {(["Junior", "Middle", "Senior"] as const).map((g) => (
             <button key={g} onClick={() => setGrade(g)}
-              className={`px-3 py-1.5 rounded-[10px] text-[12.5px] font-semibold transition-colors ${grade === g ? "bg-accent text-white" : "bg-surface-2 border border-line text-ink-3 hover:text-ink"}`}>
+              className={`px-2.5 py-1 rounded-[8px] text-[11.5px] font-semibold transition-colors ${grade === g ? "bg-accent text-white" : "bg-surface-2 border border-line text-ink-3 hover:text-ink"}`}>
               {g}
             </button>
           ))}
         </div>
       </div>
-      <div className="space-y-2.5 text-[14px]">
-        <div className="flex justify-between gap-4"><span className="text-ink-3">Открытие контакта: {tokens[grade]} токенов ≈</span><span className="font-semibold">{(tokens[grade] * tokenPrice).toLocaleString("ru-RU")} ₽</span></div>
-        <div className="flex justify-between gap-4"><span className="text-ink-3">Время тимлида: ~2 часа × {rate.toLocaleString("ru-RU")} ₽/час</span><span className="font-semibold">{(2 * rate).toLocaleString("ru-RU")} ₽</span></div>
-        <div className="flex justify-between gap-4 border-t border-line pt-2.5"><span className="text-ink-3">Найм через Верум</span><span className="font-heading font-extrabold text-[16px]">{verum.toLocaleString("ru-RU")} ₽</span></div>
-        <div className="flex justify-between gap-4"><span className="text-ink-3">Обычный скрининг: ~20 часов × {rate.toLocaleString("ru-RU")} ₽/час</span><span className="font-semibold text-ink-2">{usual.toLocaleString("ru-RU")} ₽</span></div>
-        <div className="flex justify-between gap-4 rounded-[10px] bg-accent/10 border border-accent/30 px-3 py-2.5">
-          <span className="font-semibold text-accent">Экономия</span>
-          <span className="font-heading font-extrabold text-accent text-[16px]">≈ {save.toLocaleString("ru-RU")} ₽ и 12–17 дней</span>
+      <div className="grid grid-cols-3 gap-3 text-center mb-2.5">
+        <div>
+          <div className="text-[10.5px] text-ink-4 mb-0.5">Через Верум</div>
+          <div className="font-heading text-[15px] font-extrabold">{verum.toLocaleString("ru-RU")} ₽</div>
+        </div>
+        <div>
+          <div className="text-[10.5px] text-ink-4 mb-0.5">Обычный скрининг</div>
+          <div className="font-heading text-[15px] font-extrabold text-ink-3">{usual.toLocaleString("ru-RU")} ₽</div>
+        </div>
+        <div>
+          <div className="text-[10.5px] text-ink-4 mb-0.5">Экономия</div>
+          <div className="font-heading text-[15px] font-extrabold text-accent">≈{save.toLocaleString("ru-RU")} ₽</div>
         </div>
       </div>
-      <p className="mt-4 text-[12px] leading-relaxed text-ink-4">
-        Расчёт: час тимлида = зарплата грейда / 160 ч; токен ≈ 3 ₽ (тариф Start: 5 000 токенов за 15 000 ₽). Часы — метрики продукта.
-      </p>
+      <p className="text-[11px] leading-snug text-ink-4">Час тимлида = зарплата грейда / 160; токен ≈ 3 ₽; Верум ≈ 2 часа + контакт, обычный скрининг ≈ 20 часов и 12–17 дней.</p>
     </div>
   );
 }

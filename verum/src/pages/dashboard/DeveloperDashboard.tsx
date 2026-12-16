@@ -266,8 +266,15 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                 const on = tab === t.id;
                 return (
                   <button key={t.id} onClick={() => setTab(t.id)}
-                    className={`w-full flex items-center gap-3 px-4 py-3 text-[15.5px] font-semibold border-l-2 transition-colors ${on ? "border-accent text-ink bg-surface/70" : "border-transparent text-ink-3 hover:text-ink hover:bg-surface/40"}`}>
-                    <t.icon size={17} className={on ? "text-accent" : "text-ink-4"} />{t.label}
+                    className={`relative w-full flex items-center gap-3 px-4 py-3 text-[15.5px] font-semibold transition-colors ${on ? "text-ink" : "text-ink-3 hover:text-ink"}`}>
+                    {on && (
+                      <>
+                        <motion.span layoutId="tab-bg" className="absolute inset-0 rounded-[10px] bg-surface/70" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+                        <motion.span layoutId="tab-bar" className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-accent" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+                      </>
+                    )}
+                    <t.icon size={17} className={`relative ${on ? "text-accent" : "text-ink-4"}`} />
+                    <span className="relative">{t.label}</span>
                   </button>
                 );
               })}
@@ -277,7 +284,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
           {/* КОНТЕНТ */}
           <div className="min-w-0">
             <AnimatePresence mode="wait">
-              <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.22 }}>
+              <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18, ease: "easeOut" }}>
 
                 {tab === "profile" && (
                   <div>
@@ -286,54 +293,50 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                         <Pencil size={13} /> Редактировать
                       </button>
                     } />
-                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-10 lg:gap-14 items-start">
+                    <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-10 lg:gap-14 items-start">
                       <div>
-                        <div className="w-[104px] h-[104px] rounded-full overflow-hidden bg-accent flex items-center justify-center font-bold text-white text-[30px] mb-4">
+                        <div className="w-[96px] h-[96px] rounded-full overflow-hidden bg-accent flex items-center justify-center font-bold text-white text-[28px]">
                           {backendUser?.avatar_url ? <img src={backendUser.avatar_url} alt="" className="w-full h-full object-cover" /> : initials}
                         </div>
-                        <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="flex flex-wrap items-center gap-2.5 mt-4">
                           <h2 className="font-heading text-[22px] font-bold">{backendUser?.full_name || "Разработчик"}</h2>
                           {isTested && <span className="px-2.5 py-1 rounded-[8px] bg-accent/15 text-accent text-[12px] font-bold">{skills.final_grade}</span>}
                         </div>
                         <div className="text-[13.5px] text-ink-4 mt-1">{backendUser?.github_username ? `@${backendUser.github_username}` : "@username"}</div>
-                        <p className="text-[15px] leading-relaxed text-ink-2 mt-4 [overflow-wrap:anywhere]">
+                        <div className="mt-6 space-y-3">
+                          {[
+                            { l: "Уровень", v: isTested ? skills.final_grade : "не подтверждён", accent: isTested },
+                            { l: "Опыт", v: `${backendUser?.experience_years || 0} лет` },
+                            { l: "Зарплата (найм)", v: `~${(backendUser?.expected_salary || estimatedSalary).toLocaleString("ru-RU")} ₽`, sub: `системная ~${estimatedSalary.toLocaleString("ru-RU")} ₽` },
+                            { l: "Стоимость кейса", v: `~${(backendUser?.project_rate || caseRate).toLocaleString("ru-RU")} ₽`, sub: `системная ~${caseRate.toLocaleString("ru-RU")} ₽` },
+                            { l: "Стек", v: skills?.stack_id || "—", cap: true },
+                          ].map((r) => (
+                            <div key={r.l} className="flex items-baseline justify-between gap-4 border-b border-line pb-2.5">
+                              <span className="text-[13px] text-ink-4">{r.l}</span>
+                              <span className="text-right">
+                                <span className={`text-[15px] font-semibold ${r.accent ? "text-accent" : "text-ink"} ${r.cap ? "capitalize" : ""}`}>{r.v}</span>
+                                {r.sub && <span className="block text-[11.5px] text-ink-4">{r.sub}</span>}
+                              </span>
+                            </div>
+                          ))}
+                          {skills?.language_id && (
+                            <div>
+                              <div className="text-[13px] text-ink-4 mb-1.5">Языки</div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {skills.language_id.split(",").map((l: string) => {
+                                  const LI = LANG_ICONS[l.trim().toLowerCase()] || Code2;
+                                  return <span key={l} className="inline-flex items-center gap-1.5 rounded-[8px] px-2 py-1 bg-surface-2 border border-line text-[11.5px] font-semibold uppercase text-ink-2"><LI size={11} />{l.trim()}</span>;
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[12px] font-bold uppercase tracking-[0.16em] text-ink-4 mb-3">О себе</div>
+                        <p className="text-[16px] leading-relaxed text-ink-2 [overflow-wrap:anywhere]">
                           {backendUser?.bio || "Добавьте описание своего опыта в настройках профиля."}
                         </p>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-6">
-                        <div>
-                          <div className="text-[13.5px] text-ink-4 mb-1">Уровень</div>
-                          <div className="text-[18px] font-semibold text-accent">{isTested ? skills.final_grade : "не подтверждён"}</div>
-                        </div>
-                        <div>
-                          <div className="text-[13.5px] text-ink-4 mb-1">Опыт</div>
-                          <div className="text-[18px] font-semibold">{backendUser?.experience_years || 0} лет</div>
-                        </div>
-                        <div>
-                          <div className="text-[13.5px] text-ink-4 mb-1">Зарплата (найм)</div>
-                          <div className="text-[18px] font-semibold">~{(backendUser?.expected_salary || estimatedSalary).toLocaleString("ru-RU")} ₽</div>
-                          <div className="text-[13px] text-ink-4 mt-0.5">системная ~{estimatedSalary.toLocaleString("ru-RU")} ₽</div>
-                        </div>
-                        <div>
-                          <div className="text-[13.5px] text-ink-4 mb-1">Стоимость кейса</div>
-                          <div className="text-[18px] font-semibold">~{(backendUser?.project_rate || caseRate).toLocaleString("ru-RU")} ₽</div>
-                          <div className="text-[13px] text-ink-4 mt-0.5">системная ~{caseRate.toLocaleString("ru-RU")} ₽</div>
-                        </div>
-                        <div>
-                          <div className="text-[13.5px] text-ink-4 mb-1">Стек</div>
-                          <div className="text-[18px] font-semibold capitalize">{skills?.stack_id || "—"}</div>
-                        </div>
-                        {skills?.language_id && (
-                          <div>
-                            <div className="text-[13.5px] text-ink-4 mb-1.5">Языки</div>
-                            <div className="flex flex-wrap gap-2">
-                              {skills.language_id.split(",").map((l: string) => {
-                                const LI = LANG_ICONS[l.trim().toLowerCase()] || Code2;
-                                return <span key={l} className="inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1 bg-surface-2 border border-line text-[12.5px] font-semibold uppercase text-ink-2"><LI size={12} />{l.trim()}</span>;
-                              })}
-                            </div>
-                          </div>
-                        )}
                       </div>
                     </div>
                   </div>
