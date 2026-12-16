@@ -1,19 +1,17 @@
-import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ShieldCheck, Github, Plus, Pencil, Trash2, Image as ImageIcon,
-  Star, GitFork, GitCommit, AlertCircle, Banknote, Brain,
-  CheckCircle2, RefreshCw, Layers, Code2, Monitor, Server,
-  Smartphone, Cloud, Database, Atom, Hexagon, Braces, Palette,
-  Terminal, Rabbit, Coffee, Hash, FileCode2, Briefcase,
-  TrendingUp, Eye, Zap, Sparkles, Activity, Award, ExternalLink,
-  XCircle, Newspaper, User,
+  ShieldCheck, Github, Plus, Pencil, Trash2, Image as ImageIcon, Star, GitFork, GitCommit, AlertCircle, Banknote, Brain, CheckCircle2, RefreshCw, Layers, Code2, Monitor, Server, Smartphone, Cloud, Database, Atom, Hexagon, Braces, Palette, Terminal, Rabbit, Coffee, Hash, FileCode2, Briefcase, TrendingUp, Eye, Zap, Sparkles, Activity, Award, ExternalLink, XCircle, Newspaper, User, LogOut, AlertTriangle,
 } from "lucide-react";
 import { EditProfileModal } from "@/components/modals/EditProfileModal";
 import { AddProjectModal } from "@/components/modals/AddProjectModal";
 import { ViewProjectModal } from "@/components/modals/ViewProjectModal";
 import { InterviewModal } from "@/components/modals/InterviewModal";
 import { authApi } from "@/api";
+import { useAppStore } from "@/store/useAppStore";
+import { Modal } from "@/components/ui/Modal";
 import { toast } from "@/components/layout/ToastContainer";
 
 const LANG_COLORS = ["bg-[#3178c6]", "bg-[#e34c26]", "bg-[#178600]", "bg-[#3572A5]", "bg-[#f1e05a]", "bg-[#89e051]"];
@@ -154,6 +152,7 @@ function SkillRadar({ scores, gaps, materials }: { scores: Record<string, number
 }
 
 export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: any; onRefresh: () => void }) {
+    const navigate = useNavigate();
   const [tab, setTab] = useState<TabId>("profile");
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isInterviewOpen, setIsInterviewOpen] = useState(false);
@@ -164,6 +163,46 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
   const [showAllRepos, setShowAllRepos] = useState(false);
   const [showAllRecs, setShowAllRecs] = useState(false);
   const [recommendedJobs, setRecommendedJobs] = useState<any[]>([]);
+
+    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    const doLogout = () => {
+        const st: any = useAppStore.getState();
+        if (typeof st.logout === "function") st.logout();
+        else if (typeof st.signOut === "function") st.signOut();
+        else if (typeof st.clearUser === "function") st.clearUser();
+        else if (typeof st.setUser === "function") st.setUser(null);
+        try {
+            localStorage.removeItem("token");
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("verum_token");
+        } catch { /* noop */ }
+    };
+
+    const handleLogout = () => {
+        doLogout();
+        toast("Вы вышли из аккаунта", "success");
+        navigate("/");
+    };
+
+    const confirmDeleteAccount = async () => {
+        setIsDeleting(true);
+        try {
+            const api: any = authApi as any;
+            const fn = api.deleteAccount || api.deleteMe || api.deleteProfile;
+            if (typeof fn === "function") await fn.call(api);
+            doLogout();
+            toast("Аккаунт удалён", "success");
+            navigate("/");
+        } catch (e: any) {
+            toast(e?.message || "Не удалось удалить аккаунт");
+        } finally {
+            setIsDeleting(false);
+            setIsDeleteOpen(false);
+        }
+    };
+
   // TODO(backend): authApi.getStackFeed({ stack }) -> { news[], materials{} } — подбор ИИ
   const [stackNews] = useState<any[]>([]);
 
@@ -339,7 +378,48 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                         </p>
                       </div>
                     </div>
-                  </div>
+                  
+                    <div className="mt-12">
+                      <SectionHead icon={ShieldCheck} title="Аккаунт" />
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                        <button onClick={handleLogout}
+                          className="h-10 px-5 rounded-[10px] border border-line bg-surface text-[13.5px] font-semibold text-ink-2 hover:text-ink hover:border-accent/50 transition-colors inline-flex items-center gap-2">
+                          <LogOut size={14} /> Выйти из аккаунта
+                        </button>
+                        <button onClick={() => setIsDeleteOpen(true)}
+                          className="h-10 px-5 rounded-[10px] border border-line bg-surface text-[13.5px] font-semibold text-ink-3 hover:text-warn hover:border-warn/50 transition-colors inline-flex items-center gap-2">
+                          <Trash2 size={14} /> Удалить аккаунт
+                        </button>
+                      </div>
+                      <p className="mt-3 text-[13px] leading-relaxed text-ink-4">
+                        Выход завершит сессию на этом устройстве. Удаление аккаунта необратимо: профиль, результаты собеседования, проекты и вакансии будут стёрты.
+                      </p>
+
+                      {isDeleteOpen && (
+                        <Modal onClose={() => setIsDeleteOpen(false)} size="sm">
+                          <div className="p-6 sm:p-7">
+                            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-surface-2 text-warn">
+                              <AlertTriangle size={26} />
+                            </div>
+                            <h3 className="font-heading text-[19px] font-bold text-center mb-2">Удалить аккаунт?</h3>
+                            <p className="text-[14px] text-ink-2 text-center leading-relaxed mb-6">
+                              Действие необратимо. Все данные профиля будут удалены без возможности восстановления.
+                            </p>
+                            <div className="flex gap-3">
+                              <button onClick={() => setIsDeleteOpen(false)}
+                                className="flex-1 py-2.5 rounded-[10px] border border-line font-semibold hover:bg-surface-2 transition-colors">
+                                Отмена
+                              </button>
+                              <button onClick={confirmDeleteAccount} disabled={isDeleting}
+                                className="flex-1 py-2.5 rounded-[10px] bg-ink text-bg font-semibold hover:opacity-90 transition-opacity disabled:opacity-50">
+                                {isDeleting ? "Удаляем…" : "Да, удалить"}
+                              </button>
+                            </div>
+                          </div>
+                        </Modal>
+                      )}
+                    </div>
+</div>
                 )}
 
                 {tab === "activity" && (

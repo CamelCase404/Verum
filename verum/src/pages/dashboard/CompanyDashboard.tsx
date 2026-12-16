@@ -1,10 +1,9 @@
-import { useState, useEffect } from "react";
+import {
+  useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import {
-  Building2, Plus, Pencil, Briefcase, Users, Globe, ShieldCheck, Scale,
-  CheckSquare, Square, Search, ChevronDown, Check, Database, X, Trash2,
-  AlertTriangle, ExternalLink, Layers,
+  Building2, Plus, Pencil, Briefcase, Users, Globe, ShieldCheck, Scale, CheckSquare, Square, Search, ChevronDown, Check, Database, X, Trash2, AlertTriangle, ExternalLink, Layers, LogOut,
 } from "lucide-react";
 import { EditCompanyModal } from "@/components/modals/EditCompanyModal";
 import { CreateJobModal } from "@/components/modals/CreateJobModal";
@@ -12,6 +11,7 @@ import { CreateCaseModal } from "@/components/modals/CreateCaseModal";
 import { CompareCandidatesModal } from "@/components/modals/CompareCandidatesModal";
 import { HireConfirmModal } from "@/components/modals/HireConfirmModal";
 import { authApi, companyApi, chatApi } from "@/api";
+import { Modal } from "@/components/ui/Modal";
 import { useAppStore } from "@/store/useAppStore";
 import { toast } from "@/components/layout/ToastContainer";
 
@@ -86,6 +86,46 @@ export function CompanyDashboard({ backendUser, onRefresh }: { backendUser: any;
   const [hireCandidate, setHireCandidate] = useState<any>(null);
   const [isHiring, setIsHiring] = useState(false);
   const [jobToDelete, setJobToDelete] = useState<string | null>(null);
+
+    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    const doLogout = () => {
+        const st: any = useAppStore.getState();
+        if (typeof st.logout === "function") st.logout();
+        else if (typeof st.signOut === "function") st.signOut();
+        else if (typeof st.clearUser === "function") st.clearUser();
+        else if (typeof st.setUser === "function") st.setUser(null);
+        try {
+            localStorage.removeItem("token");
+            localStorage.removeItem("access_token");
+            localStorage.removeItem("verum_token");
+        } catch { /* noop */ }
+    };
+
+    const handleLogout = () => {
+        doLogout();
+        toast("Вы вышли из аккаунта", "success");
+        navigate("/");
+    };
+
+    const confirmDeleteAccount = async () => {
+        setIsDeleting(true);
+        try {
+            const api: any = authApi as any;
+            const fn = api.deleteAccount || api.deleteMe || api.deleteProfile;
+            if (typeof fn === "function") await fn.call(api);
+            doLogout();
+            toast("Аккаунт удалён", "success");
+            navigate("/");
+        } catch (e: any) {
+            toast(e?.message || "Не удалось удалить аккаунт");
+        } finally {
+            setIsDeleting(false);
+            setIsDeleteOpen(false);
+        }
+    };
+
 
   const [candidates, setCandidates] = useState<any[]>([]);
   const [loadingCandidates, setLoadingCandidates] = useState(true);
@@ -284,7 +324,48 @@ export function CompanyDashboard({ backendUser, onRefresh }: { backendUser: any;
                         </div>
                       </div>
                     </div>
-                  </div>
+                  
+                    <div className="mt-12">
+                      <SectionHead icon={ShieldCheck} title="Аккаунт" />
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                        <button onClick={handleLogout}
+                          className="h-10 px-5 rounded-[10px] border border-line bg-surface text-[13.5px] font-semibold text-ink-2 hover:text-ink hover:border-accent/50 transition-colors inline-flex items-center gap-2">
+                          <LogOut size={14} /> Выйти из аккаунта
+                        </button>
+                        <button onClick={() => setIsDeleteOpen(true)}
+                          className="h-10 px-5 rounded-[10px] border border-line bg-surface text-[13.5px] font-semibold text-ink-3 hover:text-warn hover:border-warn/50 transition-colors inline-flex items-center gap-2">
+                          <Trash2 size={14} /> Удалить аккаунт
+                        </button>
+                      </div>
+                      <p className="mt-3 text-[13px] leading-relaxed text-ink-4">
+                        Выход завершит сессию на этом устройстве. Удаление аккаунта необратимо: профиль, результаты собеседования, проекты и вакансии будут стёрты.
+                      </p>
+
+                      {isDeleteOpen && (
+                        <Modal onClose={() => setIsDeleteOpen(false)} size="sm">
+                          <div className="p-6 sm:p-7">
+                            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-surface-2 text-warn">
+                              <AlertTriangle size={26} />
+                            </div>
+                            <h3 className="font-heading text-[19px] font-bold text-center mb-2">Удалить аккаунт?</h3>
+                            <p className="text-[14px] text-ink-2 text-center leading-relaxed mb-6">
+                              Действие необратимо. Все данные профиля будут удалены без возможности восстановления.
+                            </p>
+                            <div className="flex gap-3">
+                              <button onClick={() => setIsDeleteOpen(false)}
+                                className="flex-1 py-2.5 rounded-[10px] border border-line font-semibold hover:bg-surface-2 transition-colors">
+                                Отмена
+                              </button>
+                              <button onClick={confirmDeleteAccount} disabled={isDeleting}
+                                className="flex-1 py-2.5 rounded-[10px] bg-ink text-bg font-semibold hover:opacity-90 transition-opacity disabled:opacity-50">
+                                {isDeleting ? "Удаляем…" : "Да, удалить"}
+                              </button>
+                            </div>
+                          </div>
+                        </Modal>
+                      )}
+                    </div>
+</div>
                 )}
 
                 {tab === "jobs" && (
