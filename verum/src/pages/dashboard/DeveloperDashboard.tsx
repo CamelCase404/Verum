@@ -20,7 +20,7 @@ const LANG_COLORS = ["bg-[#3178c6]", "bg-[#e34c26]", "bg-[#178600]", "bg-[#3572A
 const STACK_ICONS: Record<string, any> = { frontend: Monitor, backend: Server, fullstack: Layers, mobile: Smartphone, devops: Cloud, "data / ml": Database };
 const LANG_ICONS: Record<string, any> = { html: FileCode2, css: Palette, js: Braces, ts: FileCode2, react: Atom, vue: Hexagon, python: Terminal, go: Rabbit, java: Coffee, csharp: Hash, kotlin: Code2, swift: Code2 };
 
-/* Оси радара. Персональные гайды/материалы/новости приходят с бэкенда (ИИ-подбор), здесь только геометрия и ключи. */
+/* Оси радара. Персональные гайды/материалы/новости приходят с бэкенда (ИИ-подбор). */
 const COMP_META = [
   { key: "architecture", label: "Архитектура", icon: Layers, pos: { x: 50, y: 6 }, kw: ["архитектур", "проектиров", "согласован", "распредел", "паттерн"] },
   { key: "code_understanding", label: "Ревью кода ИИ", icon: Code2, pos: { x: 92, y: 38 }, kw: ["код", "ревью", "дефект", "гонк", "баг"] },
@@ -54,9 +54,9 @@ function SectionHead({ icon: Icon, title, right }: { icon?: any; title: string; 
   );
 }
 
+/* Радар: полигон тянется к осям по баллам, без балла в центре; справа разбор по наведению */
 function SkillRadar({ scores, gaps, materials }: { scores: Record<string, number>; gaps: string[]; materials: Record<string, any[]> }) {
   const [sel, setSel] = useState<number | null>(null);
-  const n = COMP_META.length;
   const pts = COMP_META.map((c) => `${50 + (c.pos.x - 50) * ((scores[c.key] || 0) / 100)},${50 + (c.pos.y - 50) * ((scores[c.key] || 0) / 100)}`).join(" ");
   const outer = COMP_META.map((c) => `${c.pos.x},${c.pos.y}`).join(" ");
   const cur = sel === null ? null : COMP_META[sel];
@@ -166,7 +166,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
   const [showAllRepos, setShowAllRepos] = useState(false);
   const [showAllRecs, setShowAllRecs] = useState(false);
   const [recommendedJobs, setRecommendedJobs] = useState<any[]>([]);
-  // TODO(backend): authApi.getStackFeed({ stack }) -> { news[], guides/materials per user }
+  // TODO(backend): authApi.getStackFeed({ stack }) -> { news[], materials{} } — подбор ИИ
   const [stackNews] = useState<any[]>([]);
 
   const initials = backendUser?.full_name?.substring(0, 2).toUpperCase() || "??";
@@ -257,7 +257,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-8 lg:gap-14">
-          {/* ЛЕВОЕ МЕНЮ (без аватарки) */}
+          {/* ЛЕВОЕ МЕНЮ */}
           <aside className="lg:sticky lg:top-8 self-start">
             <div className="mb-6 px-1">
               <div className="font-heading text-[17px] font-bold truncate">{backendUser?.full_name || "Разработчик"}</div>
@@ -301,7 +301,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                         <p className="text-[16px] leading-relaxed text-ink-2 mt-3 [overflow-wrap:anywhere]">
                           {backendUser?.bio || "Добавьте описание своего опыта в настройках профиля."}
                         </p>
-                        
+                      </div>
                     </div>
 
                     <div className="mt-12">
