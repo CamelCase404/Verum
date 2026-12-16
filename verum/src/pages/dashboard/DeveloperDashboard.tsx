@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useInView } from "framer-motion";
 import { ScoreRow } from "@/components/ui/ScoreRow";
 import {
   ShieldCheck, Github, Plus, Pencil, Trash2, Image as ImageIcon,
@@ -8,6 +8,7 @@ import {
   Smartphone, Cloud, Database, Atom, Hexagon, Braces, Palette,
   Terminal, Rabbit, Coffee, Hash, FileCode2, Briefcase,
   TrendingUp, Eye, Zap, Sparkles, Activity, Award, ExternalLink,
+  Newspaper, BookOpen,
 } from "lucide-react";
 import { EditProfileModal } from "@/components/modals/EditProfileModal";
 import { AddProjectModal } from "@/components/modals/AddProjectModal";
@@ -30,44 +31,14 @@ const LANG_ICONS: Record<string, any> = {
   java: Coffee, csharp: Hash, kotlin: Code2, swift: Code2,
 };
 
-/* ── данные для паутины навыков ── */
+/* ── оси паутины навыков ── */
 const COMP_META = [
-  { key: "architecture", label: "Архитектура", icon: Layers, pos: { x: 50, y: 8 },
-    gap: "Слабое обоснование trade-offs и выбор паттернов",
-    links: [
-      { t: "System Design Primer", u: "https://github.com/donnemartin/system-design-primer" },
-      { t: "Designing Data-Intensive Applications", u: "https://dataintensive.net/" },
-    ] },
-  { key: "code_understanding", label: "Ревью кода ИИ", icon: Code2, pos: { x: 90, y: 38 },
-    gap: "Пропускаете гонки и скрытые дефекты в AI-коде",
-    links: [
-      { t: "Google: Code Review Practices", u: "https://google.github.io/eng-practices/review/" },
-      { t: "Concurrency в JS", u: "https://javascript.info/worker" },
-    ] },
-  { key: "prompting", label: "Работа с ИИ", icon: Brain, pos: { x: 74, y: 84 },
-    gap: "Промпты без ограничений и критериев приёмки",
-    links: [
-      { t: "OpenAI: Prompt Engineering", u: "https://platform.openai.com/docs/guides/prompt-engineering" },
-      { t: "Anthropic: Prompt Library", u: "https://docs.anthropic.com/en/prompt-library" },
-    ] },
-  { key: "adaptability", label: "Адаптация", icon: Zap, pos: { x: 26, y: 84 },
-    gap: "Медленная стабилизация при инцидентах",
-    links: [
-      { t: "Google SRE: Incident Response", u: "https://sre.google/workbook/incident-response/" },
-      { t: "Postmortem-культура", u: "https://sre.google/sre-book/postmortem-culture/" },
-    ] },
-  { key: "soft_skills", label: "Soft Skills", icon: Activity, pos: { x: 10, y: 38 },
-    gap: "Объяснения тонут в деталях, нет языка выгод",
-    links: [
-      { t: "Soft Skills (O'Reilly)", u: "https://www.oreilly.com/library/view/soft-skills/9781617294728/" },
-      { t: "Как объяснять решения", u: "https://newsletter.pragmaticengineer.com/" },
-    ] },
+  { key: "architecture", label: "Архитектура", icon: Layers, pos: { x: 50, y: 8 } },
+  { key: "code_understanding", label: "Ревью кода ИИ", icon: Code2, pos: { x: 90, y: 38 } },
+  { key: "prompting", label: "Работа с ИИ", icon: Brain, pos: { x: 74, y: 84 } },
+  { key: "adaptability", label: "Адаптация", icon: Zap, pos: { x: 26, y: 84 } },
+  { key: "soft_skills", label: "Soft Skills", icon: Activity, pos: { x: 10, y: 38 } },
 ];
-const COMP_POS = COMP_META.map((c) => c.pos);
-
-
-/* ── актуальность стека ── */
- // 3 дня
 
 type TabId = "activity" | "assessment" | "projects";
 const TABS: { id: TabId; label: string; icon: any }[] = [
@@ -75,6 +46,24 @@ const TABS: { id: TabId; label: string; icon: any }[] = [
   { id: "assessment", label: "Оценка теста", icon: Award },
   { id: "projects", label: "Проекты", icon: Github },
 ];
+
+/* ── прогресс для «вытягивания» радара ── */
+function useRadarProgress(run: boolean) {
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    if (!run) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const pr = Math.min(1, (t - t0) / 900);
+      setP(1 - Math.pow(1 - pr, 3));
+      if (pr < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [run]);
+  return p;
+}
 
 export function DeveloperDashboard({
   backendUser, onRefresh,
@@ -89,6 +78,9 @@ export function DeveloperDashboard({
   const [showAllRepos, setShowAllRepos] = useState(false);
   const [showAllRecs, setShowAllRecs] = useState(false);
   const [recommendedJobs, setRecommendedJobs] = useState<any[]>([]);
+  // TODO(backend): authApi.getStackFeed(stack) -> { news[], libraries[] }
+  const [stackNews, setStackNews] = useState<any[]>([]);
+  const [stackLibraries, setStackLibraries] = useState<any[]>([]);
 
   const initials = backendUser?.full_name?.substring(0, 2).toUpperCase() || "??";
   const skills = backendUser?.skills;
@@ -133,6 +125,15 @@ export function DeveloperDashboard({
     const iv = setInterval(() => checkAndRefresh(), 5 * 60 * 1000);
     return () => { document.removeEventListener("visibilitychange", onVis); clearInterval(iv); };
   }, [backendUser?.id, skills?.stack_id, skills?.final_grade]);
+
+  // TODO(backend): подтянуть новости/библиотеки по стеку, обновлять раз в 3 дня
+  useEffect(() => {
+    if (!skills?.stack_id) return;
+    // authApi.getStackFeed({ stack: skills.stack_id }).then((res) => {
+    //   setStackNews(res.data.news || []);
+    //   setStackLibraries(res.data.libraries || []);
+    // }).catch(console.error);
+  }, [skills?.stack_id]);
 
   let profileScore = 0;
   if (backendUser?.bio) profileScore += 25;
@@ -183,7 +184,6 @@ export function DeveloperDashboard({
   return (
     <div className="w-full min-h-screen bg-bg text-ink">
       <div className="max-w-[1400px] mx-auto px-3 md:px-6 py-5 md:py-8">
-        {/* шапка без бейджа */}
         <div className="mb-6">
           <h1 className="font-heading text-[24px] md:text-[30px] font-bold tracking-tight">Личный кабинет</h1>
           <p className="text-[13px] text-ink-3 mt-0.5">Добро пожаловать, <span className="text-ink font-semibold">{backendUser?.full_name || "Разработчик"}</span></p>
@@ -194,7 +194,7 @@ export function DeveloperDashboard({
           <div className="min-w-0 order-2 lg:order-2">
             <AnimatePresence mode="wait">
               <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.22 }}>
-                {tab === "activity" && <ActivityTab backendUser={backendUser} skills={skills} recommendedJobs={recommendedJobs} showAllRecs={showAllRecs} setShowAllRecs={setShowAllRecs} isTested={isTested} />}
+                {tab === "activity" && <ActivityTab backendUser={backendUser} recommendedJobs={recommendedJobs} showAllRecs={showAllRecs} setShowAllRecs={setShowAllRecs} isTested={isTested} stackNews={stackNews} stackLibraries={stackLibraries} />}
                 {tab === "assessment" && <AssessmentTab skills={skills} isTested={isTested} isPending={isPending} isRejected={isRejected} isBlocked={isBlocked} canRetake={canRetake} attemptsLeft={attemptsLeft} nextRetakeDate={nextRetakeDate} onRetake={handleRetakeClick} onInterview={() => setIsInterviewOpen(true)} />}
                 {tab === "projects" && <ProjectsTab githubData={githubData} projects={projects} showAllRepos={showAllRepos} setShowAllRepos={setShowAllRepos} getLangColor={getLangColor}
                   onAdd={() => { setEditingProject(null); setIsProjectModalOpen(true); }}
@@ -204,15 +204,11 @@ export function DeveloperDashboard({
             </AnimatePresence>
           </div>
 
-          {/* Правое меню */}
+          {/* Сайдбар */}
           <aside className="order-1 lg:order-1 lg:sticky lg:top-6 self-start space-y-4">
-            {/* профиль: вид слева, данные справа */}
-            <div className="relative rounded-[12px] bg-surface border border-line p-4">
-              <button onClick={() => setIsEditOpen(true)} aria-label="Редактировать"
-                className="absolute top-3 right-3 w-7 h-7 rounded-full bg-surface-2 border border-line flex items-center justify-center text-white hover:border-accent/60 transition-colors">
-                <Pencil size={12} />
-              </button>
-              <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-4">
+            {/* профиль: аватар+имя слева, данные справа, кнопка в отдельной колонке */}
+            <div className="rounded-[12px] bg-surface border border-line p-4">
+              <div className="grid grid-cols-[96px_minmax(0,1fr)_34px] gap-3">
                 <div className="min-w-0">
                   <div className="w-14 h-14 rounded-full overflow-hidden bg-accent flex items-center justify-center font-bold text-white text-base mb-2">
                     {backendUser?.avatar_url ? <img src={backendUser.avatar_url} alt="" className="w-full h-full object-cover" /> : initials}
@@ -223,7 +219,7 @@ export function DeveloperDashboard({
                 </div>
                 <div className="min-w-0">
                   {isTested ? (
-                    <div className="space-y-1.5 text-[12px]">
+                    <div className="space-y-1.5 text-[12.5px]">
                       <div className="flex justify-between gap-2 py-1 border-b border-line">
                         <span className="text-ink-3 flex items-center gap-1.5"><ShieldCheck size={12} className="text-white" />Уровень</span>
                         <span className="font-bold text-accent">{skills.final_grade}</span>
@@ -271,6 +267,12 @@ export function DeveloperDashboard({
                     </div>
                   </div>
                 </div>
+                <div className="pt-0.5">
+                  <button onClick={() => setIsEditOpen(true)} aria-label="Редактировать"
+                    className="w-8 h-8 rounded-full bg-surface-2 border border-line flex items-center justify-center text-white hover:border-accent/60 transition-colors">
+                    <Pencil size={12} />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -283,7 +285,7 @@ export function DeveloperDashboard({
                   return (
                     <button key={t.id} onClick={() => setTab(t.id)}
                       className={`w-full rounded-[10px] px-3.5 py-2.5 flex items-center gap-2.5 text-[13px] font-semibold transition-colors ${on ? "bg-accent text-white" : "bg-surface-2 text-ink-2 hover:text-ink"}`}>
-                      <t.icon size={15} className={on ? "text-white" : "text-white"} />{t.label}
+                      <t.icon size={15} className="text-white" />{t.label}
                     </button>
                   );
                 })}
@@ -292,11 +294,18 @@ export function DeveloperDashboard({
 
             {isTested && (
               <div className="rounded-[12px] bg-surface border border-line p-4">
-                <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-4 mb-2.5">Статистика</div>
-                <div className="space-y-2 text-[12.5px]">
-                  <div className="flex justify-between"><span className="text-ink-3 flex items-center gap-1.5"><Eye size={12} className="text-white" />Просмотры</span><span className="font-bold">{backendUser?.profile_views || 0}</span></div>
-                  <div className="flex justify-between"><span className="text-ink-3 flex items-center gap-1.5"><TrendingUp size={12} className="text-white" />Место в топе</span><span className="font-bold">#{backendUser?.top_rank || "—"}</span></div>
-                  <div className="flex justify-between"><span className="text-ink-3 flex items-center gap-1.5"><Star size={12} className="text-white" />Балл</span><span className="font-bold">{skills.total_score_100 || 0}/100</span></div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink-4 mb-3">Статистика</div>
+                <div className="space-y-3">
+                  {[
+                    { icon: Eye, label: "Просмотры", value: backendUser?.profile_views || 0 },
+                    { icon: TrendingUp, label: "Место в топе", value: `#${backendUser?.top_rank || "—"}` },
+                    { icon: Star, label: "Балл", value: `${skills.total_score_100 || 0}/100` },
+                  ].map((x) => (
+                    <div key={x.label} className="flex items-center justify-between">
+                      <span className="text-[13px] text-ink-3 flex items-center gap-2"><x.icon size={14} className="text-white" />{x.label}</span>
+                      <span className="font-heading text-[16px] font-bold tabular-nums">{x.value}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -315,7 +324,7 @@ export function DeveloperDashboard({
 }
 
 /* ═══ ВКЛАДКА: АКТИВНОСТЬ ═══ */
-function ActivityTab({ backendUser, recommendedJobs, showAllRecs, setShowAllRecs, isTested }: any) {
+function ActivityTab({ backendUser, recommendedJobs, showAllRecs, setShowAllRecs, isTested, stackNews, stackLibraries }: any) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -334,7 +343,57 @@ function ActivityTab({ backendUser, recommendedJobs, showAllRecs, setShowAllRecs
         ))}
       </div>
 
+      {/* Новости по стеку и библиотеки — данные придут с бэкенда */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.08 }}
+        className="rounded-[12px] bg-surface border border-line p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-4">
+          <h3 className="font-heading text-[13px] font-bold uppercase tracking-[0.14em] text-ink-3 flex items-center gap-2"><Newspaper size={14} className="text-white" /> Новости и библиотеки по стеку</h3>
+          <span className="text-[11px] text-ink-4">обновляется автоматически</span>
+        </div>
+        {stackNews.length > 0 || stackLibraries.length > 0 ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {stackNews.length > 0 && (
+              <div>
+                <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-ink-4 mb-2">Новости</div>
+                <div className="space-y-2">
+                  {stackNews.map((n: any, i: number) => (
+                    <motion.a key={n.title} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25, delay: i * 0.05 }}
+                      href={n.url} target="_blank" rel="noreferrer"
+                      className="group flex items-start gap-3 rounded-[10px] border border-line bg-surface-2 p-3.5 hover:border-accent/50 transition-colors">
+                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-surface border border-line text-white"><Newspaper size={13} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[13px] font-semibold leading-snug">{n.title}</span>
+                        <span className="block text-[11px] text-ink-4 mt-0.5">{n.source}</span>
+                      </span>
+                      <ExternalLink size={13} className="text-white opacity-40 shrink-0 mt-0.5 group-hover:opacity-100 transition-opacity" />
+                    </motion.a>
+                  ))}
+                </div>
+              </div>
+            )}
+            {stackLibraries.length > 0 && (
+              <div>
+                <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-ink-4 mb-2">Популярные библиотеки</div>
+                <div className="flex flex-wrap gap-2">
+                  {stackLibraries.map((l: any) => (
+                    <a key={l.name} href={l.url} target="_blank" rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-[10px] border border-line bg-surface-2 px-3 py-2 text-[12.5px] font-semibold text-ink-2 hover:text-accent hover:border-accent/50 transition-colors">
+                      <BookOpen size={12} className="text-white" />{l.name}
+                      {l.stars != null && <span className="inline-flex items-center gap-1 text-[11px] text-ink-4"><Star size={10} className="text-white" />{l.stars}</span>}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="text-[12.5px] text-ink-3 p-4 bg-surface-2 rounded-[12px] text-center border border-dashed border-line-2">
+            Новости и библиотеки по вашему стеку появятся здесь — раздел подключается к бэкенду.
+          </div>
+        )}
+      </motion.div>
+
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.12 }}
         className="rounded-[12px] bg-surface border border-line p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-4">
           <h3 className="font-heading text-[13px] font-bold uppercase tracking-[0.14em] text-ink-3 flex items-center gap-2"><Briefcase size={14} className="text-white" /> Вакансии и кейсы под ваш стек</h3>
@@ -387,13 +446,12 @@ function ActivityTab({ backendUser, recommendedJobs, showAllRecs, setShowAllRecs
   );
 }
 
-function FlameIcon() {
-  return <Zap size={14} className="text-white" />;
-}
-
 /* ═══ ВКЛАДКА: ОЦЕНКА ТЕСТА ═══ */
 function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, canRetake, attemptsLeft, nextRetakeDate, onRetake, onInterview }: any) {
   const [sel, setSel] = useState<number | null>(null);
+  const webRef = useRef<HTMLDivElement | null>(null);
+  const inView = useInView(webRef, { once: true, amount: 0.3 });
+  const progress = useRadarProgress(inView);
 
   if (!isTested) {
     const state = isBlocked
@@ -422,10 +480,15 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
     adaptability: skills.competency_adaptability || 0,
     soft_skills: skills.competency_soft_skills || 0,
   };
-  const gaps: string[] = skills.gaps || [];
-  const weak = COMP_META.filter((c) => scores[c.key] < 75);
   const cur = sel === null ? null : COMP_META[sel];
   const n = COMP_META.length;
+
+  // точки радара: центр + (балл/100) * прогресс * (позиция - центр)
+  const radarPoints = COMP_META.map((c) => {
+    const v = (scores[c.key] / 100) * progress;
+    return `${50 + (c.pos.x - 50) * v},${50 + (c.pos.y - 50) * v}`;
+  }).join(" ");
+  const outerPoints = COMP_META.map((c) => `${c.pos.x},${c.pos.y}`).join(" ");
 
   return (
     <div className="space-y-4">
@@ -458,19 +521,19 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
         )}
       </motion.div>
 
-      {/* паутина навыков */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
+      {/* радар навыков: полигон тянется к узлам пропорционально баллу */}
+      <motion.div ref={webRef} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
         className="rounded-[12px] bg-surface border border-line p-5 grid grid-cols-1 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-6 items-center">
         <div className="relative mx-auto aspect-square w-full max-w-[320px]">
           <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
-            {COMP_META.map((c, i) => {
-              const q = COMP_META[(i + 1) % n];
-              return (
-                <line key={i} x1={COMP_POS[i].x} y1={COMP_POS[i].y} x2={COMP_POS[(i + 1) % n].x} y2={COMP_POS[(i + 1) % n].y} stroke="currentColor" className="text-white" strokeWidth={0.5}
-                  opacity={sel === i || sel === (i + 1) % n ? 0.8 : 0.25} vectorEffect="non-scaling-stroke" />
-              );
-            })}
-            <circle cx="50" cy="50" r="32" fill="none" stroke="currentColor" className="text-white" strokeWidth="0.3" strokeDasharray="2 3" opacity="0.3" />
+            {/* внешние оси */}
+            {COMP_META.map((c, i) => (
+              <line key={`ax-${i}`} x1={50} y1={50} x2={c.pos.x} y2={c.pos.y} stroke="currentColor" className="text-line-2" strokeWidth={0.4} opacity={0.7} vectorEffect="non-scaling-stroke" />
+            ))}
+            {/* контур на 100% */}
+            <polygon points={outerPoints} fill="none" stroke="currentColor" className="text-line-2" strokeWidth={0.4} strokeDasharray="2 3" opacity={0.5} />
+            {/* радар по баллам */}
+            <polygon points={radarPoints} fill="currentColor" className="text-accent" opacity={0.14} stroke="currentColor" strokeWidth={0.8} />
           </svg>
           <div className="absolute left-1/2 top-1/2 flex h-[84px] w-[84px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-line bg-surface-2">
             <span className="font-heading text-[22px] font-extrabold leading-none">{total}</span>
@@ -478,17 +541,17 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
           </div>
           {COMP_META.map((c, i) => {
             const v = scores[c.key];
-            const isWeak = v < 75;
             return (
               <button key={c.key} type="button" aria-label={c.label}
                 onMouseEnter={() => setSel(i)} onFocus={() => setSel(i)} onClick={() => setSel(sel === i ? null : i)}
                 className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5"
-                style={{ left: `${COMP_POS[i].x}%`, top: `${COMP_POS[i].y}%` }}>
-                <span className={`flex h-[44px] w-[44px] items-center justify-center rounded-full border transition-all duration-300 group-hover:scale-110 ${isWeak ? "border-red-500/70 bg-red-500/10" : "border-white/50 bg-surface"}`}>
-                  <c.icon size={17} className="text-white" />
+                style={{ left: `${c.pos.x}%`, top: `${c.pos.y}%` }}>
+                <span className={`flex h-[44px] w-[44px] items-center justify-center rounded-full border transition-all duration-300 group-hover:scale-110 ${sel === i ? "border-accent bg-accent text-white" : "border-line bg-surface"}`}
+                  style={sel === i ? undefined : { color: "var(--accent)" }}>
+                  <c.icon size={17} />
                 </span>
-                <span className="text-[10px] font-semibold text-ink-3 whitespace-nowrap">{c.label}</span>
-                <span className={`text-[10px] font-bold tabular-nums ${isWeak ? "text-red-400" : "text-accent"}`}>{v}</span>
+                <span className={`text-[10px] font-semibold whitespace-nowrap ${sel === i ? "text-ink" : "text-ink-3"}`}>{c.label}</span>
+                <span className={`text-[10px] font-bold tabular-nums ${v >= 75 ? "text-accent" : "text-ink-3"}`}>{v}</span>
               </button>
             );
           })}
@@ -499,38 +562,25 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
             {cur ? (
               <motion.div key={cur.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }}>
                 <div className="flex items-center gap-2.5 mb-2">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-surface-2 border border-line"><cur.icon size={16} className="text-white" /></span>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-surface-2 border border-line text-accent"><cur.icon size={16} /></span>
                   <div>
                     <h4 className="font-heading text-[15px] font-bold">{cur.label}</h4>
-                    <div className={`text-[11px] font-bold ${scores[cur.key] < 75 ? "text-red-400" : "text-accent"}`}>{scores[cur.key]}/100</div>
+                    <div className={`text-[11px] font-bold ${scores[cur.key] >= 75 ? "text-accent" : "text-ink-3"}`}>{scores[cur.key]}/100</div>
                   </div>
                 </div>
-                {scores[cur.key] < 75 ? (
-                  <p className="text-[13px] leading-relaxed text-ink-2 mb-3">
-                    <span className="text-red-400 font-semibold">Что не так: </span>
-                    {gaps.find((g) => g.toLowerCase().includes(cur.label.split(" ")[0].toLowerCase().slice(0, 6))) || cur.gap}
-                  </p>
-                ) : (
-                  <p className="text-[13px] leading-relaxed text-ink-2 mb-3"><span className="text-accent font-semibold">Сильная сторона: </span>результат выше порога 75 — поддерживайте практику на реальных задачах.</p>
-                )}
-                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-4 mb-1.5">Материалы</div>
-                <ul className="space-y-1.5">
-                  {cur.links.map((l) => (
-                    <li key={l.u}>
-                      <a href={l.u} target="_blank" rel="noreferrer" className="group flex items-center gap-2 text-[12.5px] text-ink-2 hover:text-accent transition-colors">
-                        <ExternalLink size={12} className="text-white shrink-0" />
-                        <span className="underline decoration-line underline-offset-4 group-hover:decoration-accent">{l.t}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                <p className="text-[13px] leading-relaxed text-ink-2 mb-3">
+                  {scores[cur.key] >= 75
+                    ? "Сильная сторона — результат выше порога 75, поддерживайте практику на реальных задачах."
+                    : "Зона роста — ось ниже порога 75. Материалы для прокачки появятся здесь после подключения ИИ-анализа."}
+                </p>
+                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-4">ИИ-разбор появится с бэкендом</div>
               </motion.div>
             ) : (
               <motion.div key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex h-full flex-col justify-center">
-                <p className="text-[13px] text-ink-3 mb-3">Наведите на узел — покажем, что не так, и подберём материалы.</p>
+                <p className="text-[13px] text-ink-3 mb-3">Наведите на узел — справа появится описание оси.</p>
                 <div className="flex flex-wrap gap-1.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-red-500/50 bg-red-500/10 px-2 py-1 text-[10.5px] font-semibold text-red-400"><span className="h-2 w-2 rounded-full bg-red-500/60" /> ниже 75 — зона роста</span>
-                  <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-white/40 bg-surface px-2 py-1 text-[10.5px] font-semibold text-ink-2"><span className="h-2 w-2 rounded-full bg-white/60" /> 75+ — норма</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-accent/40 bg-accent/10 px-2 py-1 text-[10.5px] font-semibold text-accent"><span className="h-2 w-2 rounded-full bg-accent" /> 75+ — норма</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-line bg-surface px-2 py-1 text-[10.5px] font-semibold text-ink-3"><span className="h-2 w-2 rounded-full bg-ink-4" /> ниже 75 — зона роста</span>
                 </div>
               </motion.div>
             )}
@@ -568,37 +618,6 @@ function AssessmentTab({ skills, isTested, isPending, isRejected, isBlocked, can
               <ul className="list-disc pl-4 text-[12.5px] text-ink-2 space-y-1">{skills.strengths.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>
             </div>
           )}
-        </div>
-      )}
-
-      {/* план прокачки — из реальных competency_* и gaps */}
-      {weak.length > 0 && (
-        <div className="rounded-[12px] bg-surface border border-line p-5">
-          <h3 className="font-heading text-[13px] font-bold uppercase tracking-[0.14em] text-ink-3 flex items-center gap-2 mb-3"><Zap size={14} className="text-white" /> План прокачки</h3>
-          <div className="space-y-2">
-            {weak.map((c) => {
-              const gapText = gaps.find((g: string) => g.toLowerCase().includes(c.label.split(" ")[0].toLowerCase().slice(0, 6))) || c.gap;
-              return (
-                <div key={c.key} className="flex items-start gap-3 rounded-[10px] border border-line bg-surface-2 p-3.5">
-                  <c.icon size={14} className="text-white mt-0.5 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-semibold">{c.label}</span>
-                      <span className="text-[11px] font-bold text-red-400 tabular-nums">{scores[c.key]}/100</span>
-                    </div>
-                    <p className="text-[12px] text-ink-3 mt-0.5">{gapText}</p>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {c.links.map((l) => (
-                        <a key={l.u} href={l.u} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-[8px] border border-line bg-surface px-2.5 py-1 text-[11.5px] font-semibold text-ink-2 hover:text-accent hover:border-accent/50 transition-colors">
-                          <ExternalLink size={11} className="text-white" /> {l.t}
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </div>
       )}
 
