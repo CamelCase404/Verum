@@ -115,10 +115,17 @@ export function PublicProfile() {
               </a>
             )}
             {!isCompany && (
-              <button onClick={handleStartChat}
-                className={`mt-5 h-10 px-5 rounded-[10px] text-[14px] font-semibold inline-flex items-center gap-2 transition-colors ${user.is_unlocked ? "border border-line bg-surface text-ink-2 hover:text-ink hover:border-accent/50" : "bg-accent text-white hover:bg-accent-2"}`}>
-                <MessageSquare size={15} /> {user.is_unlocked ? "Перейти в чат" : "Написать сообщение"}
-              </button>
+              <button
+                    onClick={handleStartChat}
+                    className={`mt-5 h-10 px-5 rounded-[10px] text-[14px] font-semibold inline-flex items-center gap-2 transition-colors ${
+                        user.is_unlocked
+                            ? "border border-line bg-surface text-ink-2 hover:text-accent hover:border-accent/50"
+                            : "bg-accent text-white hover:bg-accent-2"
+                    }`}
+                >
+                    <MessageSquare size={15} />
+                    {user.is_unlocked ? "Перейти в чат" : "Написать сообщение"}
+                </button>
             )}
           </div>
 
