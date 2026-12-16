@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { chatApi, authApi } from "@/api";
 import {
-    Menu,
     MessageSquare,
     Sun,
     Moon,
@@ -11,7 +10,7 @@ import {
 import { useAppStore } from "@/store/useAppStore";
 
 export function Nav() {
-    const { toggleDrawer, user, theme } = useAppStore();
+    const { user, theme } = useAppStore();
     const [unreadCount, setUnreadCount] = useState(0);
     const isAnimatingRef = useRef(false);
     const [hidden, setHidden] = useState(false);
@@ -174,15 +173,13 @@ export function Nav() {
                 <div className="w-full px-2 sm:px-4 md:px-8 h-14 md:h-16 flex items-center justify-between gap-2">
                     {/* ЛЕВАЯ СТОРОНА: Бургер и Лого */}
                     <div className="flex items-center gap-4">
-                        <button
-                            onClick={toggleDrawer}
-                            className="p-2 -ml-2 text-ink-2 hover:text-ink transition-colors"
-                        >
-                            <Menu size={24} />
-                        </button>
-                        <Link to="/" className="font-bold text-xl tracking-tight">
-                            Верум<span className="text-accent">.</span>
-                        </Link>
+                        <Link
+                         to="/"
+                         title="Верум — на главную"
+                         className="font-heading font-bold text-[21px] md:text-[23px] tracking-tight flex items-center group hover:opacity-90 transition-opacity"
+                     >
+                         Верум<span className="text-accent transition-transform duration-200 group-hover:translate-x-0.5">.</span>
+                     </Link>
                     </div>
                     {/* ПРАВАЯ СТОРОНА */}
                     <div className="flex items-center gap-2 sm:gap-4 md:gap-5">
