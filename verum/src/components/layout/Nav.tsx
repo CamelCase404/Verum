@@ -133,7 +133,7 @@ export function Nav() {
     return (
         <>
             <header
-                className={`fixed top-0 left-0 right-0 z-40 border-b border-line bg-bg/95 backdrop-blur-md shadow-sm rounded-b-[14px] transition-transform duration-300 will-change-transform ${
+                className={`fixed top-0 left-0 right-0 z-40 border-b border-line bg-bg shadow-sm rounded-b-[14px] transition-transform duration-300 will-change-transform ${
                     hidden ? "-translate-y-full" : "translate-y-0"
                 }`}
             >

@@ -925,6 +925,117 @@ function MethodsShowcase() {
   );
 }
 
+const WHY_DETAILS: Record<string, string[]> = {
+  "ИИ-судья": ["Оценивает ход мыслей, а не совпадение с эталонным ответом", "Фиксирует уточняющие вопросы и итерации работы с моделью"],
+  "4 уровня античита": ["Камера и микрофон пишутся всю сессию", "DevTools, копирование и переключение вкладок блокируются"],
+  "Матчинг по 7 осям": ["Стек, грейд, языки, вилка, GitHub, балл и soft skills", "Компания видит только подходящих кандидатов"],
+  "Ручная модерация": ["Человек пересматривает только помеченные тайм-коды", "Решение по профилю — до 24 часов"],
+  "Результат за 3 дня": ["Тест 45–60 минут, модерация до суток", "Шортлист с баллами и контактами — на третий день"],
+  "Реальные инженеры": ["Вайбкодеры не проходят ревью AI-кода", "В базе только верифицированные профили"],
+};
+const WHY_CARD_W = 250;
+const WHY_CARD_GAP = 16;
+const WHY_CARD_H = 190;
+
+function WhyShowcase() {
+  const n = WHY_US.length;
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (paused) return;
+    const t = window.setInterval(() => setActive((a) => (a + 1) % n), 3800);
+    return () => window.clearInterval(t);
+  }, [paused, n]);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const h = (e: WheelEvent) => {
+      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      const atStart = active === 0;
+      const atEnd = active === n - 1;
+      if ((atEnd && d > 0) || (atStart && d < 0)) return;
+      if (Math.abs(d) < 10) return;
+      e.preventDefault();
+      setActive((a) => Math.min(n - 1, Math.max(0, a + (d > 0 ? 1 : -1))));
+    };
+    el.addEventListener("wheel", h, { passive: false });
+    return () => el.removeEventListener("wheel", h);
+  }, [active, n]);
+  const swipe = useSwipe(
+    () => setActive((a) => Math.min(n - 1, a + 1)),
+    () => setActive((a) => Math.max(0, a - 1)),
+  );
+  const cur = WHY_US[active];
+  return (
+    <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+      {/* горизонтальная лента карточек */}
+      <div {...swipe} ref={boxRef} className="relative touch-pan-y overflow-hidden py-2" style={{ height: WHY_CARD_H + 8 }}>
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 md:w-28 bg-gradient-to-r from-bg to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 md:w-28 bg-gradient-to-l from-bg to-transparent" />
+        {WHY_US.map((f, i) => {
+          const off = i - active;
+          const visible = Math.abs(off) <= 2;
+          const on = off === 0;
+          return (
+            <motion.button
+              key={f.title}
+              type="button"
+              onClick={() => setActive(i)}
+              className="absolute top-2 flex flex-col items-start gap-3 rounded-[14px] border border-line bg-surface p-5 text-left"
+              style={{ width: WHY_CARD_W, height: WHY_CARD_H, left: `calc(50% - ${WHY_CARD_W / 2}px)` }}
+              animate={{ x: off * (WHY_CARD_W + WHY_CARD_GAP), opacity: visible ? (on ? 1 : Math.abs(off) === 1 ? 0.5 : 0.2) : 0, scale: on ? 1 : 0.94 }}
+              transition={{ type: "spring", stiffness: 260, damping: 26 }}
+            >
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] ${on ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}>
+                <f.icon size={20} />
+              </span>
+              <span className="font-heading text-[16px] font-bold leading-tight text-ink">{f.title}</span>
+              <span className="text-[13px] leading-snug text-ink-3 line-clamp-2">{f.desc}</span>
+            </motion.button>
+          );
+        })}
+      </div>
+      {/* стрелки + точки */}
+      <div className="mt-5 flex items-center justify-center gap-3">
+        <button type="button" onClick={() => setActive((a) => Math.max(0, a - 1))} aria-label="Предыдущий блок"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink-2 transition-colors hover:border-accent/60 hover:text-accent">
+          <ChevronLeft size={18} />
+        </button>
+        <div className="flex gap-1.5">
+          {WHY_US.map((_, i) => (
+            <button key={i} type="button" aria-label={`Блок ${i + 1}`} onClick={() => setActive(i)}
+              className={`h-1.5 rounded-full transition-all ${i === active ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />
+          ))}
+        </div>
+        <button type="button" onClick={() => setActive((a) => Math.min(n - 1, a + 1))} aria-label="Следующий блок"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink-2 transition-colors hover:border-accent/60 hover:text-accent">
+          <ChevronRight size={18} />
+        </button>
+      </div>
+      {/* текст про активный блок */}
+      <div className="mt-8 rounded-[14px] border border-line bg-surface p-6 md:p-8">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={cur.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.26, ease: EASE }}>
+            <div className="mb-3 flex items-center gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] bg-accent/10 text-accent"><cur.icon size={22} /></span>
+              <h3 className="font-heading text-[20px] font-bold text-ink md:text-[24px]">{cur.title}</h3>
+            </div>
+            <p className="mb-4 text-[15px] leading-relaxed text-ink-2 md:text-[17px]">{cur.desc}</p>
+            <ul className="space-y-2">
+              {(WHY_DETAILS[cur.title] || []).map((d) => (
+                <li key={d} className="flex items-start gap-2.5 text-[14px] text-ink-3">
+                  <Check size={14} className="mt-[3px] shrink-0 text-accent" />{d}
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
 export function Landing() {
   const navigate = useNavigate();
   const user = useAppStore((s) => s.user);
@@ -1055,17 +1166,10 @@ export function Landing() {
               <section className="pt-4 md:pt-6 pb-16 md:pb-24">
                 <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
                   <div className="mb-12"><AccentTitle>Технология, которая заменяет 20 часов собеседований</AccentTitle></div>
-                  <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {WHY_US.map((f, i) => (
-                      <motion.div variants={fadeUp} key={i} className="bg-surface border border-line rounded-lg p-6 hover:border-accent/50 transition-colors">
-                        <div className="w-11 h-11 rounded-lg bg-accent/10 flex items-center justify-center text-accent mb-4"><f.icon size={20} /></div>
-                        <h3 className="font-heading text-[16px] font-bold text-ink mb-2">{f.title}</h3>
-                        <p className="text-[14px] text-ink-3">{f.desc}</p>
-                      </motion.div>
-                    ))}
-                  </motion.div>
-                </div>
-              </section>
+          <WhyShowcase />
+        </div>
+      </section>
+      
             
         </>
           ) : (
