@@ -91,7 +91,7 @@ async def _fetch(client: httpx.AsyncClient, url: str):
             return url, []
         parsed = _parse_feed(r.text, url)
         if not parsed:
-            print(f"[feed] {url} ->解析 пусто (формат/пустой фид)")
+            print(f"[feed] {url} -> пустой фид (формат не распознан)")
         return url, parsed
     except Exception as e:
         print(f"[feed] {url} -> {type(e).__name__}: {e}")
@@ -176,11 +176,11 @@ async def get_stack_feed(stack: str | None, limit: int = 5, force: bool = False)
             row.items = items
             row.generated_at = datetime.utcnow()
         else:
-            # ничего не собрали — не морозим пустоту на 72ч, ретрай через час
+            if row.items is None:
+                row.items = []
+            # ничего не собрали — ретрай через час, а не через 72ч
             row.generated_at = datetime.utcnow() - timedelta(hours=TTL_HOURS - 1)
             print(f"[feed] stack={key}: пусто, мёртвые источники: {dead}")
-        elif row.items is None:
-            row.items = []
         row.dead_sources = dead
         await db.commit()
         await db.refresh(row)
