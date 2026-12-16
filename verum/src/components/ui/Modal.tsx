@@ -15,32 +15,33 @@ export function Modal({ children, onClose, size = "md" }: ModalProps) {
 
   useLayoutEffect(() => {
     const scrollY = window.scrollY;
-    const originalStyle = {
+    const orig = {
       position: document.body.style.position,
       top: document.body.style.top,
       width: document.body.style.width,
       overflow: document.body.style.overflow,
       paddingRight: document.body.style.paddingRight,
+      htmlOverflow: document.documentElement.style.overflow,
     };
     const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
     document.body.style.position = "fixed";
     document.body.style.top = `-${scrollY}px`;
     document.body.style.width = "100%";
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     if (scrollbarWidth > 0) document.body.style.paddingRight = `${scrollbarWidth}px`;
     return () => {
-      document.body.style.position = originalStyle.position;
-      document.body.style.top = originalStyle.top;
-      document.body.style.width = originalStyle.width;
-      document.body.style.overflow = originalStyle.overflow;
-      document.body.style.paddingRight = originalStyle.paddingRight;
-      requestAnimationFrame(() => {
-        window.scrollTo({ top: scrollY, left: 0, behavior: "instant" as ScrollBehavior });
-      });
+      document.body.style.position = orig.position;
+      document.body.style.top = orig.top;
+      document.body.style.width = orig.width;
+      document.body.style.overflow = orig.overflow;
+      document.body.style.paddingRight = orig.paddingRight;
+      document.documentElement.style.overflow = orig.htmlOverflow;
+      requestAnimationFrame(() => window.scrollTo({ top: scrollY, left: 0, behavior: "instant" as ScrollBehavior }));
     };
   }, []);
 
-  /* Колесо/тач: гасим прокрутку фона и панели, кроме внутренних скролл-зон */
+  /* Колесо/тач: фон не скроллится; внутри модалки скроллится только скроллируемая зона */
   useEffect(() => {
     const findScrollable = (start: HTMLElement | null): HTMLElement | null => {
       let el = start;
@@ -52,9 +53,9 @@ export function Modal({ children, onClose, size = "md" }: ModalProps) {
       return null;
     };
     const onWheel = (e: WheelEvent) => {
-      const target = e.target as HTMLElement;
-      if (!panelRef.current || !panelRef.current.contains(target)) { e.preventDefault(); return; }
-      const sc = findScrollable(target);
+      const t = e.target as HTMLElement;
+      if (!panelRef.current || !panelRef.current.contains(t)) { e.preventDefault(); return; }
+      const sc = findScrollable(t);
       if (!sc) { e.preventDefault(); return; }
       const atTop = sc.scrollTop <= 0 && e.deltaY < 0;
       const atBottom = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1 && e.deltaY > 0;
@@ -88,7 +89,7 @@ export function Modal({ children, onClose, size = "md" }: ModalProps) {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.3, ease: [0.16, 0.84, 0.44, 1] }}
         className={cn(
-          "bg-surface border border-line rounded-2xl w-full relative my-auto shadow-2xl",
+          "bg-surface border border-line rounded-[14px] w-full relative my-auto shadow-2xl",
           size === "sm" && "max-w-[420px]",
           size === "md" && "max-w-[560px]",
           size === "lg" && "max-w-[760px]"

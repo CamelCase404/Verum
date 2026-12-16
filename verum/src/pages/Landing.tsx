@@ -198,13 +198,6 @@ const WHY_US = [
   { icon: Users, title: "Реальные инженеры", desc: "Вайбкодеры отсеиваются на этапе теста." },
 ];
 
-const COMPARISON = [
-  ["Резюме накручиваются", "Метрики + запись теста"],
-  ["2–3 недели на скрининг", "3 дня до финалиста"],
-  ["Тимлид на 20 собеседованиях", "Только финальные встречи"],
-  ["Вайбкодеры проходят фильтр", "Античит + модерация"],
-  ["Субъективное мнение", "100-балльная шкала"],
-];
 
 const TEST_STAGES = [
   { num: "01", title: "AI-Driven Prompting", desc: "Написание ТЗ для ИИ-копилота под Highload", time: "15 мин", icon: Brain },
@@ -218,13 +211,12 @@ const TEST_RESULTS = [
   { icon: Star, title: "Грейд кандидата", desc: "Junior, Middle, Senior или Reject — по реальным ответам." },
   { icon: Layers, title: "Разбивка по компетенциям", desc: "5 осей: архитектура, код, работа с ИИ, adaptability, soft skills." },
   { icon: MessageSquare, title: "Резюме и рекомендация", desc: "Текст от ИИ-судьи: сильные стороны, пробелы, вердикт." },
-  { icon: Eye, title: "Запись видео", desc: "Полное видео собеседования с записью экрана и камеры." },
-  { icon: Clock, title: "Тайм-коды аномалий", desc: "Модератор видит только подозрительные секунды." },
+    { icon: Clock, title: "Тайм-коды аномалий", desc: "Модератор видит только подозрительные секунды." },
 ];
 
-const NAV_METHODS = [
-  { badge: "Способ 1", title: "Интеграция для своих кандидатов", desc: "Уже нашли человека сами (на hh.ru, по рекомендациям)? Отправьте ему ссылку на тест — он пройдёт его заново под вашу вакансию.", icon: ExternalLink, featured: true, steps: ["Создаёте вакансию в ЛК Верума", "Получаете короткую ссылку /v/abc123", "Отправляете ссылку кандидату", "Кандидат проходит тест за 45–60 минут", "Составляется топ откликов на вакансию", "Открываете контакты только прошедших"] },
-  { badge: "Способ 2", title: "Найм из базы Верум", desc: "Алгоритм сам подбирает кандидатов по вашим требованиям. Вы открываете контакты только тех, кто подошёл.", icon: UserPlus, featured: false, steps: ["Заполняете профиль компании в Веруме", "В поиске указываете стек, грейд, вилку", "Алгоритм подбирает по 7 осям матчинга", "Смотрите профили: балл, видео, компетенции", "Открываете контакты за токены", "Связываетесь с кандидатом напрямую"] },
+const METHODS = [
+  { badge: "Способ 1", title: "Интеграция для своих кандидатов", desc: "Уже нашли человека сами — отправьте ему ссылку на тест: он пройдёт его заново под вашу вакансию. Без резюме, созвонов и лишних кругов.", img: "/3dModels/Integration.png" },
+  { badge: "Способ 2", title: "Найм из базы Верум", desc: "Алгоритм подбирает инженеров по семи осям матчинга, вы открываете контакты только тех, кто подошёл. Ниже — справка, сколько стоит найм и сколько вы экономите.", img: "/3dModels/bdVacancy.png" },
 ];
 
 const TOKEN_COSTS = [
@@ -279,8 +271,7 @@ const RESULT_DETAILS: Record<string, string[]> = {
   "Грейд кандидата": ["Junior / Middle / Senior / Reject", "Обоснование грейда в отчёте"],
   "Разбивка по компетенциям": ["Архитектура, код, работа с ИИ", "Adaptability и soft skills"],
   "Резюме и рекомендация": ["Сильные стороны и пробелы", "Готовый текст для HR"],
-  "Запись видео": ["Экран и камера синхронно", "Доступ только у компании"],
-  "Тайм-коды аномалий": ["Метки подозрительных секунд", "Модератор смотрит только их"],
+    "Тайм-коды аномалий": ["Метки подозрительных секунд", "Модератор смотрит только их"],
 };
 
 function ResultsWheel() {
@@ -690,99 +681,186 @@ function StepsShowcase() {
   );
 }
 
-const COMPARE_CRITERIA = ["Доверие к профилю", "Срок скрининга", "Нагрузка на тимлида", "Фильтр вайбкодеров", "Объективность оценки"];
 
-function ComparisonTable() {
-  return (
-    <div className="overflow-x-auto rounded-[16px] border border-line bg-surface [scrollbar-width:thin] [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-accent/40">
-      <table className="w-full min-w-[680px] border-collapse text-left">
-        <thead>
-          <tr className="border-b border-line">
-            <th className="p-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-3 w-[30%]">Критерий</th>
-            <th className="p-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-3 w-[35%]">Обычный найм</th>
-            <th className="p-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-accent w-[35%] bg-accent/5 border-l border-line">С Верум</th>
-          </tr>
-        </thead>
-        <tbody>
-          {COMPARISON.map((row, i) => (
-            <tr key={i} className={`border-b border-line last:border-b-0 ${i % 2 ? "bg-surface-2/40" : ""}`}>
-              <td className="p-5 text-[14px] font-semibold text-ink">{COMPARE_CRITERIA[i]}</td>
-              <td className="p-5">
-                <span className="flex items-start gap-2.5 text-[14px] text-ink-3">
-                  <XCircle size={16} className="shrink-0 mt-0.5 text-[#e5484d]" />{row[0]}
-                </span>
-              </td>
-              <td className="p-5 bg-accent/5 border-l border-line">
-                <span className="flex items-start gap-2.5 text-[14px] font-semibold text-ink">
-                  <Check size={16} className="shrink-0 mt-0.5 text-accent" />{row[1]}
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
 
 const COMP_POS = [{ x: 50, y: 8 }, { x: 90, y: 38 }, { x: 74, y: 84 }, { x: 26, y: 84 }, { x: 10, y: 38 }];
 function CompetencyExplorer() {
-  const [active, setActive] = useState<number | null>(null);
-  const cur = active === null ? null : COMPETENCIES[active];
-  const n = COMP_POS.length;
+  const [active, setActive] = useState(0);
+  const [hover, setHover] = useState<number | null>(null);
+  const idx = hover ?? active;
+  const n = COMPETENCIES.length;
+  useEffect(() => {
+    if (hover !== null) return;
+    const t = window.setInterval(() => setActive((a) => (a + 1) % n), 4200);
+    return () => window.clearInterval(t);
+  }, [hover, n]);
+  const maxW = Math.max(...COMPETENCIES.map((c) => c.weight));
+  const pts = COMPETENCIES.map((c, i) => `${50 + (COMP_POS[i].x - 50) * (c.weight / maxW)},${50 + (COMP_POS[i].y - 50) * (c.weight / maxW)}`).join(" ");
+  const outer = COMP_POS.map((pp) => `${pp.x},${pp.y}`).join(" ");
+  const cur = COMPETENCIES[idx];
+  const w = useTween(cur.weight);
   return (
     <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-      {/* паутина: узлы по кругу, линии только между соседями — без пентаграммы */}
-      <div className="relative mx-auto aspect-square w-full max-w-[440px]">
+      <div className="relative mx-auto aspect-square w-full max-w-[460px]">
         <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
-          {COMP_POS.map((pp, i) => {
-            const q = COMP_POS[(i + 1) % n];
-            return (
-              <line key={i} x1={pp.x} y1={pp.y} x2={q.x} y2={q.y}
-                stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke"
-                className="text-line" opacity={0.6} />
-            );
-          })}
-          <circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" className="text-line" strokeWidth="0.4" strokeDasharray="2 3" opacity={0.5} />
+          {COMP_POS.map((pp, i) => (
+            <line key={i} x1={50} y1={50} x2={pp.x} y2={pp.y} stroke="currentColor" className="text-line-2" strokeWidth={0.4} opacity={0.6} vectorEffect="non-scaling-stroke" />
+          ))}
+          <polygon points={outer} fill="none" stroke="currentColor" className="text-line-2" strokeWidth={0.4} strokeDasharray="2 3" opacity={0.5} />
+          <polygon points={pts} fill="currentColor" fillOpacity={0.14} stroke="currentColor" className="text-accent" strokeWidth={0.9} vectorEffect="non-scaling-stroke" />
         </svg>
-        <div className="absolute left-1/2 top-1/2 flex h-[96px] w-[96px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-line bg-surface">
-          <span className="font-heading text-[24px] font-extrabold leading-none text-accent">100</span>
-          <span className="text-[9px] uppercase tracking-[0.2em] text-ink-4">баллов</span>
-        </div>
-        {COMPETENCIES.map((c, i) => (
-          <button key={c.title} type="button" aria-label={c.title}
-            onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onClick={() => setActive(i)}
-            className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2"
-            style={{ left: `${COMP_POS[i].x}%`, top: `${COMP_POS[i].y}%` }}>
-            <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full border border-line bg-surface text-accent transition-transform duration-300 group-hover:scale-110">
-              <c.icon size={20} />
-            </span>
-            <span className="whitespace-nowrap text-[11px] font-semibold text-ink-3">{c.title}</span>
-          </button>
-        ))}
+        {COMPETENCIES.map((c, i) => {
+          const on = i === idx;
+          return (
+            <button key={c.title} type="button" aria-label={c.title}
+              onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onClick={() => setActive(i)}
+              className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5"
+              style={{ left: `${COMP_POS[i].x}%`, top: `${COMP_POS[i].y}%` }}>
+              <span className={`flex h-12 w-12 items-center justify-center rounded-full border transition-all duration-300 group-hover:scale-110 ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-accent"}`}>
+                <c.icon size={19} />
+              </span>
+              <span className={`whitespace-nowrap text-[12.5px] font-semibold ${on ? "text-ink" : "text-ink-3"}`}>{c.title}</span>
+              <span className={`text-[13px] font-bold tabular-nums ${on ? "text-accent" : "text-ink-4"}`}>{c.weight}%</span>
+            </button>
+          );
+        })}
       </div>
-
-      {/* справа — только текст и описание */}
-      <div className="flex min-h-[150px] items-center">
+      <div className="min-h-[280px]">
         <AnimatePresence mode="wait" initial={false}>
-          {cur ? (
-            <motion.div key={cur.title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25, ease: EASE }} className="w-full">
-              <div className="mb-3 flex items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent"><cur.icon size={20} /></span>
-                <div className="min-w-0">
-                  <h3 className="font-heading text-[20px] font-bold leading-tight text-ink md:text-[24px]">{cur.title}</h3>
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-4">{cur.short} · {cur.weight}% веса</div>
-                </div>
+          <motion.div key={cur.title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25, ease: EASE }} className="w-full">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px]" style={{ background: `${cur.tone}1f`, color: cur.tone }}><cur.icon size={21} /></span>
+              <div className="min-w-0">
+                <h3 className="font-heading text-[21px] font-bold leading-tight text-ink">{cur.title}</h3>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-4">{cur.short}</div>
               </div>
-              <p className="text-[15px] leading-relaxed text-ink-2 md:text-[17px]">{cur.desc}</p>
-            </motion.div>
-          ) : (
-            <motion.div key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-              <p className="text-[14px] text-ink-4">Наведи на узел — справа появится описание компетенции</p>
-            </motion.div>
-          )}
+              <div className="ml-auto text-right">
+                <div className="font-heading text-[34px] font-extrabold leading-none tabular-nums" style={{ color: cur.tone }}>{Math.round(w)}%</div>
+                <div className="text-[10.5px] uppercase tracking-[0.16em] text-ink-4">вес в грейде</div>
+              </div>
+            </div>
+            <div className="mb-4 h-2 w-full overflow-hidden rounded-full bg-surface-2">
+              <div className="h-full rounded-full transition-none" style={{ width: `${(w / 30) * 100}%`, background: cur.tone }} />
+            </div>
+            <p className="mb-5 text-[15px] leading-relaxed text-ink-2 md:text-[16.5px]">{cur.desc}</p>
+            <div className="mb-3 grid grid-cols-2 gap-6">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-4 mb-1">Порог нормы</div>
+                <div className="font-heading text-[20px] font-extrabold tabular-nums">75<span className="text-ink-4 text-[14px]">/100</span></div>
+              </div>
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-4 mb-1">Критериев проверки</div>
+                <div className="font-heading text-[20px] font-extrabold tabular-nums">{cur.checks.length}</div>
+              </div>
+            </div>
+            <ul className="space-y-1.5">
+              {cur.checks.map((c: string) => (
+                <li key={c} className="flex items-start gap-2.5 text-[13.5px] text-ink-3">
+                  <Check size={14} className="mt-[3px] shrink-0 text-accent" />{c}
+                </li>
+              ))}
+            </ul>
+          </motion.div>
         </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+function useTween(target: number, dur = 700) {
+  const [v, setV] = useState(target);
+  const fromRef = useRef(target);
+  useEffect(() => {
+    const from = fromRef.current;
+    if (from === target) return;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      const val = from + (target - from) * e;
+      fromRef.current = val;
+      setV(val);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, dur]);
+  return v;
+}
+
+function HireCalc() {
+  const [grade, setGrade] = useState<"Junior" | "Middle" | "Senior">("Middle");
+  const base: Record<string, number> = { Junior: 60000, Middle: 150000, Senior: 250000 };
+  const tokens: Record<string, number> = { Junior: 100, Middle: 200, Senior: 350 };
+  const rate = Math.round(base[grade] / 160);
+  const tokenPrice = 3;
+  const verum = tokens[grade] * tokenPrice + 2 * rate;
+  const usual = 20 * rate;
+  const save = Math.max(0, usual - verum);
+  return (
+    <div className="mt-8 rounded-[14px] border border-line bg-surface p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <h4 className="font-heading text-[16px] font-bold">Справка: сколько стоит нанять</h4>
+        <div className="flex gap-1.5">
+          {(["Junior", "Middle", "Senior"] as const).map((g) => (
+            <button key={g} onClick={() => setGrade(g)}
+              className={`px-3 py-1.5 rounded-[10px] text-[12.5px] font-semibold transition-colors ${grade === g ? "bg-accent text-white" : "bg-surface-2 border border-line text-ink-3 hover:text-ink"}`}>
+              {g}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="space-y-2.5 text-[14px]">
+        <div className="flex justify-between gap-4"><span className="text-ink-3">Открытие контакта: {tokens[grade]} токенов ≈</span><span className="font-semibold">{(tokens[grade] * tokenPrice).toLocaleString("ru-RU")} ₽</span></div>
+        <div className="flex justify-between gap-4"><span className="text-ink-3">Время тимлида: ~2 часа × {rate.toLocaleString("ru-RU")} ₽/час</span><span className="font-semibold">{(2 * rate).toLocaleString("ru-RU")} ₽</span></div>
+        <div className="flex justify-between gap-4 border-t border-line pt-2.5"><span className="text-ink-3">Найм через Верум</span><span className="font-heading font-extrabold text-[16px]">{verum.toLocaleString("ru-RU")} ₽</span></div>
+        <div className="flex justify-between gap-4"><span className="text-ink-3">Обычный скрининг: ~20 часов × {rate.toLocaleString("ru-RU")} ₽/час</span><span className="font-semibold text-ink-2">{usual.toLocaleString("ru-RU")} ₽</span></div>
+        <div className="flex justify-between gap-4 rounded-[10px] bg-accent/10 border border-accent/30 px-3 py-2.5">
+          <span className="font-semibold text-accent">Экономия</span>
+          <span className="font-heading font-extrabold text-accent text-[16px]">≈ {save.toLocaleString("ru-RU")} ₽ и 12–17 дней</span>
+        </div>
+      </div>
+      <p className="mt-4 text-[12px] leading-relaxed text-ink-4">
+        Расчёт: час тимлида = зарплата грейда / 160 ч; токен ≈ 3 ₽ (тариф Start: 5 000 токенов за 15 000 ₽). Часы — метрики продукта.
+      </p>
+    </div>
+  );
+}
+
+function MethodsShowcase() {
+  const [idx, setIdx] = useState(0);
+  const n = METHODS.length;
+  const go = (d: number) => setIdx((i) => (i + d + n) % n);
+  const m = METHODS[idx];
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-start">
+      <div className="relative h-[280px] md:h-[340px]">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.img key={m.img} src={m.img} alt={m.title}
+            initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 16 }}
+            transition={{ duration: 0.28, ease: EASE }}
+            loading="eager" decoding="async"
+            className="absolute inset-0 m-auto h-full w-auto max-w-full object-contain drop-shadow-2xl" />
+        </AnimatePresence>
+      </div>
+      <div>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={m.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.26, ease: EASE }}>
+            <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent mb-3">{m.badge}</div>
+            <h3 className="font-heading text-[24px] md:text-[30px] font-bold mb-4">{m.title}</h3>
+            <p className="text-[16px] md:text-[18px] leading-relaxed text-ink-2">{m.desc}</p>
+            {idx === 1 && <HireCalc />}
+          </motion.div>
+        </AnimatePresence>
+        <div className="mt-8 flex items-center gap-3">
+          <button onClick={() => go(-1)} aria-label="Предыдущий способ" className="w-11 h-11 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors"><ChevronLeft size={19} /></button>
+          <button onClick={() => go(1)} aria-label="Следующий способ" className="w-11 h-11 rounded-full border border-line bg-surface flex items-center justify-center text-ink-2 hover:text-accent hover:border-accent/60 transition-colors"><ChevronRight size={19} /></button>
+          <div className="ml-2 flex gap-1.5">
+            {METHODS.map((_, i) => (<button key={i} aria-label={`Способ ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -908,34 +986,13 @@ export function Landing() {
               </section>
 
               <SectionDivider icon={ExternalLink} />
-              <section className="pt-4 md:pt-6 pb-16 md:pb-24">
-                <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
-                  <div className="text-center mb-10"><AccentTitle>Как нанимать через Верум</AccentTitle></div>
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5 mb-5">
-                    {NAV_METHODS.map((method, idx) => (
-                      <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} key={idx} className={`rounded-[14px] p-7 border ${method.featured ? "border-2 border-accent bg-surface" : "border-line bg-surface"}`}>
-                        <div className="flex items-center gap-2.5 mb-4">
-                          <div className={`w-10 h-10 rounded-md flex items-center justify-center ${method.featured ? "bg-accent text-white" : "bg-accent/10 text-accent"}`}><method.icon size={20} /></div>
-                          <div>
-                            <div className={`text-[11px] font-bold uppercase ${method.featured ? "text-accent" : "text-ink-3"}`}>{method.badge}</div>
-                            <h3 className="font-heading text-[18px] font-bold text-ink">{method.title}</h3>
-                          </div>
-                        </div>
-                        <p className="text-[14px] text-ink-2 mb-5">{method.desc}</p>
-                        <ol className="space-y-2">{method.steps.map((text, i) => (<li key={i} className="flex items-start gap-2.5"><span className={`w-5 h-5 rounded-sm text-[11px] font-bold flex items-center justify-center shrink-0 ${method.featured ? "bg-accent text-white" : "bg-surface-2 text-ink-2"}`}>{i + 1}</span><span className="text-[14px] text-ink-2">{text}</span></li>))}</ol>
-                      </motion.div>
-                    ))}
-                  </div>
-                  <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={viewportConfig} className="bg-surface border border-line rounded-[14px] p-7">
-                    <h3 className="font-heading text-[18px] font-bold text-ink mb-5">Стоимость открытия контактов</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {TOKEN_COSTS.map((item, i) => (<div key={i} className="bg-surface-2 border border-line rounded-lg p-5 text-center"><div className="text-[11px] font-semibold uppercase tracking-wider text-accent mb-2">{item.grade}</div><div className="font-heading text-[22px] font-extrabold text-ink">{item.tokens}</div></div>))}
-                    </div>
-                  </motion.div>
-                </div>
-              </section>
-
-              <SectionDivider icon={ShieldCheck} />
+      <section className="pt-4 md:pt-6 pb-16 md:pb-24">
+        <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
+          <div className="text-center mb-12"><AccentTitle>Как нанимать через Верум</AccentTitle></div>
+          <MethodsShowcase />
+        </div>
+      </section>
+      <SectionDivider icon={ShieldCheck} />
               <section className="pt-4 md:pt-6 pb-16 md:pb-24">
                 <div className="max-w-[1360px] mx-auto px-3 md:px-5 lg:px-8">
                   <div className="mb-12"><AccentTitle>Технология, которая заменяет 20 часов собеседований</AccentTitle></div>
@@ -950,13 +1007,7 @@ export function Landing() {
                   </motion.div>
                 </div>
               </section>
-            <SectionDivider icon={Scale} />
-          <section className="pt-4 md:pt-6 pb-16 md:pb-24">
-            <div className="max-w-[1160px] mx-auto px-3 md:px-5 lg:px-8">
-              <div className="text-center mb-10"><AccentTitle>Верум vs Обычный найм</AccentTitle></div>
-              <ComparisonTable />
-            </div>
-          </section>
+            
         </>
           ) : (
             <>

@@ -15,6 +15,19 @@ export function Nav() {
     const { toggleDrawer, user, theme } = useAppStore();
     const [unreadCount, setUnreadCount] = useState(0);
     const isAnimatingRef = useRef(false);
+    const [hidden, setHidden] = useState(false);
+    const lastY = useRef(0);
+
+    useEffect(() => {
+        const onScroll = () => {
+            const y = window.scrollY;
+            if (y > 260 && y > lastY.current + 6) setHidden(true);
+            else if (y < lastY.current - 6 || y <= 140) setHidden(false);
+            lastY.current = y;
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, []);
 
     useEffect(() => {
         if (!user) {
@@ -127,7 +140,7 @@ export function Nav() {
 
     return (
         // Убрали max-w-[1280px], чтобы шапка растянулась на всю ширину, и добавили px-6
-        <header className="sticky top-0 z-40 w-full border-b border-line bg-bg shadow-sm">
+        <header className={`sticky top-0 z-40 w-full border-b border-line bg-bg shadow-sm transition-transform duration-300 ${hidden ? "-translate-y-full" : "translate-y-0"}`}>
             <div className="w-full px-2 sm:px-4 md:px-8 h-14 md:h-16 flex items-center justify-between gap-2">
                 {/* ЛЕВАЯ СТОРОНА: Бургер и Лого */}
                 <div className="flex items-center gap-4">

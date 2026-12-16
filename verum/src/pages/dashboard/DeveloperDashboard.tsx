@@ -63,7 +63,6 @@ function SkillRadar({ scores, gaps, materials }: { scores: Record<string, number
   const curScore = cur ? scores[cur.key] || 0 : 0;
   const curGap = cur ? gapFor(cur.key, gaps) : null;
   const curMats = cur ? materials[cur.key] || [] : [];
-
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] gap-8 lg:gap-14 items-center">
       <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }}
@@ -92,7 +91,6 @@ function SkillRadar({ scores, gaps, materials }: { scores: Record<string, number
           );
         })}
       </motion.div>
-
       <div className="min-h-[230px] flex items-center">
         <AnimatePresence mode="wait" initial={false}>
           {cur ? (
@@ -288,25 +286,21 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                         <Pencil size={13} /> Редактировать
                       </button>
                     } />
-                    <div className="flex items-start gap-6">
-                      <div className="w-[92px] h-[92px] rounded-full overflow-hidden bg-accent flex items-center justify-center font-bold text-white text-[28px] shrink-0">
-                        {backendUser?.avatar_url ? <img src={backendUser.avatar_url} alt="" className="w-full h-full object-cover" /> : initials}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-3">
-                          <h2 className="font-heading text-[24px] font-bold">{backendUser?.full_name || "Разработчик"}</h2>
-                          {isTested && <span className="px-3 py-1 rounded-[8px] bg-accent/15 text-accent text-[12.5px] font-bold">{skills.final_grade}</span>}
+                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-10 lg:gap-14 items-start">
+                      <div>
+                        <div className="w-[104px] h-[104px] rounded-full overflow-hidden bg-accent flex items-center justify-center font-bold text-white text-[30px] mb-4">
+                          {backendUser?.avatar_url ? <img src={backendUser.avatar_url} alt="" className="w-full h-full object-cover" /> : initials}
                         </div>
-                        <div className="text-[14px] text-ink-4 mt-0.5">{backendUser?.github_username ? `@${backendUser.github_username}` : "@username"}</div>
-                        <p className="text-[16px] leading-relaxed text-ink-2 mt-3 [overflow-wrap:anywhere]">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h2 className="font-heading text-[22px] font-bold">{backendUser?.full_name || "Разработчик"}</h2>
+                          {isTested && <span className="px-2.5 py-1 rounded-[8px] bg-accent/15 text-accent text-[12px] font-bold">{skills.final_grade}</span>}
+                        </div>
+                        <div className="text-[13.5px] text-ink-4 mt-1">{backendUser?.github_username ? `@${backendUser.github_username}` : "@username"}</div>
+                        <p className="text-[15px] leading-relaxed text-ink-2 mt-4 [overflow-wrap:anywhere]">
                           {backendUser?.bio || "Добавьте описание своего опыта в настройках профиля."}
                         </p>
                       </div>
-                    </div>
-
-                    <div className="mt-12">
-                      <SectionHead title="Данные" />
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-14 gap-y-7">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-6">
                         <div>
                           <div className="text-[13.5px] text-ink-4 mb-1">Уровень</div>
                           <div className="text-[18px] font-semibold text-accent">{isTested ? skills.final_grade : "не подтверждён"}</div>
@@ -358,7 +352,6 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                         <div className="font-heading text-[38px] font-extrabold leading-none">#{backendUser?.top_rank || "—"}</div>
                       </div>
                     </div>
-
                     <div className="mt-12">
                       <SectionHead title="Вакансии и кейсы под ваш стек" right={<span className="text-[13px] text-ink-4">за последние 24 часа</span>} />
                       {recommendedJobs.length > 0 ? (
@@ -392,7 +385,6 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                         <p className="text-[14.5px] text-ink-3">{isTested ? "Пока нет новых задач под ваш стек." : "Пройдите тест, чтобы получать рекомендации."}</p>
                       )}
                     </div>
-
                     <div className="mt-12">
                       <SectionHead title="Новости по стеку" right={<span className="text-[13px] text-ink-4">обновление раз в 2–3 дня</span>} />
                       {stackNews.length > 0 ? (
@@ -449,11 +441,9 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                             </button>
                           )}
                         </div>
-
                         <div className="mt-10">
                           <SkillRadar scores={scores} gaps={gaps} materials={materials} />
                         </div>
-
                         {skills.summary && (
                           <div className="mt-12">
                             <SectionHead icon={Brain} title="Вердикт ИИ" />
@@ -466,7 +456,6 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                             )}
                           </div>
                         )}
-
                         {(skills.strengths?.length > 0 || gaps.length > 0) && (
                           <div className="mt-12">
                             <SectionHead icon={CheckCircle2} title="Сильные стороны и зоны роста" />
@@ -482,7 +471,6 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                             </div>
                           </div>
                         )}
-
                         {skills.chat_history?.length > 0 && (
                           <details className="mt-12">
                             <summary className="cursor-pointer text-[15px] font-semibold flex items-center justify-between border-b border-line pb-3">
@@ -545,7 +533,6 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                     ) : (
                       <p className="text-[14.5px] text-ink-3">Пока нет проектов. <button onClick={() => { setEditingProject(null); setIsProjectModalOpen(true); }} className="text-accent font-semibold hover:underline">Создать первый</button></p>
                     )}
-
                     <div className="mt-12">
                       <SectionHead icon={Github} title="GitHub" right={githubData ? <span className="text-[13.5px] text-ink-4">@{githubData.username}</span> : undefined} />
                       {githubData ? (
