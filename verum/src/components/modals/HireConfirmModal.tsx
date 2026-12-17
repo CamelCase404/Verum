@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useModalScrollLock } from "@/hooks/useModalScrollLock";
 import { motion } from "framer-motion";
 import { X, Loader2, ShieldCheck, Lock, Database, MessageSquare } from "lucide-react";
 import { companyApi } from "@/api";
@@ -17,6 +18,7 @@ export function HireConfirmModal({
     onConfirm: () => void;
     loading: boolean;
 }) {
+    useModalScrollLock();
     const navigate = useNavigate();
     const backendUser = useAppStore((s) => s.backendUser);
     const setBackendUser = useAppStore((s) => s.setBackendUser);

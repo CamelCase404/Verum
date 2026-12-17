@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { useModalScrollLock } from "@/hooks/useModalScrollLock";
 import { motion } from "framer-motion";
 import { X, Loader2, UploadCloud, Banknote, Briefcase } from "lucide-react";
 import { authApi } from "@/api";
@@ -13,6 +14,7 @@ export function EditProfileModal({
     backendUser: any;
     onRefresh: () => void;
 }) {
+    useModalScrollLock();
     const [fullName, setFullName] = useState(backendUser?.full_name || "");
     const [bio, setBio] = useState(backendUser?.bio || "");
     const [avatarPreview, setAvatarPreview] = useState(
@@ -110,6 +112,7 @@ export function EditProfileModal({
             });
 
             toast("Профиль обновлен", "success");
+            window.dispatchEvent(new CustomEvent("verum-profile-updated"));
             onRefresh();
             onClose();
         } catch (e: any) {

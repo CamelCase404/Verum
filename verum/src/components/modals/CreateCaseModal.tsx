@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useModalScrollLock } from "@/hooks/useModalScrollLock";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Loader2, Sparkles, ChevronDown, Check } from "lucide-react";
 import { authApi } from "@/api";
@@ -51,6 +52,7 @@ const STACK_MAX_LANGS: Record<string, number> = {
 };
 
 export function CreateCaseModal({ onClose, backendUser, onRefresh }: { onClose: () => void, backendUser: any, onRefresh: () => void }) {
+    useModalScrollLock();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [stack, setStack] = useState("Frontend");

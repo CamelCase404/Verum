@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useModalScrollLock } from "@/hooks/useModalScrollLock";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Loader2, Play } from "lucide-react";
@@ -12,6 +13,7 @@ export function InterviewModal({
     onClose: () => void;
     jobId?: string | null;
 }) {
+    useModalScrollLock();
     const { updateProfile, theme } = useAppStore();
     const [step, setStep] = useState<"start" | "loading">("start");
 

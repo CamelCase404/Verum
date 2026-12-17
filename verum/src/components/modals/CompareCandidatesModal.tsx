@@ -1,9 +1,11 @@
 import { useEffect } from "react";
+import { useModalScrollLock } from "@/hooks/useModalScrollLock";
 import { motion } from "framer-motion";
 import { X, ShieldCheck, Github, Star, CheckCircle2 } from "lucide-react";
 
 export function CompareCandidatesModal({
  candidates, onClose }: { candidates: any[], onClose: () => void }) {
+    useModalScrollLock();
   // Блокировка скролла на мобильных (предотвращает баг с прыжком страницы)
   useEffect(() => {
     document.body.style.overflow = 'hidden';

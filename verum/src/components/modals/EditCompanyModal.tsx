@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { useModalScrollLock } from "@/hooks/useModalScrollLock";
 import { motion } from "framer-motion";
 import { X, Loader2, UploadCloud } from "lucide-react";
 import { authApi } from "@/api";
@@ -6,6 +7,7 @@ import { toast } from "@/components/layout/ToastContainer";
 
 export function EditCompanyModal({
  onClose, backendUser, onRefresh }: { onClose: () => void, backendUser: any, onRefresh: () => void }) {
+    useModalScrollLock();
 
   const [fullName, setFullName] = useState(backendUser?.full_name || "");
   const [bio, setBio] = useState(backendUser?.bio || "");

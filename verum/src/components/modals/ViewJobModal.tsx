@@ -1,7 +1,9 @@
+import { useModalScrollLock } from "@/hooks/useModalScrollLock";
 import { Modal } from "@/components/ui/Modal";
 import { Briefcase, Banknote, MapPin, Layers } from "lucide-react";
 
 export function ViewJobModal({ job, companyName, onClose }: { job: any; companyName: string; onClose: () => void }) {
+    useModalScrollLock();
     return (
         <Modal onClose={onClose} size="md">
             <div className="p-6 sm:p-8">
