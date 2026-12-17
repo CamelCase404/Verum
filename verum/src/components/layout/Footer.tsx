@@ -8,7 +8,10 @@ export function Footer() {
                 <Reveal>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-8 md:gap-12 mb-12">
                         <div className="md:col-span-2">
-                            <Link to="/" className="font-heading font-extrabold text-2xl tracking-tight mb-4 inline-block text-ink">
+                            <Link
+                                to="/"
+                                className="font-heading font-extrabold text-2xl tracking-tight mb-4 inline-block text-ink"
+                            >
                                 Верум<span className="text-accent">.</span>
                             </Link>
                             <p className="text-[14px] text-ink-3 max-w-[38ch] leading-relaxed mb-5 font-medium">
@@ -23,13 +26,22 @@ export function Footer() {
                             <h5 className="text-[12px] font-bold uppercase tracking-wider text-ink-4 mb-5 font-heading">
                                 Клиентам
                             </h5>
-                            <Link to="/clients" className="block text-[14px] font-medium text-ink-2 py-1.5 hover:text-accent transition-colors">
+                            <Link
+                                to="/clients"
+                                className="block text-[14px] font-medium text-ink-2 py-1.5 hover:text-accent transition-colors"
+                            >
                                 Для компаний
                             </Link>
-                            <Link to="/pricing" className="block text-[14px] font-medium text-ink-2 py-1.5 hover:text-accent transition-colors">
+                            <Link
+                                to="/pricing"
+                                className="block text-[14px] font-medium text-ink-2 py-1.5 hover:text-accent transition-colors"
+                            >
                                 Как зарабатываем
                             </Link>
-                            <Link to="/cases" className="block text-[14px] font-medium text-ink-2 py-1.5 hover:text-accent transition-colors">
+                            <Link
+                                to="/cases"
+                                className="block text-[14px] font-medium text-ink-2 py-1.5 hover:text-accent transition-colors"
+                            >
                                 Кейсы
                             </Link>
                         </div>
@@ -37,14 +49,17 @@ export function Footer() {
                             <h5 className="text-[12px] font-bold uppercase tracking-wider text-ink-4 mb-5 font-heading">
                                 Специалистам
                             </h5>
-                            <Link to="/specialists" className="block text-[14px] font-medium text-ink-2 py-1.5 hover:text-accent transition-colors">
+                            <Link
+                                to="/specialists"
+                                className="block text-[14px] font-medium text-ink-2 py-1.5 hover:text-accent transition-colors"
+                            >
                                 Для специалистов
                             </Link>
-                            <Link to="/how" className="block text-[14px] font-medium text-ink-2 py-1.5 hover:text-accent transition-colors">
+                            <Link
+                                to="/how"
+                                className="block text-[14px] font-medium text-ink-2 py-1.5 hover:text-accent transition-colors"
+                            >
                                 Как работает
-                            </Link>
-                            <Link to="/blog" className="block text-[14px] font-medium text-ink-2 py-1.5 hover:text-accent transition-colors">
-                                Блог
                             </Link>
                         </div>
                     </div>
@@ -52,8 +67,18 @@ export function Footer() {
                 <div className="pt-8 border-t border-line/50 flex justify-between items-center text-[13px] font-medium text-ink-3 flex-wrap gap-4">
                     <span>© 2026 Верум. Все права защищены.</span>
                     <div className="flex gap-6">
-                        <Link to="/privacy" className="hover:text-ink transition-colors">Политика конфиденциальности</Link>
-                        <Link to="/terms" className="hover:text-ink transition-colors">Оферта</Link>
+                        <Link
+                            to="/privacy"
+                            className="hover:text-ink transition-colors"
+                        >
+                            Политика конфиденциальности
+                        </Link>
+                        <Link
+                            to="/terms"
+                            className="hover:text-ink transition-colors"
+                        >
+                            Оферта
+                        </Link>
                     </div>
                 </div>
             </div>
