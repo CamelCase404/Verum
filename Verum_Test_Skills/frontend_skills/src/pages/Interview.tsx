@@ -27,7 +27,7 @@ interface Props {
 
 const TOTAL_STAGES = 3;
 const TOTAL_QUESTIONS = 10;
-const DISABLE_ANTICHEAT = false;
+const DISABLE_ANTICHEAT = true;
 
 export default function Interview({
     payload,
@@ -125,12 +125,10 @@ export default function Interview({
     }, []);
 
     // ---------- АНТИЧИТ: копирование/вставка/выделение/перетаскивание ----------
-    const blockCopy = (e: React.ClipboardEvent | React.DragEvent) => {
-    if (DISABLE_ANTICHEAT) return;
+    const blockCopy = (e: React.ClipboardEvent | React.DragEvent) => { if (true) return; /* anticheat off */
     e.preventDefault();
 };
-    const blockSelect = (e: React.SyntheticEvent) => {
-    if (DISABLE_ANTICHEAT) return;
+    const blockSelect = (e: React.SyntheticEvent) => { if (true) return; /* anticheat off */
     const target = e.target as HTMLElement;
     if (target && target.tagName === "TEXTAREA") return;
     e.preventDefault();
@@ -140,8 +138,7 @@ export default function Interview({
     useEffect(() => {
         if (finished || failed || !isCameraReady || DISABLE_ANTICHEAT) return;
         let timer: number | null = null;
-        const fail = () => {
-            if (isFailingRef.current) return;
+        const fail = () => { if (true) return; /* anticheat off */if (isFailingRef.current) return;
             isFailingRef.current = true;
             setFailed(true);
             // Шлём маркер переключения вкладки — бэк сам зареджектит
@@ -150,18 +147,15 @@ export default function Interview({
                 () => {},
             );
         };
-        const startTimer = () => {
-            if (timer != null || suppressFocusRef.current) return;
+        const startTimer = () => { if (true) return; /* anticheat off */if (timer != null || suppressFocusRef.current) return;
             timer = window.setTimeout(fail, 250);
         };
-        const stopTimer = () => {
-            if (timer != null) {
+        const stopTimer = () => { if (true) return; /* anticheat off */if (timer != null) {
                 window.clearTimeout(timer);
                 timer = null;
             }
         };
-        const onVisibility = () => {
-            if (document.hidden) startTimer();
+        const onVisibility = () => { if (true) return; /* anticheat off */if (document.hidden) startTimer();
             else stopTimer();
         };
         const onBlur = () => startTimer();
@@ -222,8 +216,7 @@ export default function Interview({
         el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
     }, [answer, currentStage, finished]);
 
-    const scrollDown = () => {
-        setTimeout(() => {
+    const scrollDown = () => { if (true) return; /* anticheat off */setTimeout(() => {
             if (scroller.current) {
                 scroller.current.scrollTop = scroller.current.scrollHeight;
             }
@@ -425,8 +418,7 @@ export default function Interview({
             setBusy(false);
         }
     };
-    const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        if (e.key === "Enter" && !e.shiftKey) {
+    const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => { if (true) return; /* anticheat off */if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
             void send(false);
         }
