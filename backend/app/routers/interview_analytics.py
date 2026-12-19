@@ -177,13 +177,11 @@ async def report(
             competency_prompting=0, competency_adaptability=0, competency_soft_skills=0,
             total_score_100=0, final_grade="Reject", rejected=True, reject_reason=reason,
         )
-
     fallback_stages = [
         StageScore(stage=0, stage_name="AI-Driven Prompting", score=max(0, avg_s0), evidence=["Ответы зафиксированы."], gaps=[]),
         StageScore(stage=1, stage_name="Ревью ИИ-кода", score=max(0, avg_s1), evidence=["Ответы зафиксированы."], gaps=[]),
         StageScore(stage=2, stage_name="Стресс-тест", score=max(0, avg_s2), evidence=["Ответы зафиксированы."], gaps=[]),
     ]
-
     history = _get_history(it)
     ai_user = f"Уровень: {it.level}. Стек: {it.stack_id}. Языки: {it.language_id}.\nСформируй отчёт строго по схеме JSON."
     parsed = None
@@ -214,34 +212,12 @@ async def report(
             gaps=_gaps or [_GAP_HINTS["Понимание кода"], _GAP_HINTS["Работа с ИИ"]],
             recommendation="insufficient_evidence",
         )
-        _strengths, _gaps = [], []
-        for name, v in [("Архитектурное мышление", arch), ("Понимание кода", code), ("Работа с ИИ", prompting), ("Адаптивность", adapt), ("Soft Skills", soft)]:
-            if v >= 70: _strengths.append(name)
-            elif v < 40: _gaps.append(_GAP_HINTS.get(name, name))
-        if len(_gaps) < 2:
-            _lowest = sorted(
-                [("Архитектурное мышление", arch), ("Понимание кода", code),
-                 ("Работа с ИИ", prompting), ("Адаптивность", adapt), ("Soft Skills", soft)],
-                key=lambda kv: kv[1])[:2]
-            for _nm, _vv in _lowest:
-                _h = _GAP_HINTS.get(_nm, _nm)
-                if _h not in _gaps:
-                    _gaps.append(_h)
-        parsed = _Report(
-            summary=f"Кандидат показал общий балл {total}/100. Сильные стороны: {', '.join(_strengths) if _strengths else 'не выявлены'}. Зоны роста: {', '.join(_gaps) if _gaps else 'не выявлены'}.",
-            stages=fallback_stages,
-            strengths=_strengths or ["Ответы зафиксированы в системе."],
-            gaps=_gaps or [_GAP_HINTS["Понимание кода"], _GAP_HINTS["Работа с ИИ"]],
-            recommendation="insufficient_evidence",
-        )
-
     initial_level = it.level.lower()
     grade = "Reject" if total < 15 else "Junior" if total <= 50 else "Middle" if total <= 75 else "Senior"
     if initial_level == "junior" and grade in ("Middle", "Senior"):
         grade = "Junior"
     elif initial_level == "middle" and grade == "Senior":
         grade = "Middle"
-
     skill_parsed = None
     try:
         skill_user = (
@@ -260,16 +236,18 @@ async def report(
             txt = _SKILL_TEXT.get(sk, {}).get(vd, "Оценка сформирована по ответам кандидата.")
             return SkillComment(skill=sk, score=v, comment=txt, verdict=vd)
         skill_parsed = _SkillReport(
-            skill_comments=[_mk("architecture", arch), _mk("code_understanding", code), _mk("prompting", prompting), _mk("adaptability", adapt), _mk("soft_skills", soft)],
-            top_strengths=parsed.strengths[:2], top_gaps=parsed.gaps[:2],
-        ai_resume=(
-            f"Специалист уровня {grade}, общий балл {total}/100. "
-            f"Сильнее всего: {', '.join(parsed.strengths[:2]) or 'базовые навыки'}. "
-            f"Зона роста: {', '.join(parsed.gaps[:2]) or 'больше практики'}. "
-            f"На рынке закрывает задачи своего грейда; сложные архитектурные решения пока требуют ревью."
-        ),
+            skill_comments=[_mk("architecture", arch), _mk("code_understanding", code),
+                            _mk("prompting", prompting), _mk("adaptability", adapt),
+                            _mk("soft_skills", soft)],
+            top_strengths=parsed.strengths[:2],
+            top_gaps=parsed.gaps[:2],
+            ai_resume=(
+                f"Специалист уровня {grade}, общий балл {total}/100. "
+                f"Сильнее всего: {', '.join(parsed.strengths[:2]) or 'базовые навыки'}. "
+                f"Зона роста: {', '.join(parsed.gaps[:2]) or 'больше практики'}. "
+                f"На рынке закрывает задачи своего грейда; сложные архитектурные решения пока требуют ревью."
+            ),
         )
-
     if not parsed.strengths:
         parsed.strengths = [sc.skill.replace("_", " ").title() for sc in skill_parsed.skill_comments if sc.verdict == "strong"] or ["Базовое понимание кода"]
     if not parsed.gaps:
@@ -280,8 +258,10 @@ async def report(
         skill_parsed.top_gaps = parsed.gaps[:2]
     if len(skill_parsed.top_gaps) < 2:
         for _h in [_GAP_HINTS["Понимание кода"], _GAP_HINTS["Работа с ИИ"], _GAP_HINTS["Архитектурное мышление"]]:
-            if _h not in skill_parsed.top_gaps: skill_parsed.top_gaps.append(_h)
-            if len(skill_parsed.top_gaps) >= 2: break
+            if _h not in skill_parsed.top_gaps:
+                skill_parsed.top_gaps.append(_h)
+            if len(skill_parsed.top_gaps) >= 2:
+                break
     if not skill_parsed.ai_resume:
         skill_parsed.ai_resume = parsed.summary
     return ReportResponse(
