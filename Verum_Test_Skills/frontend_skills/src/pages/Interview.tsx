@@ -18,15 +18,9 @@ interface Props {
 const TOTAL_STAGES = 3;
 const TOTAL_QUESTIONS = 10;
 
-/* Античит включён всегда в production-сборке.
-   Отключается только локально: npm run dev + VITE_ANTICHEAT=0 в .env.development.
-   Runtime-переключателей нет — через консоль браузера отключить невозможно. */
-const DISABLE_ANTICHEAT =
-  import.meta.env.DEV && import.meta.env.VITE_ANTICHEAT === "0";
-/* Античит выключен, пока VITE_ANTICHEAT явно не равен "1" */
-/* Античит: OFF по умолчанию. Включить — VITE_ANTICHEAT=1 либо localStorage.verum_anticheat="1".
-   Мгновенное переключение без пересборки: localStorage.setItem("verum_anticheat","1"); location.reload() */
-
+/* Античит ВЫКЛЮЧЕН по умолчанию во всех сборках, включая production.
+   Включается только явным VITE_ANTICHEAT=1 (см. скрипт включения). */
+const DISABLE_ANTICHEAT = import.meta.env.VITE_ANTICHEAT !== "1";
 
 export default function Interview({ payload, seedMessages, onFinished, onAbort }: Props) {
   const [msgs, setMsgs] = useState<Msg[]>(seedMessages);
@@ -56,7 +50,7 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
   const chunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
-    console.info("[anticheat]", DISABLE_ANTICHEAT ? "ВЫКЛЮЧЕН (только dev-режим)" : "ВКЛЮЧЁН — потеря фокуса >250 мс прерывает интервью");
+    console.info("[anticheat]", DISABLE_ANTICHEAT ? "ВЫКЛЮЧЕН — слушатели focus/visibility не регистрируются" : "ВКЛЮЧЁН — потеря фокуса >250 мс прерывает интервью");
   }, []);
 
   useEffect(() => {
@@ -81,7 +75,6 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
         setIsCameraReady(true);
       } catch (err: any) {
         if (!active) return;
-        console.error("Camera error:", err);
         setCameraError(err.message || "Нет доступа к камере или микрофону.");
       }
     };
@@ -98,7 +91,7 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
   };
 
   useEffect(() => {
-    if (finished || failed || !isCameraReady || DISABLE_ANTICHEAT) return;
+    if (DISABLE_ANTICHEAT || finished || failed || !isCameraReady) return;
     let timer: number | null = null;
     const fail = () => {
       if (isFailingRef.current) return;
@@ -120,12 +113,12 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
     };
-  }, [finished, failed, isCameraReady]);
+  }, [finished, failed, isCameraReady, payload.interviewId]);
 
   useEffect(() => {
     if (videoRef.current && mediaStream) {
       videoRef.current.srcObject = mediaStream;
-      videoRef.current.play().catch((err) => console.warn("Autoplay prevented:", err));
+      videoRef.current.play().catch(() => {});
     }
   }, [mediaStream]);
 
@@ -147,7 +140,7 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
     const el = answerRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   }, [answer, currentStage, finished]);
 
   const scrollDown = () => {
@@ -186,9 +179,8 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
 
       if (res.finished) {
         setFinished(true);
-        setMsgs((m) => [...m, { role: "ai", text: "Интервью завершено. Загружаем видео..." }]);
+        setMsgs((m) => [...m, { role: "ai", text: "Интервью завершено. Готовим видео…" }]);
         if (mediaRecorder && mediaRecorder.state !== "inactive") {
-          setMsgs((m) => [...m, { role: "ai", text: "⏳ Останавливаю запись и готовлю видео к отправке…" }]);
           await new Promise<void>((resolve) => {
             const rec = mediaRecorder;
             const to = window.setTimeout(() => resolve(), 5000);
@@ -197,53 +189,44 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
           });
         }
         const blob = new Blob(chunksRef.current, { type: "video/webm" });
-        console.log("[video] blob size:", blob.size);
         if (!isRejectedRef.current && blob.size > 0) {
           const formData = new FormData();
           formData.append("file", blob, "interview.webm");
           const apiBase = import.meta.env.VITE_API_URL || "https://api.verumskills.ru";
           const uploadUrl = `${apiBase}/api/media/upload?interview_id=${encodeURIComponent(payload.interviewId)}`;
-          const __token = localStorage.getItem("verum_token");
+          const token = localStorage.getItem("verum_token");
           const doUpload = () => fetch(uploadUrl, {
             method: "POST", body: formData,
-            headers: __token ? { Authorization: `Bearer ${__token}` } : {},
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
           });
           setMsgs((m) => [...m, { role: "ai", text: "Загружаю видео на сервер… Не закрывайте вкладку." }]);
           try {
             const r = await doUpload();
-            console.log("[video] upload status:", r.status);
-            if (!r.ok) { const r2 = await doUpload(); console.log("[video] retry status:", r2.status); }
+            if (!r.ok) await doUpload();
           } catch (e) { console.error("[video] upload error", e); }
-        } else {
-          console.warn("[video] нет чанков для отправки (или интервью rejected)");
         }
         onFinished(payload.interviewId, payload.level);
         return;
       }
 
       if (res.question) {
-        let newMsg: Msg = { role: "ai", text: res.question, stageName: res.stage_name };
+        const newMsg: Msg = { role: "ai", text: res.question, stageName: res.stage_name };
         if (res.code_snippet) {
-          const cleanCode = res.code_snippet.replace(/^```[a-zA-Z]*\n/, "").replace(/\n```$/, "");
-          newMsg.text = res.question + "\n\n__CODE__" + cleanCode;
+          newMsg.text = res.question + "\n\n__CODE__" + res.code_snippet.replace(/^```[a-zA-Z]*\n/, "").replace(/\n```$/, "");
         } else if (typeof res.question === "string" && /\n\s*Код:\s*\n/.test(res.question)) {
           const p = res.question.split(/\n\s*Код:\s*\n/);
           if (p.length >= 2 && p[1].trim()) newMsg.text = p[0] + "\n\n__CODE__" + p[1];
         } else if (typeof res.question === "string" && /```/.test(res.question)) {
-          const m = res.question.match(/```[a-zA-Z0-9+#.-]*\n([\s\(\S\)]*?)```/);
+          const m = res.question.match(/```[a-zA-Z0-9+#.-]*\n([\s\S]*?)```/);
           if (m && m[1].trim()) {
             const b = res.question.slice(0, m.index).trim();
             newMsg.text = (b ? b + "\n\n" : "") + "__CODE__" + m[1].trim();
           }
         }
         if (res.stage !== prevStage) {
-          let stageTitle = "";
-          if (res.stage === 1) stageTitle = "Этап 2: Ревью ИИ-кода";
-          if (res.stage === 2) stageTitle = "Этап 3: Стресс-тест";
-          if (stageTitle) {
-            const notice: Msg = { role: "ai", text: `Переход на ${stageTitle}` };
-            setMsgs((m) => [...m, notice, newMsg]);
-          } else setMsgs((m) => [...m, newMsg]);
+          const stageTitle = res.stage === 1 ? "Этап 2: Ревью ИИ-кода" : res.stage === 2 ? "Этап 3: Стресс-тест" : "";
+          if (stageTitle) setMsgs((m) => [...m, { role: "ai", text: `Переход на ${stageTitle}` }, newMsg]);
+          else setMsgs((m) => [...m, newMsg]);
         } else setMsgs((m) => [...m, newMsg]);
         scrollDown();
       }
@@ -254,7 +237,7 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(false); }
+    if (e.key === "Enter" && !e.shiftKey && window.innerWidth >= 640) { e.preventDefault(); void send(false); }
   };
 
   const globalProgress = Math.min(100, Math.round((answeredCount / TOTAL_QUESTIONS) * 100));
@@ -279,15 +262,15 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
     return (
       <div className="min-h-screen bg-page text-ink">
         <div className="mx-auto max-w-[760px] px-4 py-20 text-center">
-          <CameraOff size={40} className="mx-auto mb-4 text-warn" />
-          <p className="text-[15.5px] text-ink-2">{cameraError}</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <CameraOff size={38} className="mx-auto mb-4 text-warn" />
+          <p className="break-words text-[15px] text-ink-2 sm:text-[15.5px]">{cameraError}</p>
+          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <button onClick={() => window.location.reload()}
-              className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-accent px-6 text-[15px] font-semibold text-white transition-colors hover:brightness-110">
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-accent px-6 text-[15px] font-semibold text-white transition-colors hover:brightness-110">
               <RotateCcw size={16} /> Попробовать снова
             </button>
             <button onClick={() => { window.location.href = "https://verumskills.ru"; }}
-              className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-line bg-surface px-6 text-[15px] font-semibold transition-colors hover:border-accent">
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-line bg-surface px-6 text-[15px] font-semibold transition-colors hover:border-accent">
               <ExternalLink size={16} /> Вернуться в профиль
             </button>
           </div>
@@ -299,12 +282,12 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
     return (
       <div className="min-h-screen bg-page text-ink">
         <div className="mx-auto max-w-[760px] px-4 py-20 text-center">
-          <ShieldX size={40} className="mx-auto text-warn" />
-          <h1 className="mt-4 text-[22px] font-bold">Интервью прервано</h1>
-          <p className="mt-2 text-[15px] text-muted">Обнаружено нарушение правил прохождения интервью.</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <ShieldX size={38} className="mx-auto text-warn" />
+          <h1 className="mt-4 text-[21px] font-bold sm:text-[22px]">Интервью прервано</h1>
+          <p className="mt-2 text-[14.5px] text-muted sm:text-[15px]">Обнаружено нарушение правил прохождения интервью.</p>
+          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <button onClick={() => { window.location.href = "https://verumskills.ru"; }}
-              className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-accent px-6 text-[15px] font-semibold text-white transition-colors hover:brightness-110">
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-accent px-6 text-[15px] font-semibold text-white transition-colors hover:brightness-110">
               <ExternalLink size={16} /> Вернуться в профиль
             </button>
             <button onClick={() => onFinished(payload.interviewId, payload.level)}
@@ -323,20 +306,20 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
       onPaste={DISABLE_ANTICHEAT ? undefined : blockCopy}
       onSelect={DISABLE_ANTICHEAT ? undefined : blockSelect}
       onDragStart={DISABLE_ANTICHEAT ? undefined : blockCopy}>
-      <div className={`mx-auto max-w-[900px] px-4 py-6 md:px-8 md:py-10 ${DISABLE_ANTICHEAT ? "" : "select-none"}`}>
+      <div className={`mx-auto w-full max-w-[900px] px-4 py-5 sm:px-6 sm:py-6 md:px-8 md:py-10 ${DISABLE_ANTICHEAT ? "" : "select-none"}`}>
 
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
-          <div>
-            <h1 className="text-[24px] font-bold tracking-tight md:text-[28px]">Интервью</h1>
-            <p className="mt-0.5 text-[14.5px] text-muted">{payload.level} · {payload.stackId} · {payload.languageId}</p>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[21px] font-bold tracking-tight sm:text-[24px] md:text-[28px]">Интервью</h1>
+            <p className="mt-0.5 truncate text-[13px] text-muted sm:text-[14.5px]">{payload.level} · {payload.stackId} · {payload.languageId}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {DISABLE_ANTICHEAT && (
-              <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-line bg-surface-2 px-2.5 py-1 text-[13px] font-semibold text-warn">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] border border-line bg-surface-2 px-2.5 py-1 text-[12.5px] font-semibold text-warn sm:text-[13px]">
                 <ShieldX size={13} /> античит выключен
               </span>
             )}
-            <span className="inline-flex items-center gap-1.5 text-[15px] font-semibold tabular-nums">
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-[14.5px] font-semibold tabular-nums sm:text-[15px]">
               <Clock size={16} className="text-accent" /> {totalM}:{totalS}
             </span>
             <button onClick={async () => {
@@ -348,23 +331,23 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
               isFailingRef.current = true;
               try { await api.answer(payload.interviewId, "___TAB_SWITCH_FAIL___", 0); } catch { /* noop */ }
               onAbort();
-            }} className="inline-flex items-center gap-1.5 text-[14.5px] text-muted transition-colors hover:text-warn">
+            }} className="inline-flex shrink-0 items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-warn sm:text-[14.5px]">
               <LogOut size={15} /> Выйти
             </button>
           </div>
         </div>
 
-        <div className="mb-5 flex items-center gap-4">
-          <div className="h-[68px] w-[120px] shrink-0 overflow-hidden rounded-[10px] border border-line bg-black">
+        <div className="mb-4 flex items-center gap-3 sm:gap-4">
+          <div className="h-[56px] w-[100px] shrink-0 overflow-hidden rounded-[10px] border border-line bg-black sm:h-[68px] sm:w-[120px]">
             <video ref={videoRef} autoPlay muted playsInline className="h-full w-full object-cover" style={{ transform: "rotateY(180deg)" }} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-[14.5px] font-semibold">
-              <Camera size={15} className="text-accent" /> Запись идёт
+            <div className="flex items-center gap-2 text-[14px] font-semibold sm:text-[14.5px]">
+              <Camera size={15} className="shrink-0 text-accent" /> Запись идёт
             </div>
-            <div className="mt-2 flex items-center justify-between text-[13.5px] text-muted">
-              <span>Этап {currentStage + 1} из {TOTAL_STAGES} — {currentStageName}</span>
-              <span className="tabular-nums">{globalProgress}%</span>
+            <div className="mt-1.5 flex items-center justify-between gap-2 text-[12.5px] text-muted sm:mt-2 sm:text-[13.5px]">
+              <span className="min-w-0 truncate">Этап {currentStage + 1}/{TOTAL_STAGES} — {currentStageName}</span>
+              <span className="shrink-0 tabular-nums">{globalProgress}%</span>
             </div>
             <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-2">
               <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${globalProgress}%` }} />
@@ -372,59 +355,60 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
           </div>
         </div>
 
-        <div ref={scroller} className="h-[46vh] space-y-3 overflow-y-auto border-y border-line py-4 pr-1 md:h-[52vh]">
+        <div ref={scroller} className="verum-scroll h-[44dvh] min-h-[220px] space-y-3 overflow-y-auto border-y border-line py-4 pr-1 sm:h-[48vh] md:h-[54vh]">
           {msgs.map((m, i) => {
             const hasCode = m.text.includes("__CODE__");
             const [textPart, codePart] = hasCode ? m.text.split("__CODE__") : [m.text, ""];
             return (
               <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[88%] rounded-[12px] px-4 py-2.5 text-[15px] leading-relaxed ${m.role === "user" ? "bg-accent text-white" : "border border-line bg-surface text-ink"}`}>
-                  {m.stageName && <div className="mb-1 text-[13.5px] uppercase tracking-wide opacity-70">{m.stageName}</div>}
+                <div className={`min-w-0 max-w-[90%] rounded-[12px] px-3.5 py-2.5 text-[14.5px] leading-relaxed sm:max-w-[88%] sm:px-4 sm:text-[15px] ${m.role === "user" ? "bg-accent text-white" : "border border-line bg-surface text-ink"}`}>
+                  {m.stageName && <div className="mb-1 text-[12.5px] uppercase tracking-wide opacity-70 sm:text-[13.5px]">{m.stageName}</div>}
                   {hasCode ? (
                     <>
-                      <div className="mb-3 whitespace-pre-wrap">{textPart}</div>
+                      <div className="mb-3 whitespace-pre-wrap break-words">{textPart}</div>
                       <CodeBlock code={codePart} />
                     </>
-                  ) : <div className="whitespace-pre-wrap">{m.text}</div>}
+                  ) : <div className="whitespace-pre-wrap break-words">{m.text}</div>}
                 </div>
               </div>
             );
           })}
           {busy && (
-            <div className="flex items-center gap-2 text-[14px] text-muted">
+            <div className="flex items-center gap-2 text-[13.5px] text-muted sm:text-[14px]">
               <Loader2 className="animate-spin" size={15} /> ИИ оценивает ответ…
             </div>
           )}
         </div>
 
         {error && (
-          <div className="mt-4 flex items-center gap-2 border-l-2 border-warn pl-3 text-[14.5px] text-warn">
-            <AlertTriangle size={15} /> {error}
+          <div className="mt-4 flex items-start gap-2 border-l-2 border-warn pl-3 text-[14px] text-warn sm:text-[14.5px]">
+            <AlertTriangle size={15} className="mt-0.5 shrink-0" /> <span className="min-w-0 break-words">{error}</span>
           </div>
         )}
 
         {!finished ? (
-          <div className="mt-5">
-            <div className="flex items-end gap-3">
+          <div className="mt-4 sm:mt-5">
+            <div className="flex items-end gap-2 sm:gap-3">
               <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} onKeyDown={onKeyDown}
                 onPaste={(e) => e.stopPropagation()} onCopy={(e) => e.stopPropagation()} onCut={(e) => e.stopPropagation()}
-                placeholder="Ваш ответ… (Enter — отправить, Shift+Enter — перенос)"
+                placeholder="Ваш ответ…"
                 ref={answerRef} rows={1}
-                className="flex-1 resize-none overflow-y-auto rounded-[10px] border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-muted focus:border-accent" />
+                className="min-w-0 flex-1 resize-none overflow-y-auto rounded-[10px] border border-line bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-muted focus:border-accent" />
               <button onClick={() => send(false)} disabled={busy || !answer.trim()} aria-label="Отправить"
-                className="flex h-[46px] min-w-[54px] items-center justify-center rounded-[10px] bg-accent px-4 text-white transition-colors hover:brightness-110 disabled:opacity-40">
+                className="flex h-[46px] w-[54px] shrink-0 items-center justify-center rounded-[10px] bg-accent text-white transition-colors hover:brightness-110 disabled:opacity-40">
                 {busy ? <RotateCcw size={17} className="animate-spin" /> : <ArrowRight size={17} />}
               </button>
             </div>
-            <div className="mt-2 flex justify-end">
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <span className="hidden text-[13px] text-muted sm:inline">Enter — отправить, Shift+Enter — перенос</span>
               <button onClick={() => setShowSkipModal(true)} disabled={busy} title="Пропуск сильно снизит итоговый балл"
-                className="inline-flex items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-warn">
+                className="ml-auto inline-flex shrink-0 items-center gap-1.5 text-[13.5px] text-muted transition-colors hover:text-warn sm:text-[14px]">
                 <SkipForward size={14} /> Пропустить вопрос
               </button>
             </div>
           </div>
         ) : (
-          <div className="mt-5 flex items-center gap-2 text-[15.5px] font-semibold text-accent">
+          <div className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-accent sm:mt-5 sm:text-[15.5px]">
             <CheckCircle2 size={18} /> Интервью завершено
           </div>
         )}
@@ -434,15 +418,15 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-sm rounded-[12px] border border-line bg-card p-6">
             <AlertTriangle className="mx-auto mb-3 text-warn" size={30} />
-            <h3 className="mb-2 text-center text-[19px] font-bold">Пропустить вопрос?</h3>
-            <p className="mb-6 text-center text-[14.5px] leading-relaxed text-muted">
+            <h3 className="mb-2 text-center text-[18px] font-bold sm:text-[19px]">Пропустить вопрос?</h3>
+            <p className="mb-6 text-center text-[14px] leading-relaxed text-muted sm:text-[14.5px]">
               Пропуск зафиксируется как отсутствие ответа и <span className="font-semibold text-warn">сильно снизит</span> итоговую оценку.
             </p>
             <div className="flex gap-3">
               <button onClick={() => setShowSkipModal(false)}
                 className="flex-1 rounded-[10px] border border-line py-2.5 text-[15px] font-semibold transition-colors hover:bg-surface-2">Отмена</button>
               <button onClick={() => send(true)}
-                className="flex-1 rounded-[10px] bg-ink py-2.5 text-[15px] font-semibold text-page transition-opacity hover:opacity-90">Да, пропустить</button>
+                className="flex-1 rounded-[10px] bg-ink py-2.5 text-[15px] font-semibold text-page transition-opacity hover:opacity-90">Пропустить</button>
             </div>
           </div>
         </div>

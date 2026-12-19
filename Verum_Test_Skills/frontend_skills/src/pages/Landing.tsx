@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, RotateCcw, Loader2, Check, ShieldAlert, Sun, Moon, ArrowLeft, Lock } from "lucide-react";
+import { AlertTriangle, RotateCcw, Loader2, Check, ShieldAlert, Sun, Moon, ArrowLeft, Lock, Building2 } from "lucide-react";
 import { api, ApiError } from "../api";
 import { getIcon } from "../icons";
 import { motion } from "framer-motion";
@@ -40,7 +40,7 @@ const LANG_MAP: Record<string, string> = {
 function Label({ children, right }: { children: any; right?: any }) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <span className="text-[13.5px] font-bold uppercase tracking-[0.12em] text-muted">{children}</span>
+      <span className="text-[13px] font-bold uppercase tracking-[0.12em] text-muted sm:text-[13.5px]">{children}</span>
       {right}
     </div>
   );
@@ -55,6 +55,7 @@ export default function Landing({ activeSession, onStarted, onAbandon }: Props) 
   const [libraryId, setLibraryId] = useState("");
   const [loading, setLoading] = useState(false);
   const [isJobLocked, setIsJobLocked] = useState(false);
+  const [company, setCompany] = useState<{ name?: string; avatar?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [theme, setTheme] = useState(localStorage.getItem("theme") || "dark");
 
@@ -81,11 +82,13 @@ export default function Landing({ activeSession, onStarted, onAbandon }: Props) 
       setIsJobLocked(true);
       const API = import.meta.env.VITE_API_URL || "https://api.verumskills.ru";
       const numeric = /^\d+$/.test(jobId);
-      const endpoint = numeric ? `${API}/api/jobs/id/${jobId}` : `${API}/api/jobs/${jobId}`;
-      fetch(endpoint)
+      fetch(numeric ? `${API}/api/jobs/id/${jobId}` : `${API}/api/jobs/${jobId}`)
         .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
         .then((data) => {
           if (data.job_id) localStorage.setItem("verum_test_job_id", String(data.job_id));
+          if (data.company_name || data.company_avatar) {
+            setCompany({ name: data.company_name, avatar: data.company_avatar });
+          }
           if (data.stack) setStackId(STACK_MAP[String(data.stack).toLowerCase()] || "backend");
           if (data.level) setLevelId(String(data.level).toLowerCase() as LevelId);
           if (data.languages) {
@@ -180,80 +183,91 @@ export default function Landing({ activeSession, onStarted, onAbandon }: Props) 
 
   return (
     <div className="min-h-screen bg-page text-ink">
-      <div className="mx-auto max-w-[900px] px-4 py-8 md:px-8 md:py-12">
-        <div className="mb-8 flex items-center justify-between gap-4">
-          <a href="https://verumskills.ru" className="inline-flex items-center gap-2 text-[15px] text-ink-2 transition-colors hover:text-accent">
-            <ArrowLeft size={16} /> Вернуться на сайт
+      <div className="mx-auto w-full max-w-[900px] px-4 py-6 sm:px-6 sm:py-8 md:px-8 md:py-12">
+        <div className="mb-6 flex items-center justify-between gap-3 sm:mb-8">
+          <a href="https://verumskills.ru" className="inline-flex min-w-0 items-center gap-2 text-[14.5px] text-ink-2 transition-colors hover:text-accent sm:text-[15px]">
+            <ArrowLeft size={16} className="shrink-0" /> <span className="truncate">Вернуться на сайт</span>
           </a>
           <button onClick={toggleTheme} title="Переключить тему"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-line bg-surface text-ink-2 transition-colors hover:border-accent hover:text-accent">
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-line bg-surface text-ink-2 transition-colors hover:border-accent hover:text-accent">
             {theme === "dark" ? <Moon size={17} /> : <Sun size={17} />}
           </button>
         </div>
 
-        <div className="mb-8 border-b border-line pb-5">
-          <h1 className="text-[26px] font-bold tracking-tight md:text-[32px]">Проверка знаний</h1>
-          <p className="mt-1 text-[15px] text-muted">
+        <div className="mb-6 border-b border-line pb-5 sm:mb-8">
+          <h1 className="text-[24px] font-bold leading-tight tracking-tight sm:text-[28px] md:text-[32px]">Проверка знаний</h1>
+          <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted sm:text-[15px]">
             {isJobLocked ? "Параметры зафиксированы под требования вакансии." : "Выберите уровень, стек и языки — вопросы соберутся под них."}
           </p>
         </div>
 
-        <div className="mb-8 flex items-start gap-3 border-l-2 border-accent pl-4">
+        <div className="mb-6 flex items-start gap-3 border-l-2 border-accent pl-4 sm:mb-8">
           <ShieldAlert className="mt-0.5 shrink-0 text-accent" size={19} />
-          <div>
-            <div className="text-[15px] font-semibold">Запись анализируется</div>
-            <p className="mt-1 text-[14.5px] leading-relaxed text-muted">
+          <div className="min-w-0">
+            <div className="text-[14.5px] font-semibold sm:text-[15px]">Запись анализируется</div>
+            <p className="mt-1 text-[14px] leading-relaxed text-muted sm:text-[14.5px]">
               Аудио и видео с камеры записываются и передаются ревьюеру. Ответы оценивает ИИ, финальное решение принимает человек.
             </p>
           </div>
         </div>
 
         {activeSession && (
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-y border-line py-4">
-            <div className="flex items-start gap-3">
+          <div className="mb-6 flex flex-col gap-3 border-y border-line py-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
               <AlertTriangle className="mt-0.5 shrink-0 text-warn" size={18} />
-              <div>
-                <div className="text-[15px] font-semibold">Найдено незавершённое интервью</div>
-                <div className="text-[14px] text-muted">Продолжить нельзя — сессия прервана. Начните заново.</div>
+              <div className="min-w-0">
+                <div className="text-[14.5px] font-semibold sm:text-[15px]">Найдено незавершённое интервью</div>
+                <div className="text-[13.5px] leading-relaxed text-muted sm:text-[14px]">Продолжить нельзя — сессия прервана. Начните заново.</div>
               </div>
             </div>
-            <button onClick={onAbandon} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-line bg-surface px-4 text-[14px] font-semibold transition-colors hover:border-accent hover:text-accent">
+            <button onClick={onAbandon} className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-line bg-surface px-4 text-[14px] font-semibold transition-colors hover:border-accent hover:text-accent">
               <RotateCcw size={14} /> Сбросить
             </button>
           </div>
         )}
 
         {catalogError && (
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-y border-line py-4 text-[14.5px]">
-            <span className="text-warn">Ошибка загрузки: {catalogError}</span>
-            <button onClick={load} className="font-semibold text-accent hover:underline">Повторить</button>
+          <div className="mb-6 flex flex-col gap-2 border-y border-line py-4 text-[14px] sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:text-[14.5px]">
+            <span className="min-w-0 break-words text-warn">Ошибка загрузки: {catalogError}</span>
+            <button onClick={load} className="shrink-0 text-left font-semibold text-accent hover:underline">Повторить</button>
           </div>
         )}
 
         {isJobLocked ? (
           <div>
-            <Label right={<span className="inline-flex items-center gap-1.5 text-[13.5px] text-muted"><Lock size={13} /> зафиксировано</span>}>
+            <Label right={<span className="inline-flex items-center gap-1.5 text-[13px] text-muted sm:text-[13.5px]"><Lock size={13} /> зафиксировано</span>}>
               Собеседование по вакансии
             </Label>
+            {company && (company.name || company.avatar) && (
+              <div className="mb-4 flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-line bg-accent text-white">
+                  {company.avatar ? <img src={company.avatar} alt="" className="h-full w-full object-cover" /> : <Building2 size={18} />}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[13px] uppercase tracking-wide text-muted">Компания</div>
+                  <div className="truncate text-[15px] font-semibold">{company.name || "—"}</div>
+                </div>
+              </div>
+            )}
             <div className="divide-y divide-line border-y border-line">
               <div className="flex items-baseline justify-between gap-4 py-3.5">
-                <span className="text-[14.5px] text-muted">Уровень</span>
-                <span className="text-[15.5px] font-semibold capitalize">{levelId}</span>
+                <span className="shrink-0 text-[14px] text-muted sm:text-[14.5px]">Уровень</span>
+                <span className="min-w-0 text-right text-[15px] font-semibold capitalize sm:text-[15.5px]">{levelId}</span>
               </div>
               <div className="flex items-baseline justify-between gap-4 py-3.5">
-                <span className="text-[14.5px] text-muted">Стек</span>
-                <span className="text-[15.5px] font-semibold">{stack?.name || stackId || "—"}</span>
+                <span className="shrink-0 text-[14px] text-muted sm:text-[14.5px]">Стек</span>
+                <span className="min-w-0 break-words text-right text-[15px] font-semibold sm:text-[15.5px]">{stack?.name || stackId || "—"}</span>
               </div>
               <div className="flex items-baseline justify-between gap-4 py-3.5">
-                <span className="text-[14.5px] text-muted">Языки</span>
-                <span className="text-right text-[15.5px] font-semibold">
+                <span className="shrink-0 text-[14px] text-muted sm:text-[14.5px]">Языки</span>
+                <span className="min-w-0 break-words text-right text-[15px] font-semibold sm:text-[15.5px]">
                   {languageIds.map((id) => stack?.languages.find((l) => l.id === id)?.name || id).join(", ") || "—"}
                 </span>
               </div>
               {libraryId && (
                 <div className="flex items-baseline justify-between gap-4 py-3.5">
-                  <span className="text-[14.5px] text-muted">Библиотеки</span>
-                  <span className="text-right text-[15.5px] font-semibold">
+                  <span className="shrink-0 text-[14px] text-muted sm:text-[14.5px]">Библиотеки</span>
+                  <span className="min-w-0 break-words text-right text-[15px] font-semibold sm:text-[15.5px]">
                     {libraryId.split(",").filter(Boolean).map((id) => libPool.find((l) => l.id === id)?.name || id).join(", ")}
                   </span>
                 </div>
@@ -264,21 +278,21 @@ export default function Landing({ activeSession, onStarted, onAbandon }: Props) 
           <div>
             <section>
               <Label>Уровень</Label>
-              <div className="flex w-full rounded-[10px] border border-line bg-surface p-1">
+              <div className="grid grid-cols-3 gap-1 rounded-[10px] border border-line bg-surface p-1">
                 {catalog?.levels.map((l) => {
                   const on = l.id === levelId;
                   return (
                     <button key={l.id} onClick={() => setLevelId(l.id as LevelId)}
-                      className={`flex-1 rounded-[8px] px-4 py-2.5 text-[15px] font-semibold transition-colors ${on ? "bg-accent text-white" : "text-ink-3 hover:text-ink"}`}>
+                      className={`rounded-[8px] px-2 py-2.5 text-[14px] font-semibold transition-colors sm:px-4 sm:text-[15px] ${on ? "bg-accent text-white" : "text-ink-3 hover:text-ink"}`}>
                       {l.name}
                     </button>
                   );
                 })}
               </div>
-              {activeLevel?.description && <p className="mt-2.5 text-[14.5px] leading-relaxed text-muted">{activeLevel.description}</p>}
+              {activeLevel?.description && <p className="mt-2.5 text-[14px] leading-relaxed text-muted sm:text-[14.5px]">{activeLevel.description}</p>}
             </section>
 
-            <section className="mt-8 border-t border-line pt-6">
+            <section className="mt-7 border-t border-line pt-6 sm:mt-8">
               <Label>Стек</Label>
               <div className="flex flex-wrap gap-2">
                 {catalog?.stacks.map((s) => {
@@ -286,8 +300,8 @@ export default function Landing({ activeSession, onStarted, onAbandon }: Props) 
                   const Icon = getIcon(s.icon);
                   return (
                     <button key={s.id} onClick={() => { setStackId(s.id); setLanguageIds([]); setLibraryId(""); }}
-                      className={`inline-flex items-center gap-2 rounded-[10px] border px-4 py-2.5 text-[14.5px] font-semibold transition-colors ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent"}`}>
-                      <Icon size={16} /> {s.name}
+                      className={`inline-flex items-center gap-2 rounded-[10px] border px-3 py-2 text-[13.5px] font-semibold transition-colors sm:px-4 sm:py-2.5 sm:text-[14.5px] ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent"}`}>
+                      <Icon size={16} className="shrink-0" /> <span className="truncate">{s.name}</span>
                     </button>
                   );
                 })}
@@ -295,8 +309,8 @@ export default function Landing({ activeSession, onStarted, onAbandon }: Props) 
             </section>
 
             {stack && (
-              <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="mt-8 border-t border-line pt-6">
-                <Label right={<span className="text-[13.5px] tabular-nums text-muted">{languageIds.length} / {maxLangs}</span>}>Языки</Label>
+              <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="mt-7 border-t border-line pt-6 sm:mt-8">
+                <Label right={<span className="text-[13px] tabular-nums text-muted sm:text-[13.5px]">{languageIds.length} / {maxLangs}</span>}>Языки</Label>
                 <div className="flex flex-wrap gap-2">
                   {stack.languages.map((lang) => {
                     const on = languageIds.includes(lang.id);
@@ -304,8 +318,8 @@ export default function Landing({ activeSession, onStarted, onAbandon }: Props) 
                     const Icon = getIcon(lang.icon);
                     return (
                       <button key={lang.id} onClick={() => toggleLanguage(lang.id)} disabled={disabled}
-                        className={`inline-flex items-center gap-2 rounded-[10px] border px-4 py-2.5 text-[14.5px] font-semibold transition-colors ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent"} ${disabled ? "cursor-not-allowed opacity-40" : ""}`}>
-                        <Icon size={15} /> {lang.name} {on && <Check size={14} />}
+                        className={`inline-flex items-center gap-2 rounded-[10px] border px-3 py-2 text-[13.5px] font-semibold transition-colors sm:px-4 sm:py-2.5 sm:text-[14.5px] ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent"} ${disabled ? "cursor-not-allowed opacity-40" : ""}`}>
+                        <Icon size={15} className="shrink-0" /> <span className="truncate">{lang.name}</span> {on && <Check size={14} className="shrink-0" />}
                       </button>
                     );
                   })}
@@ -314,15 +328,15 @@ export default function Landing({ activeSession, onStarted, onAbandon }: Props) 
             )}
 
             {stack && languageIds.length > 0 && hasLibraries && (
-              <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="mt-8 border-t border-line pt-6">
-                <Label right={<span className="text-[13.5px] text-muted">до 3{!libRequired ? " · необязательно" : ""}</span>}>Библиотека / фреймворк</Label>
+              <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="mt-7 border-t border-line pt-6 sm:mt-8">
+                <Label right={<span className="text-[13px] text-muted sm:text-[13.5px]">до 3{!libRequired ? " · необязательно" : ""}</span>}>Библиотека / фреймворк</Label>
                 <div className="flex flex-wrap gap-2">
                   {libPool.map((lib) => {
                     const on = libraryId.split(",").includes(lib.id);
                     return (
                       <button key={lib.id} onClick={() => toggleLib(lib.id)}
-                        className={`inline-flex items-center gap-2 rounded-[10px] border px-4 py-2.5 text-[14.5px] font-semibold transition-colors ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent"}`}>
-                        {lib.name} {on && <Check size={14} />}
+                        className={`inline-flex items-center gap-2 rounded-[10px] border px-3 py-2 text-[13.5px] font-semibold transition-colors sm:px-4 sm:py-2.5 sm:text-[14.5px] ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent"}`}>
+                        <span className="truncate">{lib.name}</span> {on && <Check size={14} className="shrink-0" />}
                       </button>
                     );
                   })}
@@ -332,12 +346,12 @@ export default function Landing({ activeSession, onStarted, onAbandon }: Props) 
           </div>
         )}
 
-        <div className="mt-10 border-t border-line pt-6">
+        <div className="mt-8 border-t border-line pt-6 sm:mt-10">
           <button disabled={!canStart} onClick={start}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-accent text-[16px] font-semibold text-white transition-colors hover:brightness-110 disabled:opacity-40 sm:w-auto sm:px-10">
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-accent px-6 text-[16px] font-semibold text-white transition-colors hover:brightness-110 disabled:opacity-40 sm:w-auto sm:px-10">
             {loading ? <><Loader2 size={18} className="animate-spin" /> Готовим интервью…</> : "Начать интервью"}
           </button>
-          {error && <p className="mt-3 text-[14.5px] text-warn">{error}</p>}
+          {error && <p className="mt-3 break-words text-[14px] text-warn sm:text-[14.5px]">{error}</p>}
         </div>
       </div>
     </div>

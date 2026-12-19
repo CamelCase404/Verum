@@ -331,7 +331,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                     } />
                     <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-12">
                       <div>
-                        <div className="flex h-[92px] w-[92px] items-center justify-center overflow-hidden rounded-full bg-accent text-[28px] font-bold text-white">
+                        <div className="flex h-[92px] w-[92px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent text-[28px] font-bold text-white">
                           {backendUser?.avatar_url ? <img src={backendUser.avatar_url} alt="" className="h-full w-full object-cover" /> : initials}
                         </div>
                         <h2 className="mt-4 font-heading text-[22px] font-bold">{backendUser?.full_name || "Разработчик"}</h2>

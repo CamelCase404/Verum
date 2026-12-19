@@ -84,3 +84,17 @@ html,body{
 }
 h1,h2,h3,h4,h5,h6,button,input,textarea,select,optgroup{font-family:inherit;}
 .font-sans,.font-heading,.font-body,.font-display{font-family:var(--font-sans)!important;}
+
+/* ── Мобильная адаптация ─────────────────────────────────────── */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overflow-x: hidden; }
+img, video, canvas, svg { max-width: 100%; }
+input, textarea, select { font-size: 16px; }
+@media (min-width: 640px) { input, textarea, select { font-size: inherit; } }
+
+/* ── Скроллбар в палитре проекта ─────────────────────────────── */
+.verum-scroll { scrollbar-width: thin; scrollbar-color: var(--line-2, #3a4149) transparent; }
+.verum-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.verum-scroll::-webkit-scrollbar-track { background: transparent; }
+.verum-scroll::-webkit-scrollbar-thumb { background: var(--line-2, #3a4149); border-radius: 8px; }
+.verum-scroll::-webkit-scrollbar-thumb:hover { background: var(--accent, #1e7a55); }

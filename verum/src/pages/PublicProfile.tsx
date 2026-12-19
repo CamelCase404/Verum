@@ -439,7 +439,7 @@ export function PublicProfile() {
         {/* ШАПКА */}
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-12">
           <div>
-            <div className={`flex h-[92px] w-[92px] items-center justify-center overflow-hidden rounded-full text-[28px] font-bold text-white ${isTested ? "bg-accent" : "bg-ink-4"}`}>
+            <div className={`flex h-[92px] w-[92px] shrink-0 items-center justify-center overflow-hidden rounded-full text-[28px] font-bold text-white ${isTested ? "bg-accent" : "bg-ink-4"}`}>
               {user.avatar_url ? <img src={user.avatar_url} alt="" className="h-full w-full object-cover" /> : isCompany ? <Building2 size={34} /> : initials}
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
