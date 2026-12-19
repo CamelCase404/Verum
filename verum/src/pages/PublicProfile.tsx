@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { authApi, chatApi } from "@/api";
 import {
-  Target, ArrowLeft, Github, ShieldCheck, Star, GitFork, GitCommit,
+  ArrowLeft, Github, ShieldCheck, Star, GitFork, GitCommit,
   Image as ImageIcon, Globe, Briefcase, AlertCircle, MessageSquare,
   Brain, CheckCircle2, XCircle, Sparkles, ExternalLink, Building2,
   Layers, Code2, Zap, Activity, ChevronDown,
@@ -190,19 +190,15 @@ function SkillExplorer({ comments, materials }: { comments: any[]; materials: Re
             {cur ? (
               <ScoreCard key={cur.key} axis={cur} materials={materials[cur.key] || []} />
             ) : (
-              <motion.div key="idle" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className="w-full">
-                <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-[12px] border border-line bg-surface-2 text-accent">
-                  <Target size={21} />
-                </div>
-                <p className="text-[16px] leading-relaxed text-ink-2">
-                  Выберите компетенцию — покажем балл, вердикт ИИ и разбор именно по этой оси.
-                </p>
-                <div className="mt-5 flex flex-wrap gap-4 text-[13.5px] text-ink-4">
-                  <span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-accent" /> 75+ — норма</span>
-                  <span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-ink-4" /> ниже 75 — зона роста</span>
-                  <span className="inline-flex items-center gap-2"><span className="h-[2px] w-5 border-t-2 border-dashed border-accent" /> порог 75</span>
-                </div>
-              </motion.div>
+              <motion.div key="idle" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className="w-full py-6 text-center">
+            <Sparkles size={20} className="mx-auto mb-4 text-accent" />
+            <p className="text-[16px] leading-relaxed text-ink-2">
+              Нажмите на компетенцию, чтобы узнать балл, вердикт ИИ и разбор по этой оси
+            </p>
+            <div className="mt-3 text-[13px] font-semibold uppercase tracking-[0.16em] text-ink-4">
+              радар навыков · 5 осей · порог 75
+            </div>
+          </motion.div>
             )}
           </AnimatePresence>
         </div>
