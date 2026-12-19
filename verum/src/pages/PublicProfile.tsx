@@ -59,7 +59,7 @@ function Label({ children, right }: { children: any; right?: any }) {
   );
 }
 
-/* ══════════ НАВЫКИ: радар слева, по клику — плавно выезжающая карточка справа ══════════ */
+/* ══════════ НАВЫКИ: селектор → радар → карточка по выбору ══════════ */
 function SkillExplorer({ comments, materials }: { comments: any[]; materials: Record<string, any[]> }) {
   const [sel, setSel] = useState<string | null>(null);
 
@@ -75,6 +75,22 @@ function SkillExplorer({ comments, materials }: { comments: any[]; materials: Re
 
   return (
     <div>
+      {/* селектор осей — управляющая панель этого же блока */}
+      <div className="mb-7 flex flex-wrap gap-2">
+        {axes.map((a) => {
+          const on = sel === a.key;
+          return (
+            <button key={a.key} onClick={() => setSel(on ? null : a.key)}
+              className={`inline-flex items-center gap-2 rounded-[10px] border px-3.5 py-2 text-[14px] font-semibold transition-colors ${
+                on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent"
+              }`}>
+              <a.icon size={15} /> {a.label}
+              <span className={`tabular-nums ${on ? "text-white opacity-80" : a.score >= THRESHOLD ? "text-accent" : "text-ink-4"}`}>{a.score}</span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)] lg:gap-14">
         {/* РАДАР */}
         <div className="relative mx-auto aspect-square w-full max-w-[430px]">
@@ -82,10 +98,11 @@ function SkillExplorer({ comments, materials }: { comments: any[]; materials: Re
             {[0.25, 0.5, 1].map((r) => (
               <polygon key={r} points={ring(r)} fill="none" stroke="currentColor" className="text-line-2" strokeWidth={0.35} opacity={0.45} />
             ))}
-            <polygon points={ring(THRESHOLD / 100)} fill="none" stroke="currentColor" className="text-accent" strokeWidth={0.4} strokeDasharray="1.6 2.2" opacity={0.55} />
+            <polygon points={ring(THRESHOLD / 100)} fill="none" stroke="currentColor" className="text-accent" strokeWidth={0.4} strokeDasharray="1.6 2.2" opacity={0.5} />
+            {/* спицы одинаковые для всех осей — без подсветки выбранной */}
             {AXES.map((a) => (
               <line key={a.key} x1={50} y1={50} x2={a.pos.x} y2={a.pos.y} stroke="currentColor"
-                className={sel === a.key ? "text-accent" : "text-line-2"} strokeWidth={sel === a.key ? 0.7 : 0.35} opacity={sel === a.key ? 0.9 : 0.5} />
+                className="text-line-2" strokeWidth={0.35} opacity={0.5} />
             ))}
             <motion.polygon points={pts} fill="currentColor" stroke="currentColor" className="text-accent" strokeWidth={0.9}
               vectorEffect="non-scaling-stroke" initial={{ pathLength: 0, fillOpacity: 0, opacity: 0 }}
@@ -103,7 +120,9 @@ function SkillExplorer({ comments, materials }: { comments: any[]; materials: Re
               <button key={a.key} type="button" aria-label={a.label} onClick={() => setSel(on ? null : a.key)}
                 className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5"
                 style={{ left: `${a.pos.x}%`, top: `${a.pos.y}%` }}>
-                <span className={`flex h-12 w-12 items-center justify-center rounded-full border transition-all duration-300 group-hover:scale-110 ${on ? "border-accent bg-accent text-white shadow-lg" : "border-line bg-surface text-accent"}`}>
+                <span className={`flex h-12 w-12 items-center justify-center rounded-full border transition-all duration-300 group-hover:scale-110 ${
+                  on ? "border-accent bg-accent text-white" : "border-line bg-surface text-accent"
+                }`}>
                   <a.icon size={19} />
                 </span>
                 <span className={`whitespace-nowrap text-[13.5px] font-semibold transition-colors ${on ? "text-ink" : "text-ink-3"}`}>{a.label}</span>
@@ -112,8 +131,8 @@ function SkillExplorer({ comments, materials }: { comments: any[]; materials: Re
           })}
         </div>
 
-        {/* ПАНЕЛЬ: появляется только по выбору */}
-        <div className="flex min-h-[260px] items-center">
+        {/* ПАНЕЛЬ */}
+        <div className="flex min-h-[250px] items-center">
           <AnimatePresence mode="wait" initial={false}>
             {cur ? (
               <ScoreCard key={cur.key} axis={cur} materials={materials[cur.key] || []} />
@@ -123,16 +142,8 @@ function SkillExplorer({ comments, materials }: { comments: any[]; materials: Re
                   <Target size={21} />
                 </div>
                 <p className="text-[16px] leading-relaxed text-ink-2">
-                  Выберите компетенцию на радаре — покажем балл, вердикт ИИ и разбор именно по этой оси.
+                  Выберите компетенцию — покажем балл, вердикт ИИ и разбор именно по этой оси.
                 </p>
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {axes.map((a) => (
-                    <button key={a.key} onClick={() => setSel(a.key)}
-                      className="inline-flex items-center gap-2 rounded-[10px] border border-line bg-surface px-3.5 py-2 text-[14px] font-semibold text-ink-2 transition-colors hover:border-accent/50 hover:text-accent">
-                      <a.icon size={15} /> {a.label}
-                    </button>
-                  ))}
-                </div>
                 <div className="mt-5 flex flex-wrap gap-4 text-[13.5px] text-ink-4">
                   <span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-accent" /> 75+ — норма</span>
                   <span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-ink-4" /> ниже 75 — зона роста</span>
@@ -142,20 +153,6 @@ function SkillExplorer({ comments, materials }: { comments: any[]; materials: Re
             )}
           </AnimatePresence>
         </div>
-      </div>
-
-      {/* быстрый переключатель осей */}
-      <div className="mt-8 flex flex-wrap gap-2 border-t border-line pt-6">
-        {axes.map((a) => {
-          const on = sel === a.key;
-          return (
-            <button key={a.key} onClick={() => setSel(on ? null : a.key)}
-              className={`inline-flex items-center gap-2 rounded-[10px] border px-3.5 py-2 text-[14px] font-semibold transition-colors ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent/50 hover:text-accent"}`}>
-              <a.icon size={15} /> {a.label}
-              <span className={`tabular-nums ${on ? "text-white/80" : a.score >= THRESHOLD ? "text-accent" : "text-ink-4"}`}>{a.score}</span>
-            </button>
-          );
-        })}
       </div>
     </div>
   );
@@ -170,13 +167,17 @@ function ScoreCard({ axis, materials }: { axis: any; materials: any[] }) {
     <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }}
       transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }} className="w-full">
       <div className="mb-4 flex items-start gap-4">
-        <motion.span initial={{ scale: 0.7, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 320, damping: 18 }}
-          className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] border ${strong ? "border-accent/40 bg-accent-soft text-accent" : "border-line bg-surface-2 text-ink-3"}`}>
+        <motion.span initial={{ scale: 0.7 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 20 }}
+          className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] border border-line ${
+            strong ? "bg-accent-soft text-accent" : "bg-surface-2 text-ink-3"
+          }`}>
           <axis.icon size={24} />
         </motion.span>
         <div className="min-w-0 flex-1">
           <h4 className="font-heading text-[21px] font-bold leading-tight">{axis.label}</h4>
-          <span className={`mt-1.5 inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-[13px] font-bold ${strong ? "bg-accent-soft text-accent" : "bg-surface-2 text-ink-3"}`}>
+          <span className={`mt-1.5 inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-[13px] font-bold ${
+            strong ? "bg-accent-soft text-accent" : "bg-surface-2 text-ink-3"
+          }`}>
             {strong ? <CheckCircle2 size={13} /> : <AlertCircle size={13} />} {verdictLabel}
           </span>
         </div>
@@ -185,7 +186,6 @@ function ScoreCard({ axis, materials }: { axis: any; materials: any[] }) {
         </div>
       </div>
 
-      {/* шкала с отметкой порога */}
       <div className="relative mb-5 h-2 overflow-hidden rounded-full bg-surface-2">
         <motion.div initial={{ width: 0 }} animate={{ width: `${axis.score}%` }} transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
           className={`h-full rounded-full ${strong ? "bg-accent" : "bg-ink-4"}`} />
@@ -214,87 +214,52 @@ function ScoreCard({ axis, materials }: { axis: any; materials: any[] }) {
   );
 }
 
-/* ══════════ ВЕРДИКТ ИИ: вкладки плюсы/минусы, поочерёдное появление ══════════ */
+/* ══════════ ВЕРДИКТ ИИ: одна вертикальная линия чтения ══════════ */
 function VerdictBlock({ summary, aiResume, strengths, gaps }: { summary: string; aiResume?: string; strengths: string[]; gaps: string[] }) {
   const [tab, setTab] = useState<"plus" | "minus">("plus");
   const [openResume, setOpenResume] = useState(false);
   const list = tab === "plus" ? strengths : gaps;
-  const total = Math.max(1, strengths.length + gaps.length);
-  const plusPct = Math.round((strengths.length / total) * 100);
+
+  const TABS = [
+    { id: "plus" as const, label: "Сильные стороны", n: strengths.length, icon: CheckCircle2, tone: "text-accent" },
+    { id: "minus" as const, label: "Зоны роста", n: gaps.length, icon: XCircle, tone: "text-warn" },
+  ];
 
   return (
     <div>
-      <Head title="Вердикт ИИ" right={
-        <div className="relative inline-flex rounded-[10px] border border-line bg-surface p-1">
-          {([["plus", "Сильные стороны", strengths.length], ["minus", "Зоны роста", gaps.length]] as const).map(([id, label, n]) => {
-            const on = tab === id;
-            return (
-              <button key={id} onClick={() => setTab(id)}
-                className={`relative inline-flex items-center gap-2 rounded-[8px] px-3.5 py-1.5 text-[14px] font-semibold transition-colors ${on ? (id === "plus" ? "text-white" : "text-bg") : "text-ink-3 hover:text-ink"}`}>
-                {on && (
-                  <motion.span layoutId="verdict-pill" className={`absolute inset-0 rounded-[8px] ${id === "plus" ? "bg-accent" : "bg-warn"}`}
-                    transition={{ type: "spring", stiffness: 420, damping: 34 }} />
-                )}
-                <span className="relative">{label}</span>
-                <span className={`relative tabular-nums ${on ? "opacity-80" : "text-ink-4"}`}>{n}</span>
-              </button>
-            );
-          })}
-        </div>
-      } />
+      <Head title="Вердикт ИИ" />
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-12">
-        <div>
-          <motion.blockquote initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
-            className="relative border-l-2 border-accent pl-5">
-            <motion.span className="absolute -left-[13px] top-0 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-white"
-              animate={{ scale: [1, 1.12, 1] }} transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}>
-              <Sparkles size={12} />
-            </motion.span>
-            <p className="text-[16px] leading-relaxed text-ink-2">{summary}</p>
-          </motion.blockquote>
+      {/* 1 — вердикт */}
+      <blockquote className="relative border-l-2 border-accent pl-5">
+        <span className="absolute -left-[13px] top-0 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-white">
+          <Sparkles size={12} />
+        </span>
+        <p className="text-[16px] leading-relaxed text-ink-2">{summary}</p>
+      </blockquote>
 
-          {aiResume && aiResume.trim() !== summary.trim() && (
-            <div className="mt-5">
-              <button onClick={() => setOpenResume((v) => !v)}
-                className="flex w-full items-center justify-between border-b border-line pb-2.5 text-left text-[14.5px] font-semibold text-ink-2 transition-colors hover:text-accent">
-                <span className="inline-flex items-center gap-2"><Brain size={15} className="text-accent" /> ИИ-резюме для профиля</span>
-                <ChevronDown size={16} className={`text-ink-4 transition-transform ${openResume ? "rotate-180" : ""}`} />
-              </button>
-              <AnimatePresence initial={false}>
-                {openResume && (
-                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.28, ease: "easeOut" }} className="overflow-hidden">
-                    <p className="pt-3 text-[15px] leading-relaxed text-ink-2">{aiResume}</p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          )}
-        </div>
-
-        {/* визуальный баланс */}
-        <div className="self-start rounded-[12px] border border-line bg-surface p-5">
-          <Label>Баланс оценки</Label>
-          <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-2">
-            <motion.div initial={{ width: 0 }} animate={{ width: `${plusPct}%` }} transition={{ duration: 0.9, ease: "easeOut" }} className="h-full bg-accent" />
-            <motion.div initial={{ width: 0 }} animate={{ width: `${100 - plusPct}%` }} transition={{ duration: 0.9, delay: 0.1, ease: "easeOut" }} className="h-full bg-warn" />
-          </div>
-          <div className="mt-4 flex items-end justify-between">
-            <div>
-              <div className="font-heading text-[30px] font-extrabold leading-none text-accent">{strengths.length}</div>
-              <div className="mt-1 text-[13.5px] text-ink-4">сильных</div>
-            </div>
-            <div className="text-right">
-              <div className="font-heading text-[30px] font-extrabold leading-none text-warn">{gaps.length}</div>
-              <div className="mt-1 text-[13.5px] text-ink-4">зон роста</div>
-            </div>
-          </div>
-        </div>
+      {/* 2 — переключатель, во всю ширину, с явным активным состоянием */}
+      <div className="mt-7 flex w-full rounded-[10px] border border-line bg-surface p-1">
+        {TABS.map((t) => {
+          const on = tab === t.id;
+          return (
+            <button key={t.id} onClick={() => setTab(t.id)}
+              className={`relative flex flex-1 items-center justify-center gap-2 rounded-[8px] px-4 py-2.5 text-[15px] font-semibold transition-colors ${
+                on ? "text-bg" : "text-ink-3 hover:text-ink"
+              }`}>
+              {on && (
+                <motion.span layoutId="verdict-pill" className="absolute inset-0 rounded-[8px] bg-ink"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+              )}
+              <t.icon size={16} className={`relative ${on ? t.tone : ""}`} />
+              <span className="relative">{t.label}</span>
+              <span className={`relative rounded-[6px] px-1.5 py-0.5 text-[13px] tabular-nums ${on ? "bg-bg text-ink" : "bg-surface-2 text-ink-3"}`}>{t.n}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* список выбранной вкладки */}
-      <div className="mt-8 border-t border-line pt-6">
+      {/* 3 — список выбранной вкладки */}
+      <div className="mt-5">
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.24 }}>
             {list.length > 0 ? (
@@ -302,8 +267,10 @@ function VerdictBlock({ summary, aiResume, strengths, gaps }: { summary: string;
                 {list.map((s, i) => (
                   <motion.div key={`${tab}-${i}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.35, delay: i * 0.07, ease: [0.22, 1, 0.36, 1] }}
-                    className="group flex items-start gap-3.5 rounded-[12px] border border-line bg-surface p-4 transition-colors hover:border-accent/40">
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[13px] font-bold ${tab === "plus" ? "bg-accent-soft text-accent" : "bg-surface-2 text-warn"}`}>
+                    className="flex items-start gap-3.5 rounded-[12px] border border-line bg-surface p-4 transition-colors hover:border-accent">
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] ${
+                      tab === "plus" ? "bg-accent-soft text-accent" : "bg-warn-soft text-warn"
+                    }`}>
                       {tab === "plus" ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
                     </span>
                     <p className="text-[15px] leading-relaxed text-ink-2">{s}</p>
@@ -316,6 +283,25 @@ function VerdictBlock({ summary, aiResume, strengths, gaps }: { summary: string;
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {/* 4 — резюме, свёрнуто по умолчанию */}
+      {aiResume && aiResume.trim() !== summary.trim() && (
+        <div className="mt-7 border-t border-line pt-5">
+          <button onClick={() => setOpenResume((v) => !v)}
+            className="flex w-full items-center justify-between text-left text-[15px] font-semibold text-ink-2 transition-colors hover:text-accent">
+            <span className="inline-flex items-center gap-2"><Brain size={16} className="text-accent" /> ИИ-резюме для профиля</span>
+            <ChevronDown size={17} className={`text-ink-4 transition-transform ${openResume ? "rotate-180" : ""}`} />
+          </button>
+          <AnimatePresence initial={false}>
+            {openResume && (
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.28, ease: "easeOut" }} className="overflow-hidden">
+                <p className="pt-3 text-[15px] leading-relaxed text-ink-2">{aiResume}</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 }
