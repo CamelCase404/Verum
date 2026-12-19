@@ -73,7 +73,7 @@ function ScoreSummary({ value, comments }: { value: number; comments: any[] }) {
       <div>
         <div className="mb-1.5 text-[13px] font-bold uppercase tracking-[0.14em] text-ink-4">Суммарный балл</div>
         <div className="flex items-baseline gap-2">
-          <span className={`font-heading text-[64px] font-extrabold leading-none tabular-nums ${strong ? "text-accent" : "text-ink"}`}>{shown}</span>
+          <span className={`font-heading text-[64px] font-extrabold leading-none tabular-nums "text-ink"`}>{shown}</span>
           <span className="font-heading text-[24px] font-bold text-ink-4">/100</span>
         </div>
       </div>
@@ -234,7 +234,7 @@ function ScoreCard({ axis, materials }: { axis: any; materials: any[] }) {
             {strong ? <CheckCircle2 size={13} /> : <AlertCircle size={13} />} {verdictLabel}
           </span>
         </div>
-        <div className={`font-heading text-[44px] font-extrabold leading-none tabular-nums ${strong ? "text-accent" : "text-ink-2"}`}>
+        <div className={`font-heading text-[44px] font-extrabold leading-none tabular-nums "text-ink"`}>
           {shown}
         </div>
       </div>
