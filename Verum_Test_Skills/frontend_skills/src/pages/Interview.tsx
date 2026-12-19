@@ -27,7 +27,7 @@ interface Props {
 
 const TOTAL_STAGES = 3;
 const TOTAL_QUESTIONS = 10;
-const DISABLE_ANTICHEAT = false;
+const DISABLE_ANTICHEAT = import.meta.env.VITE_ANTICHEAT === "0";
 
 export default function Interview({
     payload,
