@@ -59,27 +59,59 @@ function Label({ children, right }: { children: any; right?: any }) {
   );
 }
 
-function TotalScore({ value }: { value: number }) {
-  const shown = useCountUp(value, 1000);
-  const R = 26;
-  const C = 2 * Math.PI * R;
+function ScoreSummary({ value, comments }: { value: number; comments: any[] }) {
+  const shown = useCountUp(value, 1100);
+  const axes = AXES.map((a) => {
+    const c = (comments || []).find((x: any) => x.skill === a.key);
+    return { key: a.key, label: a.label, score: c?.score ?? 0 };
+  });
+  const passed = axes.filter((a) => a.score >= THRESHOLD).length;
+  const strong = value >= THRESHOLD;
+
   return (
-    <div className="flex items-center gap-4">
-      <div className="text-right">
-        <div className="text-[12.5px] font-bold uppercase tracking-[0.12em] text-ink-4">Суммарный балл</div>
-        <div className="text-[14px] font-semibold text-ink-2">за собеседование</div>
+    <div className="mb-8 grid grid-cols-1 items-end gap-8 border-b border-line pb-7 lg:grid-cols-[minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)] lg:gap-12">
+      <div>
+        <div className="mb-1.5 text-[13px] font-bold uppercase tracking-[0.14em] text-ink-4">Суммарный балл</div>
+        <div className="flex items-baseline gap-2">
+          <span className={`font-heading text-[64px] font-extrabold leading-none tabular-nums ${strong ? "text-accent" : "text-ink"}`}>{shown}</span>
+          <span className="font-heading text-[24px] font-bold text-ink-4">/100</span>
+        </div>
       </div>
-      <div className="relative h-[72px] w-[72px] shrink-0">
-        <svg viewBox="0 0 64 64" className="h-full w-full -rotate-90">
-          <circle cx="32" cy="32" r={R} fill="none" stroke="currentColor" className="text-surface-2" strokeWidth={6} />
-          <motion.circle cx="32" cy="32" r={R} fill="none" stroke="currentColor" className="text-accent"
-            strokeWidth={6} strokeLinecap="round" strokeDasharray={C}
-            initial={{ strokeDashoffset: C }} animate={{ strokeDashoffset: C - (C * Math.max(0, Math.min(100, value))) / 100 }}
-            transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="font-heading text-[23px] font-extrabold leading-none tabular-nums text-accent">{shown}</span>
-          <span className="text-[12.5px] font-semibold text-ink-4">/100</span>
+
+      <div className="min-w-0">
+        <div className="mb-2 flex items-center justify-between text-[13.5px]">
+          <span className="text-ink-4">Шкала оценки</span>
+          <span className={`font-semibold ${strong ? "text-accent" : "text-ink-3"}`}>
+            {strong ? "порог пройден" : "ниже порога 75"}
+          </span>
+        </div>
+        <div className="relative h-3 overflow-hidden rounded-full bg-surface-2">
+          <motion.div initial={{ width: 0 }} animate={{ width: `${Math.max(0, Math.min(100, value))}%` }}
+            transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+            className={`h-full rounded-full ${strong ? "bg-accent" : "bg-ink-4"}`} />
+          <span className="absolute top-0 h-full w-[2px] bg-bg" style={{ left: `${THRESHOLD}%` }} />
+        </div>
+        <div className="relative mt-2 h-5 text-[13px] text-ink-4">
+          <span className="absolute left-0">0</span>
+          <span className="absolute -translate-x-1/2 font-semibold text-accent" style={{ left: `${THRESHOLD}%` }}>75</span>
+          <span className="absolute right-0">100</span>
+        </div>
+      </div>
+
+      <div>
+        <div className="mb-2 text-[13px] font-bold uppercase tracking-[0.14em] text-ink-4">Оси выше порога</div>
+        <div className="flex items-end gap-4">
+          <span className="font-heading text-[30px] font-extrabold leading-none tabular-nums">
+            {passed}<span className="text-[18px] text-ink-4">/{axes.length}</span>
+          </span>
+          <div className="flex items-end gap-1.5">
+            {axes.map((a) => (
+              <motion.span key={a.key} title={`${a.label}: ${a.score}`}
+                initial={{ height: 6 }} animate={{ height: 8 + (a.score / 100) * 26 }}
+                transition={{ duration: 0.7, ease: "easeOut" }}
+                className={`w-2.5 rounded-[3px] ${a.score >= THRESHOLD ? "bg-accent" : "bg-ink-4"}`} />
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -487,9 +519,12 @@ export function PublicProfile() {
         {/* НАВЫКИ */}
         {!isCompany && (
           <div className="mt-12">
-            <Head title="Навыки" right={isTested ? <TotalScore value={skills.total_score_100 || 0} /> : undefined} />
+            <Head title="Навыки" />
             {isTested ? (
-              <SkillExplorer comments={skills.skill_comments || []} materials={skills.materials || {}} />
+              <>
+                <ScoreSummary value={skills.total_score_100 || 0} comments={skills.skill_comments || []} />
+                <SkillExplorer comments={skills.skill_comments || []} materials={skills.materials || {}} />
+              </>
             ) : (
               <div className="border-y border-line py-14 text-center">
                 <ShieldCheck size={34} className="mx-auto mb-3 text-ink-4 opacity-40" />

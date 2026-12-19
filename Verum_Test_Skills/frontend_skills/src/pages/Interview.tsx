@@ -17,17 +17,16 @@ interface Props {
 
 const TOTAL_STAGES = 3;
 const TOTAL_QUESTIONS = 10;
+
+/* Античит включён всегда в production-сборке.
+   Отключается только локально: npm run dev + VITE_ANTICHEAT=0 в .env.development.
+   Runtime-переключателей нет — через консоль браузера отключить невозможно. */
+const DISABLE_ANTICHEAT =
+  import.meta.env.DEV && import.meta.env.VITE_ANTICHEAT === "0";
 /* Античит выключен, пока VITE_ANTICHEAT явно не равен "1" */
 /* Античит: OFF по умолчанию. Включить — VITE_ANTICHEAT=1 либо localStorage.verum_anticheat="1".
    Мгновенное переключение без пересборки: localStorage.setItem("verum_anticheat","1"); location.reload() */
-const DISABLE_ANTICHEAT = (() => {
-  try {
-    const ls = localStorage.getItem("verum_anticheat");
-    if (ls === "1") return false;
-    if (ls === "0") return true;
-  } catch { /* noop */ }
-  return import.meta.env.VITE_ANTICHEAT !== "1";
-})();
+
 
 export default function Interview({ payload, seedMessages, onFinished, onAbort }: Props) {
   const [msgs, setMsgs] = useState<Msg[]>(seedMessages);
@@ -57,7 +56,7 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
   const chunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
-    console.info("[anticheat]", DISABLE_ANTICHEAT ? "ВЫКЛЮЧЕН — слушатели focus/visibility не регистрируются, таймер 250 мс не создаётся" : "ВКЛЮЧЁН — потеря фокуса >250 мс прерывает интервью");
+    console.info("[anticheat]", DISABLE_ANTICHEAT ? "ВЫКЛЮЧЕН (только dev-режим)" : "ВКЛЮЧЁН — потеря фокуса >250 мс прерывает интервью");
   }, []);
 
   useEffect(() => {
