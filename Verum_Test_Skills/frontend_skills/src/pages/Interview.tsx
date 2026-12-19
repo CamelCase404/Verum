@@ -18,9 +18,11 @@ interface Props {
 const TOTAL_STAGES = 3;
 const TOTAL_QUESTIONS = 10;
 
-/* Античит ВЫКЛЮЧЕН по умолчанию во всех сборках, включая production.
-   Включается только явным VITE_ANTICHEAT=1 (см. скрипт включения). */
-const DISABLE_ANTICHEAT = import.meta.env.VITE_ANTICHEAT !== "1";
+/* Античит включён постоянно. Потеря фокуса или скрытие вкладки дольше 250 мс
+   прерывает интервью и списывает попытку; копирование, выделение и перетаскивание
+   заблокированы. Отключить можно только правкой этого флага в коде. */
+const DISABLE_ANTICHEAT = false;
+
 
 export default function Interview({ payload, seedMessages, onFinished, onAbort }: Props) {
   const [msgs, setMsgs] = useState<Msg[]>(seedMessages);
@@ -50,7 +52,7 @@ export default function Interview({ payload, seedMessages, onFinished, onAbort }
   const chunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
-    console.info("[anticheat]", DISABLE_ANTICHEAT ? "ВЫКЛЮЧЕН — слушатели focus/visibility не регистрируются" : "ВКЛЮЧЁН — потеря фокуса >250 мс прерывает интервью");
+    console.info("[anticheat]", DISABLE_ANTICHEAT ? "ВЫКЛЮЧЕН" : "ВКЛЮЧЁН — потеря фокуса >250 мс прерывает интервью");
   }, []);
 
   useEffect(() => {
