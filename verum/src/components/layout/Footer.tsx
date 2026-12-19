@@ -20,7 +20,7 @@ export function Footer() {
                             </div>
                         </div>
                         <div>
-                            <h5 className="text-[12px] font-bold uppercase tracking-wider text-ink-4 mb-5 font-heading">
+                            <h5 className="text-[13.5px] font-bold uppercase tracking-wider text-ink-4 mb-5 font-heading">
                                 Клиентам
                             </h5>
                             <Link to="/clients" className="block text-[14px] font-medium text-ink-2 py-1.5 hover:text-accent transition-colors">
@@ -34,7 +34,7 @@ export function Footer() {
                             </Link>
                         </div>
                         <div>
-                            <h5 className="text-[12px] font-bold uppercase tracking-wider text-ink-4 mb-5 font-heading">
+                            <h5 className="text-[13.5px] font-bold uppercase tracking-wider text-ink-4 mb-5 font-heading">
                                 Специалистам
                             </h5>
                             <Link to="/specialists" className="block text-[14px] font-medium text-ink-2 py-1.5 hover:text-accent transition-colors">

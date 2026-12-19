@@ -32,7 +32,7 @@ export function NewVacancyModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Например: Senior Frontend Developer"
-              className="w-full border border-line-2 rounded-xl px-4 py-3 bg-surface outline-none focus:border-accent transition-all"
+              className="w-full border border-line-2 rounded-[10px] px-4 py-3 bg-surface outline-none focus:border-accent transition-all"
             />
           </div>
           
@@ -42,7 +42,7 @@ export function NewVacancyModal({
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
               placeholder="Опишите задачи, требования, стек и условия работы..."
-              className="w-full border border-line-2 rounded-xl px-4 py-3 bg-surface outline-none focus:border-accent transition-all min-h-[120px] resize-y"
+              className="w-full border border-line-2 rounded-[10px] px-4 py-3 bg-surface outline-none focus:border-accent transition-all min-h-[120px] resize-y"
             />
           </div>
 
@@ -53,7 +53,7 @@ export function NewVacancyModal({
               value={salary}
               onChange={(e) => setSalary(e.target.value)}
               placeholder="Например: от 200 000 ₽ на руки"
-              className="w-full border border-line-2 rounded-xl px-4 py-3 bg-surface outline-none focus:border-accent transition-all"
+              className="w-full border border-line-2 rounded-[10px] px-4 py-3 bg-surface outline-none focus:border-accent transition-all"
             />
           </div>
         </div>

@@ -1,4 +1,4 @@
-"""Обёртка над GigaChat. Сигнатура: ask_text(system_prompt, user_prompt)."""
+"""Обёртка над GigaChat: ask_text(system_prompt, user_prompt)."""
 import json
 import re
 from .gigachat_client import ask_text
@@ -15,12 +15,12 @@ async def ask(prompt: str, system: str | None = None) -> str | None:
 def extract_json(text: str | None):
     if not text:
         return None
-    m = re.search(r"```(?:json)?\s*([\s\S]*?)```", text)
-    raw = m.group(1) if m else text
-    m2 = re.search(r"\{[\s\S]*\}|\[[\s\S]*\]", raw)
-    if not m2:
+    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", text)
+    raw = fence.group(1) if fence else text
+    body = re.search(r"\{[\s\S]*\}|\[[\s\S]*\]", raw)
+    if not body:
         return None
     try:
-        return json.loads(m2.group(0))
+        return json.loads(body.group(0))
     except Exception:
         return None

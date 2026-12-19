@@ -19,7 +19,7 @@ export function Careers() {
               <StaggerItem key={i}>
                 <motion.div
                   whileHover={{ x: 4 }}
-                  className="bg-surface border border-line rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4 hover:border-line-2 transition-colors"
+                  className="bg-surface border border-line rounded-[12px] p-6 flex flex-wrap items-center justify-between gap-4 hover:border-line-2 transition-colors"
                 >
                   <div className="flex-1 min-w-[240px]">
                     <h3 className="text-[17px] font-semibold mb-1">{c.t}</h3>

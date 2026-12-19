@@ -234,7 +234,7 @@ export function VacancySection() {
                 <div className="flex flex-col-reverse lg:grid lg:grid-cols-[1.1fr_0.9fr] gap-12 lg:gap-[100px] items-center w-full min-w-0">
                     {/* ПЕРВЫЙ БЛОК В DOM: На ПК встанет СЛЕВА, на мобилках (из-за reverse) уйдет ВНИЗ */}
                     <Reveal delay={0.2} className="w-full max-w-full min-w-0">
-                        <div className="bg-surface border border-line rounded-2xl shadow-xl overflow-hidden relative w-full">
+                        <div className="bg-surface border border-line rounded-[12px] shadow-xl overflow-hidden relative w-full">
                             <div className="px-4 md:px-5 py-3 md:py-4 border-b border-line bg-surface-2 flex items-center justify-between relative">
                                 <span className="text-[14px] md:text-[15px] font-semibold flex items-center gap-2">
                                     <FileText
@@ -247,7 +247,7 @@ export function VacancySection() {
 
                             <div className="p-4 md:p-5 w-full min-w-0">
                                 {/* Текст с эффектом печатной машинки */}
-                                <div className="font-mono text-[11px] md:text-xs leading-relaxed text-ink-2 bg-bg border border-line rounded-lg p-3 md:p-3.5 mb-4 relative overflow-hidden break-words w-full min-h-[64px]">
+                                <div className="font-mono text-[13px] md:text-xs leading-relaxed text-ink-2 bg-bg border border-line rounded-lg p-3 md:p-3.5 mb-4 relative overflow-hidden break-words w-full min-h-[64px]">
                                     {displayedText}
                                     <motion.span
                                         animate={{ opacity: [1, 0] }}
@@ -260,7 +260,7 @@ export function VacancySection() {
                                 </div>
 
                                 <div className="flex flex-col gap-2 md:gap-3 mb-4 md:mb-5 w-full">
-                                    <div className="flex justify-between text-[12px] md:text-sm items-center">
+                                    <div className="flex justify-between text-[13.5px] md:text-sm items-center">
                                         <span className="text-ink-3 flex items-center gap-2">
                                             <Banknote size={14} /> Зарплата
                                         </span>
@@ -276,7 +276,7 @@ export function VacancySection() {
                                             </motion.span>
                                         </AnimatePresence>
                                     </div>
-                                    <div className="flex justify-between text-[12px] md:text-sm items-center">
+                                    <div className="flex justify-between text-[13.5px] md:text-sm items-center">
                                         <span className="text-ink-3 flex items-center gap-2">
                                             <Layers size={14} /> Уровень
                                         </span>
@@ -292,7 +292,7 @@ export function VacancySection() {
                                             </motion.span>
                                         </AnimatePresence>
                                     </div>
-                                    <div className="flex justify-between text-[12px] md:text-sm items-center">
+                                    <div className="flex justify-between text-[13.5px] md:text-sm items-center">
                                         <span className="text-ink-3 flex items-center gap-2">
                                             <MapPin size={14} /> Формат
                                         </span>
@@ -310,7 +310,7 @@ export function VacancySection() {
                                     </div>
                                 </div>
 
-                                <div className="text-[11px] md:text-[11.5px] font-semibold uppercase tracking-wider text-ink-3 mb-2.5 flex items-center gap-2">
+                                <div className="text-[13px] md:text-[13px] font-semibold uppercase tracking-wider text-ink-3 mb-2.5 flex items-center gap-2">
                                     <ScanLine
                                         size={14}
                                         className="animate-pulse text-accent"
@@ -334,18 +334,18 @@ export function VacancySection() {
                                                         key={i}
                                                         className="flex items-center gap-2 md:gap-3 p-2.5 md:p-3.5 border border-line rounded mb-2 hover:border-accent-line hover:bg-surface-2 transition-all cursor-pointer min-w-0 w-full"
                                                     >
-                                                        <div className="w-[30px] h-[30px] md:w-[34px] md:h-[34px] rounded-full bg-accent-soft text-accent flex items-center justify-center font-semibold text-[11px] md:text-[12.5px] shrink-0">
+                                                        <div className="w-[30px] h-[30px] md:w-[34px] md:h-[34px] rounded-full bg-accent-soft text-accent flex items-center justify-center font-semibold text-[13px] md:text-[13.5px] shrink-0">
                                                             {c.i}
                                                         </div>
                                                         <div className="flex-1 min-w-0">
                                                             <div className="text-[13px] md:text-sm font-medium mb-0.5 truncate">
                                                                 {c.n}
                                                             </div>
-                                                            <div className="text-[11px] md:text-[12.5px] text-ink-3 truncate">
+                                                            <div className="text-[13px] md:text-[13.5px] text-ink-3 truncate">
                                                                 {c.r}
                                                             </div>
                                                         </div>
-                                                        <div className="font-mono text-[12px] md:text-[13px] font-medium text-accent tabular-nums shrink-0">
+                                                        <div className="font-mono text-[13.5px] md:text-[13px] font-medium text-accent tabular-nums shrink-0">
                                                             {c.match}
                                                         </div>
                                                     </div>
@@ -360,7 +360,7 @@ export function VacancySection() {
 
                     {/* ВТОРОЙ БЛОК В DOM: На ПК встанет СПРАВА, на мобилках (из-за reverse) уйдет НАВЕРХ */}
                     <Reveal>
-                        <span className="block text-[10px] md:text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3 mb-2 md:mb-4 flex items-center justify-center lg:justify-end gap-2">
+                        <span className="block text-[13px] md:text-[13px] uppercase tracking-[0.14em] font-semibold text-ink-3 mb-2 md:mb-4 flex items-center justify-center lg:justify-end gap-2">
                             <span className="w-4 md:w-6 h-px bg-accent inline-block" />{" "}
                             Для компаний
                         </span>
@@ -378,7 +378,7 @@ export function VacancySection() {
                                 whileHover={{ scale: 1.03, y: -2 }}
                                 whileTap={{ scale: 0.97 }}
                                 onClick={handlePostJob}
-                                className="h-[46px] md:h-[50px] px-6 md:px-8 rounded-xl bg-accent text-white font-medium text-[14px] md:text-[15px] shadow-lg shadow-accent/20 hover:bg-accent-2 transition-colors flex items-center gap-2 w-full sm:w-auto justify-center"
+                                className="h-[46px] md:h-[50px] px-6 md:px-8 rounded-[10px] bg-accent text-white font-medium text-[14px] md:text-[15px] shadow-lg shadow-accent/20 hover:bg-accent-2 transition-colors flex items-center gap-2 w-full sm:w-auto justify-center"
                             >
                                 Разместить вакансию →
                             </motion.button>

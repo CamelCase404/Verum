@@ -345,7 +345,7 @@ const handleNext = () => {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
-      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-surface border border-line rounded-[22px] p-4 sm:p-6 w-full max-w-[calc(100vw-2rem)] sm:max-w-lg relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-surface border border-line rounded-[12px] p-4 sm:p-6 w-full max-w-[calc(100vw-2rem)] sm:max-w-lg relative max-h-[90vh] overflow-y-auto custom-scrollbar">
         <button onClick={onClose} className="absolute top-4 right-4 text-ink-3 hover:text-ink z-10"><X size={20} /></button>
         
         {step === 1 && (
@@ -360,23 +360,23 @@ const handleNext = () => {
                         {isAiLoading ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} Определить автоматически
                       </button>
                     </label>
-                    <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-xl p-3 text-sm outline-none focus:ring-1 focus:ring-accent transition-colors placeholder:text-ink-4" placeholder="Скопируйте сюда текст вакансии..." />
+                    <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-[10px] p-3 text-sm outline-none focus:ring-1 focus:ring-accent transition-colors placeholder:text-ink-4" placeholder="Скопируйте сюда текст вакансии..." />
                   </div>
 
                   <div>
                     <label className="text-sm font-medium mb-1 block">Название вакансии</label>
-                    <input value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-xl p-3 text-sm outline-none focus:ring-1 focus:ring-accent transition-colors" />
+                    <input value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-[10px] p-3 text-sm outline-none focus:ring-1 focus:ring-accent transition-colors" />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="relative">
                       <label className="text-sm font-medium mb-1 block">Стек</label>
-                      <button onClick={() => { setOpenStack(!openStack); setOpenLevel(false); setOpenFormat(false); }} className="w-full bg-bg-2 border border-transparent hover:border-line-2 rounded-xl p-3 text-sm text-left flex justify-between items-center transition-colors">
+                      <button onClick={() => { setOpenStack(!openStack); setOpenLevel(false); setOpenFormat(false); }} className="w-full bg-bg-2 border border-transparent hover:border-line-2 rounded-[10px] p-3 text-sm text-left flex justify-between items-center transition-colors">
                         {stack} <ChevronDown size={16} className={`transition-transform duration-200 ${openStack ? "rotate-180" : ""}`} />
                       </button>
                       <AnimatePresence>
                         {openStack && (
-                          <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-line rounded-xl shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
+                          <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-line rounded-[10px] shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
                             {STACKS.map(s => (
                               <button key={s} onClick={() => { setStack(s); setLanguages([]); setLibraries([]); setOpenStack(false); }} className="w-full text-left px-3.5 py-2 text-[13px] hover:bg-surface-2 flex items-center justify-between transition-colors text-ink-2">
                                 {s} {stack === s && <Check size={14} className="text-accent" />}
@@ -389,12 +389,12 @@ const handleNext = () => {
 
                     <div className="relative">
                       <label className="text-sm font-medium mb-1 block">Уровень</label>
-                      <button onClick={() => { setOpenLevel(!openLevel); setOpenStack(false); setOpenFormat(false); }} className="w-full bg-bg-2 border border-transparent hover:border-line-2 rounded-xl p-3 text-sm text-left flex justify-between items-center transition-colors">
+                      <button onClick={() => { setOpenLevel(!openLevel); setOpenStack(false); setOpenFormat(false); }} className="w-full bg-bg-2 border border-transparent hover:border-line-2 rounded-[10px] p-3 text-sm text-left flex justify-between items-center transition-colors">
                         {level} <ChevronDown size={16} className={`transition-transform duration-200 ${openLevel ? "rotate-180" : ""}`} />
                       </button>
                       <AnimatePresence>
                         {openLevel && (
-                          <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-line rounded-xl shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
+                          <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-line rounded-[10px] shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
                             {LEVELS.map(l => (
                               <button key={l} onClick={() => { setLevel(l); setOpenLevel(false); }} className="w-full text-left px-3.5 py-2 text-[13px] hover:bg-surface-2 flex items-center justify-between transition-colors text-ink-2">
                                 {l} {level === l && <Check size={14} className="text-accent" />}
@@ -455,12 +455,12 @@ const handleNext = () => {
                   )}
                   <div className="relative">
                     <label className="text-sm font-medium mb-1 block">Формат</label>
-                    <button onClick={() => { setOpenFormat(!openFormat); setOpenStack(false); setOpenLevel(false); }} className="w-full bg-bg-2 border border-transparent hover:border-line-2 rounded-xl p-3 text-sm text-left flex justify-between items-center transition-colors">
+                    <button onClick={() => { setOpenFormat(!openFormat); setOpenStack(false); setOpenLevel(false); }} className="w-full bg-bg-2 border border-transparent hover:border-line-2 rounded-[10px] p-3 text-sm text-left flex justify-between items-center transition-colors">
                       {format} <ChevronDown size={16} className={`transition-transform duration-200 ${openFormat ? "rotate-180" : ""}`} />
                     </button>
                     <AnimatePresence>
                       {openFormat && (
-                        <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-line rounded-xl shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
+                        <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-line rounded-[10px] shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
                           {FORMATS.map(f => (
                             <button key={f} onClick={() => { setFormat(f); setOpenFormat(false); }} className="w-full text-left px-3.5 py-2 text-[13px] hover:bg-surface-2 flex items-center justify-between transition-colors text-ink-2">
                               {f} {format === f && <Check size={14} className="text-accent" />}
@@ -494,7 +494,7 @@ const handleNext = () => {
                           setSalaryFrom(raw ? parseInt(raw).toLocaleString("ru-RU") : "");
                         }} 
                         disabled={isNegotiable}
-                        className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-xl py-2.5 px-4 text-[15px] outline-none focus:ring-2 focus:ring-accent/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" 
+                        className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-[10px] py-2.5 px-4 text-[15px] outline-none focus:ring-2 focus:ring-accent/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" 
                         placeholder="От"
                       />
                       <span className="text-ink-3 font-medium text-center sm:text-left hidden sm:block">—</span>
@@ -506,7 +506,7 @@ const handleNext = () => {
                           setSalaryTo(raw ? parseInt(raw).toLocaleString("ru-RU") : "");
                         }} 
                         disabled={isNegotiable}
-                        className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-xl py-2.5 px-4 text-[15px] outline-none focus:ring-2 focus:ring-accent/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" 
+                        className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-[10px] py-2.5 px-4 text-[15px] outline-none focus:ring-2 focus:ring-accent/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" 
                         placeholder="До"
                       />
                     </div>
@@ -514,13 +514,13 @@ const handleNext = () => {
                 </div>
 
                 <div className="flex gap-3 justify-end pt-4 border-t border-line">
-                 {nextHint && <span className="mr-auto self-center text-[12px] text-ink-3">{nextHint}</span>}
-                  <button onClick={onClose} className="px-4 py-2 rounded-xl font-medium hover:bg-surface-2 transition-colors">Отмена</button>
+                 {nextHint && <span className="mr-auto self-center text-[13.5px] text-ink-3">{nextHint}</span>}
+                  <button onClick={onClose} className="px-4 py-2 rounded-[10px] font-medium hover:bg-surface-2 transition-colors">Отмена</button>
                   <button
                  onClick={handleNext}
                  disabled={!canGoNext}
                  title={nextHint || undefined}
-                 className="px-5 py-2 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 transition-colors flex items-center gap-2 shadow-lg disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-accent"
+                 className="px-5 py-2 bg-accent text-white rounded-[10px] font-medium hover:bg-accent-2 transition-colors flex items-center gap-2 shadow-lg disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-accent"
                >
                  Далее
                </button>
@@ -534,30 +534,30 @@ const handleNext = () => {
                 <p className="text-[13px] text-ink-3 mb-6">Это определит, как кандидаты будут откликаться.</p>
                 
                 <div className="space-y-3 mb-8">
-                    <button onClick={() => setIsExternal(false)} className={`w-full flex items-start gap-4 p-4 rounded-xl border transition-all text-left ${!isExternal ? "border-accent bg-accent/5" : "border-line bg-surface-2 hover:border-line-2"}`}>
+                    <button onClick={() => setIsExternal(false)} className={`w-full flex items-start gap-4 p-4 rounded-[10px] border transition-all text-left ${!isExternal ? "border-accent bg-accent/5" : "border-line bg-surface-2 hover:border-line-2"}`}>
                         <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${!isExternal ? "bg-accent text-white" : "bg-surface text-ink-3"}`}>
                             <Briefcase size={20} />
                         </div>
                         <div>
                             <div className="font-semibold text-[15px] mb-1">Только на Verum</div>
-                            <div className="text-[12px] text-ink-3 leading-relaxed">Мы сами подберем кандидатов из нашей базы, подходящих под ваши требования.</div>
+                            <div className="text-[13.5px] text-ink-3 leading-relaxed">Мы сами подберем кандидатов из нашей базы, подходящих под ваши требования.</div>
                         </div>
                     </button>
 
-                    <button onClick={() => setIsExternal(true)} className={`w-full flex items-start gap-4 p-4 rounded-xl border transition-all text-left ${isExternal ? "border-accent bg-accent/5" : "border-line bg-surface-2 hover:border-line-2"}`}>
+                    <button onClick={() => setIsExternal(true)} className={`w-full flex items-start gap-4 p-4 rounded-[10px] border transition-all text-left ${isExternal ? "border-accent bg-accent/5" : "border-line bg-surface-2 hover:border-line-2"}`}>
                         <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${isExternal ? "bg-accent text-white" : "bg-surface text-ink-3"}`}>
                             <Globe size={20} />
                         </div>
                         <div>
                             <div className="font-semibold text-[15px] mb-1">На внешнем ресурсе (hh.ru)</div>
-                            <div className="text-[12px] text-ink-3 leading-relaxed">Вы получите ссылку, которую сможете прикрепить к вакансии на hh.ru. Кандидаты пройдут тест и попадут в топ.</div>
+                            <div className="text-[13.5px] text-ink-3 leading-relaxed">Вы получите ссылку, которую сможете прикрепить к вакансии на hh.ru. Кандидаты пройдут тест и попадут в топ.</div>
                         </div>
                     </button>
                 </div>
 
                 {isExternal && (
-                    <div className="bg-surface-2 border border-line rounded-xl p-4 mb-8">
-                        <div className="text-[12px] font-semibold text-ink-3 uppercase tracking-wider mb-2">Ваша персональная ссылка</div>
+                    <div className="bg-surface-2 border border-line rounded-[10px] p-4 mb-8">
+                        <div className="text-[13.5px] font-semibold text-ink-3 uppercase tracking-wider mb-2">Ваша персональная ссылка</div>
                         <div className="flex items-center gap-2">
                             <input readOnly value={`${(import.meta.env.VITE_TEST_FRONTEND_URL || window.location.origin)}/v/${generatedSlug}`} className="flex-1 bg-bg-2 border border-line rounded-lg px-3 py-2 text-[13px] text-ink-2 outline-none" />
                             <button onClick={() => setGeneratedSlug(generateSlug(title, level))} className="p-2 bg-surface border border-line rounded-lg hover:text-accent transition-colors" title="Сгенерировать новую ссылку"><RefreshCw size={16} /></button>
@@ -567,8 +567,8 @@ const handleNext = () => {
                 )}
 
                 <div className="flex justify-end gap-3 pt-4 border-t border-line">
-                    <button onClick={() => setStep(1)} className="px-5 py-2.5 rounded-xl font-medium hover:bg-surface-2 transition-colors">Назад</button>
-                    <button onClick={handleSave} disabled={loading || !canGoNext} className="px-6 py-2.5 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-accent">
+                    <button onClick={() => setStep(1)} className="px-5 py-2.5 rounded-[10px] font-medium hover:bg-surface-2 transition-colors">Назад</button>
+                    <button onClick={handleSave} disabled={loading || !canGoNext} className="px-6 py-2.5 bg-accent text-white rounded-[10px] font-medium hover:bg-accent-2 transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-accent">
                         {loading && <Loader2 size={16} className="animate-spin" />}
                         {isExternal ? "Сохранить и скопировать" : "Сохранить"}
                     </button>

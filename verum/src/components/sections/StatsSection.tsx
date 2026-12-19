@@ -19,7 +19,7 @@ export function StatsSection() {
           transition={{ duration: 0.6, ease: [0.16, 0.84, 0.44, 1] }}
           className="max-w-[660px] mx-auto mb-8 md:mb-14 text-center px-4"
         >
-          <span className="block text-[10px] md:text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3 mb-2 md:mb-4">Данные</span>
+          <span className="block text-[13px] md:text-[13px] uppercase tracking-[0.14em] font-semibold text-ink-3 mb-2 md:mb-4">Данные</span>
           <h2 className="font-semibold tracking-[-0.038em] text-[clamp(22px,4.4vw,40px)] mb-2 md:mb-4">Рынок требует нового стандарта</h2>
           <p className="text-[13px] md:text-[16.5px] leading-relaxed text-ink-2 max-w-[56ch] mx-auto">
             По данным HackerRank Developer Skills Report 2025 — 13 000+ разработчиков из 102 стран.
@@ -38,7 +38,7 @@ export function StatsSection() {
                 transition={{ duration: 0.6, delay: i * 0.15, ease: [0.16, 0.84, 0.44, 1] }}
                 className="min-w-[260px] w-[85vw] md:w-auto md:min-w-0 snap-center shrink-0"
               >
-                <div className="bg-surface border border-line rounded-2xl p-5 md:p-7 h-full flex flex-col">
+                <div className="bg-surface border border-line rounded-[12px] p-5 md:p-7 h-full flex flex-col">
                   <div className="flex items-center gap-4 md:gap-5 mb-3 md:mb-6">
                     <div className="relative w-12 h-12 md:w-16 md:h-16 flex items-center justify-center shrink-0">
                       <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">

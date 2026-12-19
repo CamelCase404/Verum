@@ -158,7 +158,7 @@ if (budgetNum <= 0) return toast("Укажите бюджет кейса");
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
-      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-surface border border-line rounded-[22px] p-4 sm:p-6 w-full max-w-[calc(100vw-2rem)] sm:max-w-lg relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-surface border border-line rounded-[12px] p-4 sm:p-6 w-full max-w-[calc(100vw-2rem)] sm:max-w-lg relative max-h-[90vh] overflow-y-auto custom-scrollbar">
         <button onClick={onClose} className="absolute top-4 right-4 text-ink-3 hover:text-ink"><X size={20} /></button>
         <h2 className="text-xl font-bold mb-4">Создать кейс</h2>
         
@@ -170,23 +170,23 @@ if (budgetNum <= 0) return toast("Укажите бюджет кейса");
                 {isAiLoading ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} Определить автоматически
               </button>
             </label>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-xl p-3 text-sm outline-none focus:ring-1 focus:ring-accent transition-colors placeholder:text-ink-4" placeholder="Опишите, что нужно сделать..." />
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-[10px] p-3 text-sm outline-none focus:ring-1 focus:ring-accent transition-colors placeholder:text-ink-4" placeholder="Опишите, что нужно сделать..." />
           </div>
 
           <div>
             <label className="text-sm font-medium mb-1 block">Название кейса</label>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-xl p-3 text-sm outline-none focus:ring-1 focus:ring-accent transition-colors" />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-[10px] p-3 text-sm outline-none focus:ring-1 focus:ring-accent transition-colors" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="relative">
               <label className="text-sm font-medium mb-1 block">Стек</label>
-              <button onClick={() => { setOpenStack(!openStack); setOpenLevel(false); }} className="w-full bg-bg-2 border border-transparent hover:border-line-2 rounded-xl p-3 text-sm text-left flex justify-between items-center transition-colors">
+              <button onClick={() => { setOpenStack(!openStack); setOpenLevel(false); }} className="w-full bg-bg-2 border border-transparent hover:border-line-2 rounded-[10px] p-3 text-sm text-left flex justify-between items-center transition-colors">
                 {stack} <ChevronDown size={16} className={`transition-transform duration-200 ${openStack ? "rotate-180" : ""}`} />
               </button>
               <AnimatePresence>
                 {openStack && (
-                  <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-line rounded-xl shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
+                  <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-line rounded-[10px] shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
                     {STACKS.map(s => (
                       <button key={s} onClick={() => { setStack(s); setLanguages([]); setOpenStack(false); }} className="w-full text-left px-3.5 py-2 text-[13px] hover:bg-surface-2 flex items-center justify-between transition-colors text-ink-2">
                         {s} {stack === s && <Check size={14} className="text-accent" />}
@@ -199,12 +199,12 @@ if (budgetNum <= 0) return toast("Укажите бюджет кейса");
 
             <div className="relative">
               <label className="text-sm font-medium mb-1 block">Требуемый уровень</label>
-              <button onClick={() => { setOpenLevel(!openLevel); setOpenStack(false); }} className="w-full bg-bg-2 border border-transparent hover:border-line-2 rounded-xl p-3 text-sm text-left flex justify-between items-center transition-colors">
+              <button onClick={() => { setOpenLevel(!openLevel); setOpenStack(false); }} className="w-full bg-bg-2 border border-transparent hover:border-line-2 rounded-[10px] p-3 text-sm text-left flex justify-between items-center transition-colors">
                 {level} <ChevronDown size={16} className={`transition-transform duration-200 ${openLevel ? "rotate-180" : ""}`} />
               </button>
               <AnimatePresence>
                 {openLevel && (
-                  <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-line rounded-xl shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
+                  <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} className="absolute top-full left-0 right-0 mt-1.5 bg-surface border border-line rounded-[10px] shadow-lg z-50 py-1 max-h-48 overflow-y-auto custom-scrollbar">
                     {LEVELS.map(l => (
                       <button key={l} onClick={() => { setLevel(l); setOpenLevel(false); }} className="w-full text-left px-3.5 py-2 text-[13px] hover:bg-surface-2 flex items-center justify-between transition-colors text-ink-2">
                         {l} {level === l && <Check size={14} className="text-accent" />}
@@ -244,14 +244,14 @@ if (budgetNum <= 0) return toast("Укажите бюджет кейса");
 
           <div>
             <label className="text-sm font-medium mb-1 block">Бюджет (₽)</label>
-            <input value={budget} inputMode="numeric" onChange={(e) => { const raw = e.target.value.replace(/\D/g, ""); setBudget(raw ? parseInt(raw).toLocaleString("ru-RU") : ""); }} placeholder="Например: 50 000" className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-xl p-3 text-sm outline-none focus:ring-1 focus:ring-accent transition-colors" />
+            <input value={budget} inputMode="numeric" onChange={(e) => { const raw = e.target.value.replace(/\D/g, ""); setBudget(raw ? parseInt(raw).toLocaleString("ru-RU") : ""); }} placeholder="Например: 50 000" className="w-full bg-bg-2 border border-transparent focus:border-accent rounded-[10px] p-3 text-sm outline-none focus:ring-1 focus:ring-accent transition-colors" />
           </div>
         </div>
 
         <div className="flex gap-3 justify-end pt-4 border-t border-line">
-      {publishHint && <span className="mr-auto self-center text-[12px] text-ink-3">{publishHint}</span>}
-          <button onClick={onClose} className="px-4 py-2 rounded-xl font-medium hover:bg-surface-2 transition-colors">Отмена</button>
-          <button onClick={handleSave} disabled={loading || !canPublish} className="px-5 py-2 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 transition-colors flex items-center gap-2 shadow-lg disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-accent">
+      {publishHint && <span className="mr-auto self-center text-[13.5px] text-ink-3">{publishHint}</span>}
+          <button onClick={onClose} className="px-4 py-2 rounded-[10px] font-medium hover:bg-surface-2 transition-colors">Отмена</button>
+          <button onClick={handleSave} disabled={loading || !canPublish} className="px-5 py-2 bg-accent text-white rounded-[10px] font-medium hover:bg-accent-2 transition-colors flex items-center gap-2 shadow-lg disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-accent">
             {loading && <Loader2 size={16} className="animate-spin" />} Опубликовать
           </button>
         </div>

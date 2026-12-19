@@ -25,9 +25,9 @@ export function Specialists() {
               </p>
             </Reveal>
             <Reveal delay={0.2}>
-              <motion.div whileHover={{ y: -4 }} className="relative bg-surface border border-line rounded-2xl p-8 shadow-lg">
-                <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-accent/5 via-transparent to-violet/5 pointer-events-none" />
-                <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-3 mb-4 relative">Что вы получаете</div>
+              <motion.div whileHover={{ y: -4 }} className="relative bg-surface border border-line rounded-[12px] p-8 shadow-lg">
+                <div className="absolute inset-0 rounded-[12px] bg-gradient-to-br from-accent/5 via-transparent to-violet/5 pointer-events-none" />
+                <div className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-ink-3 mb-4 relative">Что вы получаете</div>
                 <div className="space-y-4 relative">
                   {[
                     ["Верифицированный профиль", "с баллами по трём этапам"],
@@ -64,7 +64,7 @@ export function Specialists() {
               { n: "03", t: "Адаптация", d: "Изменение требований на ходу. Гибкость мышления и умение пересматривать." },
             ].map((s) => (
               <StaggerItem key={s.n}>
-                <HoverLift className="bg-surface border border-line rounded-2xl p-7 h-full hover:border-line-2 hover:shadow-xl transition-shadow">
+                <HoverLift className="bg-surface border border-line rounded-[12px] p-7 h-full hover:border-line-2 hover:shadow-xl transition-shadow">
                   <div className="w-8 h-8 rounded-lg bg-accent-soft text-accent font-mono text-[13px] font-semibold flex items-center justify-center mb-5">
                     {s.n}
                   </div>

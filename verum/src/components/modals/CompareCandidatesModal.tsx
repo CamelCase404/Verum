@@ -17,7 +17,7 @@ export function CompareCandidatesModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-surface border border-line rounded-[22px] w-[calc(100vw-2rem)] sm:w-full max-w-5xl relative max-h-[90vh] flex flex-col overflow-hidden">
+      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-surface border border-line rounded-[12px] w-[calc(100vw-2rem)] sm:w-full max-w-5xl relative max-h-[90vh] flex flex-col overflow-hidden">
         <div className="p-3 sm:p-5 border-b border-line flex justify-between items-center bg-surface-2">
           <h2 className="font-bold text-xl">Сравнение кандидатов</h2>
           <button onClick={onClose} className="text-ink-3 hover:text-ink p-1"><X size={24} /></button>
@@ -26,7 +26,7 @@ export function CompareCandidatesModal({
         <div className="p-6 overflow-y-auto">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {candidates.map((c) => (
-              <div key={c.id} className="border border-line rounded-2xl bg-surface-2 overflow-hidden flex flex-col">
+              <div key={c.id} className="border border-line rounded-[12px] bg-surface-2 overflow-hidden flex flex-col">
                 {/* Шапка карточки */}
                 <div className="p-4 bg-surface border-b border-line text-center flex flex-col items-center">
                   <div className="w-16 h-16 rounded-full bg-accent text-white flex items-center justify-center text-xl font-bold mb-3 overflow-hidden">
@@ -39,7 +39,7 @@ export function CompareCandidatesModal({
                 {/* Данные */}
                 <div className="p-4 space-y-4 flex-1">
                   <div className="text-center">
-                    <div className="text-[11px] uppercase tracking-wider text-ink-3 mb-1">Стоимость на рынке</div>
+                    <div className="text-[13px] uppercase tracking-wider text-ink-3 mb-1">Стоимость на рынке</div>
                     <div className="text-xl font-bold text-ink">~ {c.estimated_salary.toLocaleString('ru-RU')} ₽</div>
                   </div>
 

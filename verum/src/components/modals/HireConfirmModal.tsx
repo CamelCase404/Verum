@@ -63,7 +63,7 @@ export function HireConfirmModal({
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="bg-surface border border-line rounded-2xl p-6 sm:p-8 w-full max-w-md relative"
+                className="bg-surface border border-line rounded-[12px] p-6 sm:p-8 w-full max-w-md relative"
             >
                 <button onClick={onClose} className="absolute top-4 right-4 text-ink-3 hover:text-ink">
                     <X size={20} />
@@ -79,7 +79,7 @@ export function HireConfirmModal({
                     </p>
                 </div>
 
-                <div className="bg-surface-2 border border-line rounded-xl p-4 mb-6">
+                <div className="bg-surface-2 border border-line rounded-[10px] p-4 mb-6">
                     <div className="flex justify-between items-center text-sm mb-3">
                         <span className="text-ink-3 flex items-center gap-2">
                             <Database size={16} /> Стоимость:
@@ -88,7 +88,7 @@ export function HireConfirmModal({
                             {isEnterprise ? "0" : cost} токенов
                         </span>
                     </div>
-                    <div className="pt-3 border-t border-line flex justify-between items-center text-[12px]">
+                    <div className="pt-3 border-t border-line flex justify-between items-center text-[13.5px]">
                         <span className="text-ink-3">Остаток:</span>
                         <span className="font-medium text-ink">
                             {isEnterprise ? "∞" : tokensLeft} токенов
@@ -96,7 +96,7 @@ export function HireConfirmModal({
                     </div>
                 </div>
 
-                <div className="bg-surface-2 border border-line rounded-xl p-3 mb-6 flex items-start gap-2 text-[12px] text-ink-3">
+                <div className="bg-surface-2 border border-line rounded-[10px] p-3 mb-6 flex items-start gap-2 text-[13.5px] text-ink-3">
                     <ShieldCheck size={16} className="text-accent shrink-0 mt-0.5" />
                     <span>
                         <b>Гарантия возврата:</b> Если разработчик не ответит в течение 3 дней, токены вернутся на ваш счет автоматически.
@@ -121,18 +121,18 @@ export function HireConfirmModal({
                 </label>
 
                 <div className="flex gap-3 justify-end">
-                    <button onClick={onClose} className="px-5 py-2.5 rounded-xl font-medium hover:bg-surface-2 transition-colors">
+                    <button onClick={onClose} className="px-5 py-2.5 rounded-[10px] font-medium hover:bg-surface-2 transition-colors">
                         Отмена
                     </button>
                     {!hasEnough ? (
-                        <button onClick={() => { onClose(); navigate("/pricing"); }} className="px-6 py-2.5 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 flex items-center gap-2">
+                        <button onClick={() => { onClose(); navigate("/pricing"); }} className="px-6 py-2.5 bg-accent text-white rounded-[10px] font-medium hover:bg-accent-2 flex items-center gap-2">
                             Пополнить
                         </button>
                     ) : (
                         <button
                             onClick={handleHire}
                             disabled={!agreed || submitting || loading} 
-                            className="px-6 py-2.5 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 disabled:opacity-50 flex items-center gap-2"
+                            className="px-6 py-2.5 bg-accent text-white rounded-[10px] font-medium hover:bg-accent-2 disabled:opacity-50 flex items-center gap-2"
                         >
                             {submitting || loading ? <Loader2 size={16} className="animate-spin" /> : <MessageSquare size={16} />}
                             Нанять

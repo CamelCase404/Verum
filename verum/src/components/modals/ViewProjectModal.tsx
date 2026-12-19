@@ -26,7 +26,7 @@ export function ViewProjectModal({ project, onClose }: { project: any; onClose: 
                                     target="_blank" 
                                     rel="noreferrer" 
                                     key={idx} 
-                                    className="group relative rounded-xl overflow-hidden border border-line hover:border-accent/50 transition-colors aspect-video bg-bg-2 flex items-center justify-center"
+                                    className="group relative rounded-[10px] overflow-hidden border border-line hover:border-accent/50 transition-colors aspect-video bg-bg-2 flex items-center justify-center"
                                 >
                                     <img src={img} alt={`Фото ${idx+1}`} className="w-full h-full object-cover" />
                                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
@@ -36,7 +36,7 @@ export function ViewProjectModal({ project, onClose }: { project: any; onClose: 
                             ))}
                         </div>
                     ) : (
-                        <div className="text-center py-12 border border-dashed border-line-2 rounded-xl bg-surface-2">
+                        <div className="text-center py-12 border border-dashed border-line-2 rounded-[10px] bg-surface-2">
                             <ImageIcon size={36} className="mx-auto text-ink-4 mb-3" />
                             <p className="text-[14px] text-ink-3">К этому проекту не прикреплены фотографии.</p>
                         </div>

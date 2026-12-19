@@ -192,7 +192,7 @@ export function Messages() {
             <button 
               key={c.id} 
               onClick={() => { setActiveConv(c); clearImage(); setText(""); }}
-              className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-colors duration-200 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 ${activeConv?.id === c.id ? "border-line-2 bg-surface-2" : "border-transparent hover:bg-surface-2"}`}
+              className={`w-full flex items-center gap-3 p-3 rounded-[10px] border transition-colors duration-200 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 ${activeConv?.id === c.id ? "border-line-2 bg-surface-2" : "border-transparent hover:bg-surface-2"}`}
             >
               <div className="w-12 h-12 rounded-full bg-accent text-white flex items-center justify-center overflow-hidden flex-shrink-0">
                 {c.other_avatar ? <img src={c.other_avatar} className="w-full h-full object-cover" /> : c.other_name.substring(0, 2).toUpperCase()}
@@ -201,7 +201,7 @@ export function Messages() {
                 <div className="font-semibold text-sm truncate">{c.other_name}</div>
                 <div className="text-xs text-ink-3 truncate">{c.last_message}</div>
               </div>
-              {c.unread > 0 && <div className="w-5 h-5 rounded-full bg-accent text-white text-[10px] flex items-center justify-center flex-shrink-0">{c.unread}</div>}
+              {c.unread > 0 && <div className="w-5 h-5 rounded-full bg-accent text-white text-[13px] flex items-center justify-center flex-shrink-0">{c.unread}</div>}
             </button>
           ))}
           {!loading && conversations.length === 0 && <div className="text-center text-ink-3 text-sm mt-10">Нет активных чатов</div>}
@@ -220,9 +220,9 @@ export function Messages() {
                 <div className="text-left">
                   <div className="font-semibold text-sm">{activeConv.other_name}</div>
                   {isOtherTyping ? (
-                    <div className="text-[11px] text-accent animate-pulse">печатает...</div>
+                    <div className="text-[13px] text-accent animate-pulse">печатает...</div>
                   ) : (
-                    <div className="text-[11px] text-accent">Перейти в профиль</div>
+                    <div className="text-[13px] text-accent">Перейти в профиль</div>
                   )}
                 </div>
               </button>
@@ -241,7 +241,7 @@ export function Messages() {
                   transition={{ duration: 0.2, delay: idx === messages.length - 1 ? 0.1 : 0 }}
                   className={`flex ${m.is_mine ? "justify-end" : "justify-start"}`}
                 >
-                  <div className={`max-w-[85%] sm:max-w-[75%] p-3 rounded-2xl text-[15px] leading-relaxed break-words ${
+                  <div className={`max-w-[85%] sm:max-w-[75%] p-3 rounded-[12px] text-[15px] leading-relaxed break-words ${
                     m.is_mine ? "bg-accent text-white rounded-br-sm" : "bg-surface border border-line text-ink rounded-bl-sm"
                   }`}>
                     {m.image_url && (
@@ -268,7 +268,7 @@ export function Messages() {
               <button 
                 onMouseDown={(e) => e.preventDefault()} onTouchStart={(e) => e.preventDefault()} onClick={() => fileInputRef.current?.click()} 
                 tabIndex={-1}
-                className="p-2.5 text-ink-3 hover:text-accent transition-colors bg-bg-2 rounded-xl"
+                className="p-2.5 text-ink-3 hover:text-accent transition-colors bg-bg-2 rounded-[10px]"
                 title="Прикрепить фото"
               >
                 <ImageIcon size={20} />
@@ -282,14 +282,14 @@ export function Messages() {
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
                 placeholder="Написать сообщение..." 
                 rows={1}
-                className="flex-1 bg-bg-2 border border-transparent rounded-xl px-4 py-2.5 text-[15px] outline-none focus:border-accent focus:ring-1 focus:ring-accent caret-accent selection:bg-accent selection:text-white transition-colors resize-none max-h-32 min-h-[44px]" 
+                className="flex-1 bg-bg-2 border border-transparent rounded-[10px] px-4 py-2.5 text-[15px] outline-none focus:border-accent focus:ring-1 focus:ring-accent caret-accent selection:bg-accent selection:text-white transition-colors resize-none max-h-32 min-h-[44px]" 
               />
               
               <button 
                 onMouseDown={(e) => e.preventDefault()} onTouchStart={(e) => e.preventDefault()} onClick={sendMessage} 
                 disabled={isUploading || (!text.trim() && !selectedImage)} 
                 tabIndex={-1}
-                className="p-2.5 bg-accent text-white rounded-xl hover:bg-accent-2 transition-colors disabled:opacity-50 flex-shrink-0"
+                className="p-2.5 bg-accent text-white rounded-[10px] hover:bg-accent-2 transition-colors disabled:opacity-50 flex-shrink-0"
               >
                 {isUploading ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
               </button>

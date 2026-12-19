@@ -23,7 +23,7 @@ export function Chip({
   return (
     <span
       className={cn(
-        "inline-flex items-center h-[26px] px-2.5 rounded-md text-[12.5px] font-medium whitespace-nowrap",
+        "inline-flex items-center h-[26px] px-2.5 rounded-md text-[13.5px] font-medium whitespace-nowrap",
         styles[variant],
         className
       )}

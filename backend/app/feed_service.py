@@ -10,7 +10,7 @@ from xml.etree import ElementTree as ET
 import httpx
 from sqlalchemy import select
 
-from .feed_sources import feeds_for, norm_stack
+from .feed_sources import feeds_for, norm_stack, relevant, relevant
 from .feed_store import SessionLocal, StackFeed, ensure_tables
 from . import ai_adapter
 
@@ -100,6 +100,8 @@ async def _fetch(client: httpx.AsyncClient, url: str):
 
 async def collect(stack: str, limit: int = 5) -> tuple[list[dict], list[str]]:
     urls = feeds_for(stack)
+    if not urls:
+        return [], []
     dead: list[str] = []
     items: list[dict] = []
     async with httpx.AsyncClient() as client:
@@ -121,6 +123,8 @@ async def collect(stack: str, limit: int = 5) -> tuple[list[dict], list[str]]:
                     continue
             except Exception:
                 pass
+        if not relevant(stack, it["title"], it.get("summary", "")):
+            continue
         uniq.append(it)
 
     uniq.sort(key=lambda x: x["published_at"] or "", reverse=True)

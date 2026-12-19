@@ -40,10 +40,10 @@ export function About() {
             <Reveal delay={0.2}>
               <motion.div
                 whileHover={{ y: -4 }}
-                className="relative bg-surface border border-line rounded-2xl p-8 shadow-lg"
+                className="relative bg-surface border border-line rounded-[12px] p-8 shadow-lg"
               >
-                <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-accent/5 via-transparent to-amber/5 pointer-events-none" />
-                <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-3 mb-4">Три принципа</div>
+                <div className="absolute inset-0 rounded-[12px] bg-gradient-to-br from-accent/5 via-transparent to-amber/5 pointer-events-none" />
+                <div className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-ink-3 mb-4">Три принципа</div>
                 <div className="space-y-4 relative">
                   {[
                     ["Проверка, а не декларация", "Навыки подтверждены объективными результатами"],
@@ -106,12 +106,12 @@ export function About() {
           <Stagger className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
             {TEAM.map((m, i) => (
               <StaggerItem key={i}>
-                <HoverLift className="bg-surface border border-line rounded-2xl p-6 h-full hover:border-line-2 hover:shadow-lg transition-shadow">
+                <HoverLift className="bg-surface border border-line rounded-[12px] p-6 h-full hover:border-line-2 hover:shadow-lg transition-shadow">
                   <div className="w-16 h-16 rounded-full bg-accent-soft text-accent flex items-center justify-center font-semibold text-[20px] mb-4">
                     {m.i}
                   </div>
                   <div className="text-[15.5px] font-semibold mb-1">{m.n}</div>
-                  <div className="text-[12.5px] text-ink-3 mb-3">{m.r}</div>
+                  <div className="text-[13.5px] text-ink-3 mb-3">{m.r}</div>
                   <div className="text-[13px] text-ink-2 leading-relaxed">{m.b}</div>
                 </HoverLift>
               </StaggerItem>

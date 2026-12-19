@@ -22,7 +22,7 @@ export function Roadmap() {
           <Stagger className="space-y-4">
             {MOCK_ROADMAP.map((q, i) => (
               <StaggerItem key={i}>
-                <HoverLift className="bg-surface border border-line rounded-2xl p-6 hover:border-line-2 transition-colors">
+                <HoverLift className="bg-surface border border-line rounded-[12px] p-6 hover:border-line-2 transition-colors">
                   <h3 className="text-[17px] font-semibold mb-4">{q.q}</h3>
                   <div className="space-y-4">
                     {q.items.map((it, j) => {
@@ -31,9 +31,9 @@ export function Roadmap() {
                         <div key={j} className={`flex items-start justify-between gap-4 pb-4 ${j < q.items.length - 1 ? "border-b border-line" : ""}`}>
                           <div className="flex-1">
                             <div className="text-[14px] font-medium mb-1">{it.t}</div>
-                            <div className="text-[12.5px] text-ink-3 leading-relaxed">{it.d}</div>
+                            <div className="text-[13.5px] text-ink-3 leading-relaxed">{it.d}</div>
                           </div>
-                          <span className={`inline-flex items-center h-6 px-2 rounded-md text-[11px] font-semibold tracking-wider shrink-0 ${s.cls}`}>{s.label}</span>
+                          <span className={`inline-flex items-center h-6 px-2 rounded-md text-[13px] font-semibold tracking-wider shrink-0 ${s.cls}`}>{s.label}</span>
                         </div>
                       );
                     })}

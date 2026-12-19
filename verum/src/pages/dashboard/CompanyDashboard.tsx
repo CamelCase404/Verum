@@ -307,8 +307,8 @@ export function CompanyDashboard({ backendUser, onRefresh }: { backendUser: any;
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className="text-[16px] font-semibold transition-colors group-hover:text-accent">{job.title}</span>
-                                {job.type === "case" && <span className="rounded-[8px] bg-accent-soft px-2 py-0.5 text-[12px] font-bold text-accent">Кейс</span>}
-                                {job.is_external && <span className="rounded-[8px] border border-line bg-surface-2 px-2 py-0.5 text-[12px] font-bold text-ink-3">Внешняя</span>}
+                                {job.type === "case" && <span className="rounded-[8px] bg-accent-soft px-2 py-0.5 text-[13.5px] font-bold text-accent">Кейс</span>}
+                                {job.is_external && <span className="rounded-[8px] border border-line bg-surface-2 px-2 py-0.5 text-[13.5px] font-bold text-ink-3">Внешняя</span>}
                               </div>
                               <p className="mt-1 line-clamp-1 text-[14.5px] text-ink-3">{job.description}</p>
                               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-ink-4">
@@ -397,8 +397,8 @@ export function CompanyDashboard({ backendUser, onRefresh }: { backendUser: any;
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-center gap-2">
                                     <button onClick={() => navigate(`/profile/${c.id}`)} className={`truncate text-[16px] font-semibold transition-colors ${c.is_unlocked ? "text-ink-3" : "hover:text-accent"}`}>{c.full_name}</button>
-                                    <span className="inline-flex items-center gap-1 rounded-[8px] bg-accent-soft px-2 py-0.5 text-[12px] font-bold text-accent"><ShieldCheck size={11} />{c.final_grade}</span>
-                                    {c.is_unlocked && <span className="rounded-[8px] border border-line bg-surface-2 px-2 py-0.5 text-[12px] font-semibold text-ink-3">Чат открыт</span>}
+                                    <span className="inline-flex items-center gap-1 rounded-[8px] bg-accent-soft px-2 py-0.5 text-[13.5px] font-bold text-accent"><ShieldCheck size={11} />{c.final_grade}</span>
+                                    {c.is_unlocked && <span className="rounded-[8px] border border-line bg-surface-2 px-2 py-0.5 text-[13.5px] font-semibold text-ink-3">Чат открыт</span>}
                                   </div>
                                   <div className="mt-1 text-[14px] text-ink-4">Совпадение: {c.match_score}%</div>
                                 </div>

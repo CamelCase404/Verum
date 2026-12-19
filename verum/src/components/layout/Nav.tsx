@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { chatApi, authApi } from "@/api";
 import {
     MessageSquare,
@@ -16,7 +16,6 @@ export function Nav() {
     const [hidden, setHidden] = useState(false);
     const [profile, setProfile] = useState<any>(null);
     const lastY = useRef(0);
-    const location = useLocation();
 
     /* Хедер: прячется при скролле вниз, выезжает при скролле вверх */
     useEffect(() => {
@@ -170,13 +169,13 @@ export function Nav() {
                     hidden ? "-translate-y-full" : "translate-y-0"
                 }`}
             >
-                <div className="w-full px-2 sm:px-4 md:px-8 h-14 md:h-16 flex items-center gap-2 justify-between gap-2">
+                <div className="w-full px-2 sm:px-4 md:px-8 h-14 md:h-16 flex items-center justify-between gap-2">
                     {/* ЛЕВАЯ СТОРОНА: Бургер и Лого */}
                     <div className="flex items-center gap-4">
                         <Link
                          to="/"
                          title="Верум — на главную"
-                         className="flex items-center gap-2 font-heading font-bold text-[21px] md:text-[23px] tracking-tight flex items-center group hover:opacity-90 transition-opacity"
+                         className="group flex items-center gap-2 font-heading font-bold text-[21px] md:text-[23px] tracking-tight transition-opacity hover:opacity-90"
                      >
                          <img src="/favicon-192x192.png" alt="" className="w-7 h-7 md:w-8 md:h-8 object-contain drop-shadow" />Верум
                      </Link>
@@ -258,7 +257,7 @@ export function Nav() {
                                             className="w-full h-full object-cover"
                                         />
                                     ) : (
-                                        <span className="text-[12px] font-bold text-white">
+                                        <span className="text-[13.5px] font-bold text-white">
                                             {initials}
                                         </span>
                                     )}

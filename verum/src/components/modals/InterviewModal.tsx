@@ -47,7 +47,7 @@ export function InterviewModal({
             <div className="p-8 text-center">
                 {step === "start" ? (
                     <>
-                        <div className="w-16 h-16 bg-accent-soft text-accent rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <div className="w-16 h-16 bg-accent-soft text-accent rounded-[12px] flex items-center justify-center mx-auto mb-6">
                             <Play size={28} />
                         </div>
                         <h2 className="text-2xl font-semibold mb-3">

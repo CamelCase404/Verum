@@ -47,7 +47,7 @@ export function Contacts() {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={submit}
-                  className="h-[50px] px-7 rounded-xl bg-accent text-white font-medium shadow-md shadow-accent/20 hover:bg-accent-2 transition-colors"
+                  className="h-[50px] px-7 rounded-[10px] bg-accent text-white font-medium shadow-md shadow-accent/20 hover:bg-accent-2 transition-colors"
                 >
                   Отправить
                 </motion.button>
@@ -70,7 +70,7 @@ export function Contacts() {
                     transition={{ delay: i * 0.1, duration: 0.5 }}
                     className="py-5 border-b border-line last:border-0"
                   >
-                    <div className="text-[11px] uppercase tracking-wider text-ink-3 mb-1.5 font-semibold">{l}</div>
+                    <div className="text-[13px] uppercase tracking-wider text-ink-3 mb-1.5 font-semibold">{l}</div>
                     <div className="text-[15px] font-medium">{v}</div>
                     <div className="text-[13px] text-ink-3 mt-1">{n}</div>
                   </motion.div>

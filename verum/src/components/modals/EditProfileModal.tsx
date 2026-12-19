@@ -127,7 +127,7 @@ export function EditProfileModal({
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="bg-surface border border-line rounded-2xl p-4 sm:p-6 w-full max-w-[calc(100vw-2rem)] sm:max-w-md relative max-h-[90vh] overflow-y-auto custom-scrollbar"
+                className="bg-surface border border-line rounded-[12px] p-4 sm:p-6 w-full max-w-[calc(100vw-2rem)] sm:max-w-md relative max-h-[90vh] overflow-y-auto custom-scrollbar"
             >
                 <button
                     onClick={onClose}
@@ -169,7 +169,7 @@ export function EditProfileModal({
                                 onChange={handleFileChange}
                                 className="hidden"
                             />
-                            <p className="text-[11px] text-ink-3 mt-2">
+                            <p className="text-[13px] text-ink-3 mt-2">
                                 JPG, PNG или GIF
                             </p>
                         </div>
@@ -221,8 +221,8 @@ export function EditProfileModal({
                     {/* Цены (только если есть навыки) */}
                     {backendUser?.skills?.final_grade &&
                         backendUser.skills.final_grade !== "Reject" && (
-                            <div className="bg-surface-2 border border-line rounded-xl p-4 space-y-4">
-                                <div className="text-[12px] font-semibold text-ink-3 uppercase tracking-wider mb-2">
+                            <div className="bg-surface-2 border border-line rounded-[10px] p-4 space-y-4">
+                                <div className="text-[13.5px] font-semibold text-ink-3 uppercase tracking-wider mb-2">
                                     Ваши ставки
                                 </div>
 

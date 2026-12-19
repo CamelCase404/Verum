@@ -15,10 +15,10 @@ export function Changelog() {
           <Stagger className="space-y-4">
             {MOCK_CHANGELOG.map((c, i) => (
               <StaggerItem key={i}>
-                <HoverLift className="bg-surface border border-line rounded-2xl p-6 hover:border-line-2 transition-colors">
+                <HoverLift className="bg-surface border border-line rounded-[12px] p-6 hover:border-line-2 transition-colors">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-[15px] font-semibold">{c.v}</h3>
-                    <span className="text-[12.5px] text-ink-3">{c.date}</span>
+                    <span className="text-[13.5px] text-ink-3">{c.date}</span>
                   </div>
                   <ul className="space-y-2">
                     {c.items.map((it, j) => (

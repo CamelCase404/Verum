@@ -20,7 +20,7 @@ export function Partners() {
           <Stagger className="grid md:grid-cols-3 gap-5">
             {ITEMS.map((s) => (
               <StaggerItem key={s.n}>
-                <HoverLift className="bg-surface border border-line rounded-2xl p-7 h-full hover:border-line-2 hover:shadow-xl transition-shadow">
+                <HoverLift className="bg-surface border border-line rounded-[12px] p-7 h-full hover:border-line-2 hover:shadow-xl transition-shadow">
                   <div className="w-8 h-8 rounded-lg bg-accent-soft text-accent font-mono text-[13px] font-semibold flex items-center justify-center mb-5">{s.n}</div>
                   <h3 className="text-[19px] font-semibold mb-1">{s.t}</h3>
                   <div className="text-[13px] text-ink-3 mb-3">{s.s}</div>

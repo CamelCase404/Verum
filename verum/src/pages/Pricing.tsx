@@ -156,7 +156,7 @@ export function Pricing() {
       {/* HERO */}
       <section className="pt-24 pb-16 md:pt-32 md:pb-20">
         <div className="max-w-[900px] mx-auto px-6 text-center">
-          <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-4 font-heading">
+          <div className="text-[13.5px] font-bold uppercase tracking-[0.2em] text-accent mb-4 font-heading">
             Тарифы
           </div>
           <h1 className="font-heading font-extrabold text-[clamp(36px,5vw,64px)] leading-[1.1] tracking-tight text-ink mb-6">
@@ -194,7 +194,7 @@ export function Pricing() {
                     }`}
                   >
                     {isPro && (
-                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-accent text-white text-[11px] font-bold uppercase tracking-wider">
+                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-accent text-white text-[13px] font-bold uppercase tracking-wider">
                         Популярный
                       </div>
                     )}
@@ -236,7 +236,7 @@ export function Pricing() {
                       </div>
                     </div>
                     <div className="mb-6 p-4 bg-bg-2 border border-line rounded-lg">
-                      <div className="text-[11px] font-bold text-accent uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                      <div className="text-[13px] font-bold text-accent uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                         <Database size={12} /> Доступ к базе Verum
                       </div>
                       <div className="text-[13px] font-medium text-ink leading-snug">
@@ -291,7 +291,7 @@ export function Pricing() {
       <section className="py-16 md:py-20">
         <div className="max-w-[900px] mx-auto px-6">
           <div className="text-center mb-10">
-            <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">
+            <div className="text-[13.5px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">
               Логика оплаты
             </div>
             <h2 className="font-heading text-[clamp(28px,3.5vw,40px)] font-extrabold leading-tight text-ink mb-3">
@@ -345,7 +345,7 @@ export function Pricing() {
       <section className="py-16 md:py-20">
         <div className="max-w-[1200px] mx-auto px-6">
           <div className="text-center mb-10">
-            <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">
+            <div className="text-[13.5px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">
               Кейсы
             </div>
             <h2 className="font-heading text-[clamp(28px,3.5vw,40px)] font-extrabold leading-tight text-ink mb-3">
@@ -370,8 +370,8 @@ export function Pricing() {
                   <div className="font-heading text-[14px] font-bold text-ink">
                     {c.company}
                   </div>
-                  <div className="text-[12px] text-ink-3 mb-2">{c.role}</div>
-                  <div className="text-[12px] font-bold text-accent bg-accent/10 px-2 py-1 rounded inline-block">
+                  <div className="text-[13.5px] text-ink-3 mb-2">{c.role}</div>
+                  <div className="text-[13.5px] font-bold text-accent bg-accent/10 px-2 py-1 rounded inline-block">
                     {c.metric}
                   </div>
                 </div>
@@ -386,7 +386,7 @@ export function Pricing() {
       <section className="py-16 md:py-20">
         <div className="max-w-[800px] mx-auto px-6">
           <div className="text-center mb-10">
-            <div className="text-[12px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">
+            <div className="text-[13.5px] font-bold uppercase tracking-[0.2em] text-accent mb-3 font-heading">
               Вопросы
             </div>
             <h2 className="font-heading text-[clamp(28px,3.5vw,40px)] font-extrabold leading-tight text-ink mb-3">

@@ -44,10 +44,10 @@ export default function LoginPage() {
                 <ArrowLeft size={16} /> <span className="hidden sm:inline">Вернуться на сайт</span>
             </motion.button>
 
-            <motion.div initial="hidden" animate="visible" variants={fadeIn} className="w-[calc(100vw-2rem)] max-w-4xl bg-surface rounded-2xl md:rounded-3xl overflow-hidden flex flex-col md:flex-row md:min-h-[600px] relative z-10 border border-line mt-0">
+            <motion.div initial="hidden" animate="visible" variants={fadeIn} className="w-[calc(100vw-2rem)] max-w-4xl bg-surface rounded-[12px] md:rounded-[12px] overflow-hidden flex flex-col md:flex-row md:min-h-[600px] relative z-10 border border-line mt-0">
                 <motion.div variants={slideLeft} className="hidden md:flex md:w-[45%] bg-accent p-8 md:p-10 flex-col items-center justify-center text-center text-white relative overflow-hidden">
                     <div className="relative z-10 space-y-2.5 sm:space-y-4">
-                        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.3, type: "spring" }} className="w-14 h-14 md:w-16 md:h-16 bg-white/10 rounded-2xl mx-auto flex items-center justify-center mb-4 md:mb-6 border border-white/20">
+                        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.3, type: "spring" }} className="w-14 h-14 md:w-16 md:h-16 bg-white/10 rounded-[12px] mx-auto flex items-center justify-center mb-4 md:mb-6 border border-white/20">
                             <ShieldCheck size={28} className="md:w-8 md:h-8" />
                         </motion.div>
                         <h2 className="text-2xl md:text-3xl font-bold tracking-tight">С возвращением!</h2>
@@ -87,7 +87,7 @@ export default function LoginPage() {
 
                         <AnimatePresence mode="wait">
                             {error && (
-                                <motion.div key="error" initial={{ opacity: 0, y: -10, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.2, ease: "easeOut" }} className="mx-auto w-fit max-w-full px-6 py-2.5 text-white text-[13px] font-medium bg-red-500 rounded-xl text-center break-words">
+                                <motion.div key="error" initial={{ opacity: 0, y: -10, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.2, ease: "easeOut" }} className="mx-auto w-fit max-w-full px-6 py-2.5 text-white text-[13px] font-medium bg-red-500 rounded-[10px] text-center break-words">
                                     {error}
                                 </motion.div>
                             )}
@@ -106,7 +106,7 @@ export default function LoginPage() {
                     <div className="mt-6 md:mt-8">
                         <div className="flex items-center gap-3 mb-4 md:mb-5">
                             <div className="flex-1 h-px bg-line" />
-                            <span className="text-[11px] text-ink-3 uppercase tracking-widest">или</span>
+                            <span className="text-[13px] text-ink-3 uppercase tracking-widest">или</span>
                             <div className="flex-1 h-px bg-line" />
                         </div>
                         <div className="flex justify-center">

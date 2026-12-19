@@ -171,7 +171,7 @@ export function VacancyApplicants() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="truncate text-[16px] font-semibold transition-colors group-hover:text-accent">{c.full_name}</span>
-                      <span className={`rounded-[8px] px-2 py-0.5 text-[12px] font-bold uppercase ${GRADE_TONE[c.final_grade] || "bg-surface-2 text-ink-2"}`}>{c.final_grade}</span>
+                      <span className={`rounded-[8px] px-2 py-0.5 text-[13.5px] font-bold uppercase ${GRADE_TONE[c.final_grade] || "bg-surface-2 text-ink-2"}`}>{c.final_grade}</span>
                       {c.status === "pending" && <span className="text-[13px] font-semibold text-warn">на проверке</span>}
                       {c.status === "approved" && <span className="text-[13px] font-semibold text-accent">одобрен</span>}
                     </div>

@@ -181,7 +181,7 @@ export function SearchResults() {
               <h2 className="flex items-center gap-2.5 font-heading text-[15px] font-bold uppercase tracking-[0.14em] text-ink-2">
                 <SlidersHorizontal size={16} className="text-accent" /> Фильтры
               </h2>
-              <button onClick={resetFilters} className="text-[12.5px] text-ink-4 transition-colors hover:text-ink inline-flex items-center gap-1">
+              <button onClick={resetFilters} className="text-[13.5px] text-ink-4 transition-colors hover:text-ink inline-flex items-center gap-1">
                 <X size={12} /> Сбросить
               </button>
             </div>
@@ -207,7 +207,7 @@ export function SearchResults() {
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold text-[15.5px] transition-colors group-hover:text-accent">{job.title}</div>
                       <p className="text-[13.5px] text-ink-3 line-clamp-1 mt-1">{job.description}</p>
-                      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-4">
+                      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-ink-4">
                         <span>{job.level}</span><span>·</span><span>{job.format}</span>
                         <span>·</span>
                         <span className="inline-flex items-center gap-1.5">
@@ -235,12 +235,12 @@ export function SearchResults() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-[15.5px] transition-colors group-hover:text-accent truncate">{cand.full_name}</span>
-                        <span className="inline-flex items-center gap-1 rounded-[8px] bg-accent-soft px-2 py-0.5 text-[10.5px] font-bold text-accent">
+                        <span className="inline-flex items-center gap-1 rounded-[8px] bg-accent-soft px-2 py-0.5 text-[13px] font-bold text-accent">
                           <ShieldCheck size={10} /> {cand.final_grade}
                         </span>
                       </div>
                       <div className="text-[13px] text-ink-4 mt-0.5 truncate">{cand.stack} · {cand.language}</div>
-                      <div className="text-[12.5px] text-ink-3 mt-1">Балл теста: <b className="text-ink-2">{cand.total_score}/100</b></div>
+                      <div className="text-[13.5px] text-ink-3 mt-1">Балл теста: <b className="text-ink-2">{cand.total_score}/100</b></div>
                     </div>
                     <span className="shrink-0 whitespace-nowrap font-bold text-[14.5px] text-accent">~{cand.estimated_salary.toLocaleString("ru-RU")} ₽</span>
                   </motion.div>

@@ -102,7 +102,7 @@ export function PublicProfile() {
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
               <h2 className="font-heading text-[22px] font-bold break-words">{user.full_name}</h2>
-              {isTested && <span className="px-2.5 py-1 rounded-[8px] bg-accent/15 text-accent text-[12px] font-bold">{skills.final_grade}</span>}
+              {isTested && <span className="px-2.5 py-1 rounded-[8px] bg-accent/15 text-accent text-[13.5px] font-bold">{skills.final_grade}</span>}
             </div>
             {user.github_username && (
               <a href={`https://github.com/${user.github_username}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-2 text-[13.5px] text-ink-4 hover:text-accent transition-colors">
@@ -130,7 +130,7 @@ export function PublicProfile() {
           </div>
 
           <div>
-            <div className="text-[12px] font-bold uppercase tracking-[0.16em] text-ink-4 mb-3">{isCompany ? "О компании" : "О себе"}</div>
+            <div className="text-[13.5px] font-bold uppercase tracking-[0.16em] text-ink-4 mb-3">{isCompany ? "О компании" : "О себе"}</div>
             <p className="text-[16px] leading-relaxed text-ink-2 [overflow-wrap:anywhere]">
               {user.bio || (isCompany ? "Компания пока не добавила описание." : "Разработчик пока не добавил описание.")}
             </p>
@@ -164,7 +164,7 @@ export function PublicProfile() {
                     <div className="text-[13.5px] text-ink-4 mb-1.5">Языки</div>
                     <div className="flex flex-wrap gap-2">
                       {skills.language_id.split(",").map((l: string) => (
-                        <span key={l} className="rounded-[8px] px-2.5 py-1 bg-surface-2 border border-line text-[12px] font-semibold uppercase text-ink-2">{l.trim()}</span>
+                        <span key={l} className="rounded-[8px] px-2.5 py-1 bg-surface-2 border border-line text-[13.5px] font-semibold uppercase text-ink-2">{l.trim()}</span>
                       ))}
                     </div>
                   </div>
@@ -223,7 +223,7 @@ export function PublicProfile() {
                     <p className="text-[15.5px] leading-relaxed text-ink-2">{skills.summary}</p>
                     {skills.ai_resume && skills.ai_resume.trim() !== (skills.summary || "").trim() && (
                       <blockquote className="mt-5 border-l-2 border-accent pl-4">
-                        <div className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-bold uppercase tracking-[0.16em] text-accent"><Sparkles size={13} />ИИ-резюме</div>
+                        <div className="mb-1.5 flex items-center gap-1.5 text-[13.5px] font-bold uppercase tracking-[0.16em] text-accent"><Sparkles size={13} />ИИ-резюме</div>
                         <p className="text-[14.5px] leading-relaxed text-ink-2">{skills.ai_resume}</p>
                       </blockquote>
                     )}
@@ -260,7 +260,7 @@ export function PublicProfile() {
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold text-[15.5px] group-hover:text-accent transition-colors">{job.title}</div>
                       <p className="text-[13.5px] text-ink-3 line-clamp-1 mt-1">{job.description}</p>
-                      <div className="mt-2 flex flex-wrap gap-2 text-[12px] text-ink-4">
+                      <div className="mt-2 flex flex-wrap gap-2 text-[13.5px] text-ink-4">
                         {job.stack && <span>{job.stack}</span>}
                         {job.level && <span>· {job.level}</span>}
                         {job.format && <span>· {job.format}</span>}
@@ -293,7 +293,7 @@ export function PublicProfile() {
                   </div>
                   <div className="p-3.5">
                     <h4 className="font-semibold text-[14.5px] group-hover:text-accent transition-colors truncate">{proj.title}</h4>
-                    <p className="text-[12.5px] text-ink-3 line-clamp-2 mt-1">{proj.description}</p>
+                    <p className="text-[13.5px] text-ink-3 line-clamp-2 mt-1">{proj.description}</p>
                   </div>
                 </div>
               ))}
@@ -418,7 +418,7 @@ function ChatHistoryBlock({ messages }: { messages: Array<{ role: string; conten
               <div key={i} className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[85%] rounded-[12px] px-3.5 py-2.5 text-[13.5px] leading-relaxed ${isUser ? "bg-accent text-white" : "bg-surface-2 border border-line text-ink-2"}`}>
                   <div className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{textPart}</div>
-                  {codePart && <pre className="mt-2 overflow-x-auto rounded-[10px] bg-[#1e1e1e] p-2.5 text-[11px] font-mono whitespace-pre text-[#d4d4d4]"><code>{codePart}</code></pre>}
+                  {codePart && <pre className="mt-2 overflow-x-auto rounded-[10px] bg-[#1e1e1e] p-2.5 text-[13px] font-mono whitespace-pre text-[#d4d4d4]"><code>{codePart}</code></pre>}
                 </div>
               </div>
             );

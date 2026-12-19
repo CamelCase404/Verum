@@ -61,5 +61,32 @@ def norm_stack(stack: str | None) -> str:
 
 
 def feeds_for(stack: str | None) -> list[str]:
+    """Только профильные источники. Пустой/неизвестный стек → пустая лента."""
     key = norm_stack(stack)
-    return list(dict.fromkeys(STACK_FEEDS.get(key, []) + GENERAL_FEEDS))
+    if not key or key not in STACK_FEEDS:
+        return []
+    return list(dict.fromkeys(STACK_FEEDS[key]))
+
+
+STACK_KEYWORDS: dict[str, list[str]] = {
+    "backend": ["postgres", "sql", "go", "golang", "node", "django", "python", "spring", "java",
+                ".net", "dotnet", "api", "server", "database", "backend", "fastapi", "aspnet"],
+    "frontend": ["react", "vue", "svelte", "css", "html", "javascript", "typescript", "browser",
+                 "chrome", "web", "vite", "dom", "frontend", "ui", "accessibility"],
+    "fullstack": ["react", "node", "postgres", "sql", "web", "api", "javascript", "typescript"],
+    "mobile": ["swift", "swiftui", "ios", "android", "kotlin", "compose", "react native", "mobile",
+               "app store", "uikit"],
+    "devops": ["kubernetes", "k8s", "docker", "container", "terraform", "ansible", "observability",
+               "opentelemetry", "flux", "ci", "cd", "sre", "deploy", "helm"],
+    "data / ml": ["hugging face", "model", "llm", "pytorch", "tensorflow", "clickhouse", "dataset",
+                  "training", "inference", "ml", "ai", "data", "pandas"],
+    "gamedev": ["unity", "unreal", "godot", "game", "render", "shader", "engine"],
+}
+
+
+def relevant(stack: str | None, title: str, summary: str = "") -> bool:
+    kws = STACK_KEYWORDS.get(norm_stack(stack))
+    if not kws:
+        return True
+    blob = f"{title} {summary}".lower()
+    return any(k in blob for k in kws)

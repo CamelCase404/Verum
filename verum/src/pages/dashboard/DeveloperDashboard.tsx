@@ -184,26 +184,26 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
   const isTested = !!skills && skills.final_grade && skills.final_grade !== "Reject";
   const githubData = backendUser?.github_stats;
   const projects = backendUser?.projects || [];
-  const feedStack = skills?.stack_id || backendUser?.stack_id || "";
+  const feedStack = isTested ? (skills?.stack_id || "") : "";
 
   useEffect(() => {
-    const handleOpen = (e: any) => { setPendingJobId(e.detail?.id || e.detail?.job_id || null); setIsInterviewOpen(true); };
-    window.addEventListener("verum-open-interview", handleOpen);
-    return () => window.removeEventListener("verum-open-interview", handleOpen);
+    const open = (e: any) => { setPendingJobId(e.detail?.id || e.detail?.job_id || null); setIsInterviewOpen(true); };
+    window.addEventListener("verum-open-interview", open);
+    return () => window.removeEventListener("verum-open-interview", open);
   }, []);
 
   useEffect(() => {
     if (!backendUser?.id || !skills?.stack_id) return;
-    const cacheKey = `verum_recs_${backendUser.id}`;
+    const key = `verum_recs_${backendUser.id}`;
     const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
     const refresh = (force = false) => {
       const day = today();
       let cached: { date: string; items: any[] } | null = null;
-      try { const c = localStorage.getItem(cacheKey); if (c) cached = JSON.parse(c); } catch { /* noop */ }
+      try { const c = localStorage.getItem(key); if (c) cached = JSON.parse(c); } catch { /* noop */ }
       const snap = cached;
       if (!force && snap && snap.date === day) { setRecommendedJobs(snap.items); return; }
       authApi.searchJobs({ stack: skills.stack_id ?? "", level: skills.final_grade ?? "" })
-        .then((res) => { const items = res.data || []; setRecommendedJobs(items); localStorage.setItem(cacheKey, JSON.stringify({ date: day, items })); })
+        .then((res) => { const items = res.data || []; setRecommendedJobs(items); localStorage.setItem(key, JSON.stringify({ date: day, items })); })
         .catch(() => {});
     };
     refresh();
@@ -214,6 +214,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
   }, [backendUser?.id, skills?.stack_id, skills?.final_grade]);
 
   useEffect(() => {
+    if (!isTested || !feedStack) { setStackNews([]); setNewsLoading(false); return; }
     let alive = true;
     setNewsLoading(true);
     feedApi.stack(feedStack)
@@ -221,7 +222,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
       .catch(() => { if (alive) setStackNews([]); })
       .finally(() => { if (alive) setNewsLoading(false); });
     return () => { alive = false; };
-  }, [feedStack]);
+  }, [isTested, feedStack]);
 
   useEffect(() => {
     if (!isTested) return;
@@ -236,18 +237,17 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
   if (backendUser?.blocked_until) blockedUntilDate = new Date(backendUser.blocked_until);
   else if (isTested && lastTestDate) blockedUntilDate = new Date(lastTestDate.getTime() + 180 * 24 * 60 * 60 * 1000);
   const isBlocked = !!blockedUntilDate && blockedUntilDate.getTime() > Date.now();
-  const canRetake = !isBlocked;
   const nextRetakeDate = blockedUntilDate ? blockedUntilDate.toLocaleDateString("ru-RU") : null;
 
   const handleRetakeClick = () => {
-    if (!canRetake) { toast(`Грейд подтверждён. Перепройти тест можно будет с ${nextRetakeDate}.`); return; }
+    if (isBlocked) { toast(`Грейд подтверждён. Пересдача доступна с ${nextRetakeDate}.`); return; }
     setIsInterviewOpen(true);
   };
 
   const getLangColor = (name: string) => {
     if (!githubData?.languages) return "bg-accent/60";
-    const idx = githubData.languages.findIndex((l: any) => l.name === name);
-    return idx !== -1 ? LANG_COLORS[idx % LANG_COLORS.length] : "bg-accent/60";
+    const i = githubData.languages.findIndex((l: any) => l.name === name);
+    return i !== -1 ? LANG_COLORS[i % LANG_COLORS.length] : "bg-accent/60";
   };
 
   const handleDeleteProject = async (projectId: string) => {
@@ -257,10 +257,10 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
   };
 
   const estimatedSalary = (() => {
-    if (!skills || skills.final_grade === "Reject") return 0;
+    if (!isTested) return 0;
     const base: Record<string, number> = { Junior: 60000, Middle: 150000, Senior: 250000 };
-    const testSalary = (base[skills.final_grade] || 0) * (0.8 + ((skills.total_score_100 || 0) / 100) * 0.5);
-    return Math.round(testSalary + Math.min((githubData?.total_stars || 0) * 1000, 30000));
+    const t = (base[skills.final_grade] || 0) * (0.8 + ((skills.total_score_100 || 0) / 100) * 0.5);
+    return Math.round(t + Math.min((githubData?.total_stars || 0) * 1000, 30000));
   })();
   const caseRate = Math.round((skills?.total_score_100 || 50) * 500 + 10000);
 
@@ -273,6 +273,16 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
   };
   const gaps: string[] = skills?.gaps || [];
   const materials: Record<string, any[]> = { ...(skills?.materials || {}), ...guides };
+
+  const rows = [
+    { l: "Уровень", v: isTested ? skills.final_grade : "не подтверждён", accent: isTested },
+    { l: "Опыт", v: `${backendUser?.experience_years || 0} лет` },
+    ...(isTested ? [
+      { l: "Зарплата (найм)", v: `~${(backendUser?.expected_salary || estimatedSalary).toLocaleString("ru-RU")} ₽`, sub: `системная ~${estimatedSalary.toLocaleString("ru-RU")} ₽` },
+      { l: "Стоимость кейса", v: `~${(backendUser?.project_rate || caseRate).toLocaleString("ru-RU")} ₽`, sub: `системная ~${caseRate.toLocaleString("ru-RU")} ₽` },
+    ] : []),
+    { l: "Стек", v: skills?.stack_id || "—", cap: true },
+  ];
 
   return (
     <div className="w-full min-h-screen bg-bg text-ink">
@@ -327,13 +337,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                         <h2 className="mt-4 font-heading text-[22px] font-bold">{backendUser?.full_name || "Разработчик"}</h2>
                         <div className="mt-1 text-[14px] text-ink-4">{backendUser?.github_username ? `@${backendUser.github_username}` : "@username"}</div>
                         <div className="mt-5 space-y-3">
-                          {[
-                            { l: "Уровень", v: isTested ? skills.final_grade : "не подтверждён", accent: isTested },
-                            { l: "Опыт", v: `${backendUser?.experience_years || 0} лет` },
-                            { l: "Зарплата (найм)", v: `~${(backendUser?.expected_salary || estimatedSalary).toLocaleString("ru-RU")} ₽`, sub: `системная ~${estimatedSalary.toLocaleString("ru-RU")} ₽` },
-                            { l: "Стоимость кейса", v: `~${(backendUser?.project_rate || caseRate).toLocaleString("ru-RU")} ₽`, sub: `системная ~${caseRate.toLocaleString("ru-RU")} ₽` },
-                            { l: "Стек", v: skills?.stack_id || "—", cap: true },
-                          ].map((r) => (
+                          {rows.map((r: any) => (
                             <div key={r.l} className="flex items-baseline justify-between gap-4 border-b border-line pb-2.5">
                               <span className="text-[14px] text-ink-4">{r.l}</span>
                               <span className="text-right">
@@ -364,6 +368,11 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                         <p className="text-[16px] leading-relaxed text-ink-2 [overflow-wrap:anywhere]">
                           {backendUser?.bio || "Добавьте описание своего опыта в настройках профиля."}
                         </p>
+                        {!isTested && (
+                          <p className="mt-4 border-l-2 border-line pl-4 text-[14.5px] leading-relaxed text-ink-4">
+                            Ставки и вилка появятся после подтверждения грейда на собеседовании.
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -412,7 +421,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                                   </div>
                                 </div>
                                 <div className="flex shrink-0 items-center gap-3">
-                                  <span className={`rounded-[8px] px-2 py-1 text-[12.5px] font-bold ${job.type === "case" ? "bg-surface-2 text-ink-2" : "bg-accent-soft text-accent"}`}>{job.type === "case" ? "Кейс" : "Вакансия"}</span>
+                                  <span className="rounded-[8px] bg-accent-soft px-2 py-1 text-[13px] font-bold text-accent">{job.type === "case" ? "Кейс" : "Вакансия"}</span>
                                   <span className="whitespace-nowrap text-[15px] font-bold text-accent">{job.salary}</span>
                                 </div>
                               </div>
@@ -430,9 +439,11 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                     </div>
 
                     <div className="mt-8 border-t border-line pt-6">
-                      <Label right={<span className="text-[13.5px] text-ink-4">обновление раз в 2–3 дня</span>}>Новости по стеку</Label>
-                      {newsLoading ? (
-                        <p className="text-[15px] text-ink-3">Собираем свежие публикации{feedStack ? ` по стеку «${feedStack}»` : ""}…</p>
+                      <Label right={isTested ? <span className="text-[13.5px] text-ink-4">обновление раз в 2–3 дня</span> : undefined}>Новости по стеку</Label>
+                      {!isTested ? (
+                        <p className="text-[15px] leading-relaxed text-ink-3">Пройдите собеседование — лента соберётся строго под ваш подтверждённый стек.</p>
+                      ) : newsLoading ? (
+                        <p className="text-[15px] text-ink-3">Собираем свежие публикации по стеку «{feedStack}»…</p>
                       ) : stackNews.length > 0 ? (
                         <div className="divide-y divide-line">
                           {stackNews.map((n: any) => (
@@ -450,7 +461,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                           ))}
                         </div>
                       ) : (
-                        <p className="text-[15px] leading-relaxed text-ink-3">Свежих публикаций{feedStack ? ` по стеку «${feedStack}»` : ""} пока нет — лента обновляется автоматически.</p>
+                        <p className="text-[15px] leading-relaxed text-ink-3">Свежих публикаций по стеку «{feedStack}» пока нет — лента обновляется автоматически.</p>
                       )}
                     </div>
                   </div>
@@ -501,7 +512,7 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                               <div className="font-heading text-[28px] font-extrabold leading-none text-accent">{skills.final_grade}</div>
                             </div>
                           </div>
-                          {!canRetake ? (
+                          {isBlocked ? (
                             <div className="flex items-center gap-2.5 text-[14px] text-ink-3">
                               <RefreshCw size={14} className="text-ink-4" /> Пересдача с <span className="font-bold text-accent">{nextRetakeDate}</span>
                             </div>
@@ -549,14 +560,14 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                             <div className="mt-4 max-h-[420px] space-y-2.5 overflow-y-auto pr-2">
                               {skills.chat_history.map((m: any, i: number) => {
                                 const isUser = m.role === "user";
-                                const codeMatch = String(m.content).match(/\n\nКод:\n([\s\S]*)$/);
-                                const textPart = codeMatch ? m.content.slice(0, codeMatch.index) : m.content;
-                                const codePart = codeMatch ? codeMatch[1] : "";
+                                const cm = String(m.content).match(/\n\nКод:\n([\s\S]*)$/);
+                                const textPart = cm ? m.content.slice(0, cm.index) : m.content;
+                                const codePart = cm ? cm[1] : "";
                                 return (
                                   <div key={i} className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
                                     <div className={`max-w-[85%] rounded-[12px] px-3.5 py-2.5 text-[14px] leading-relaxed ${isUser ? "bg-accent text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
                                       <div className="whitespace-pre-wrap break-words">{textPart}</div>
-                                      {codePart && <pre className="mt-2 overflow-x-auto rounded-[10px] bg-[#1e1e1e] p-2.5 font-mono text-[12px] whitespace-pre text-[#d4d4d4]"><code>{codePart}</code></pre>}
+                                      {codePart && <pre className="mt-2 overflow-x-auto rounded-[10px] bg-[#1e1e1e] p-2.5 font-mono text-[13px] whitespace-pre text-[#d4d4d4]"><code>{codePart}</code></pre>}
                                     </div>
                                   </div>
                                 );

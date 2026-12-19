@@ -119,7 +119,7 @@ export function SkillRadar({ skills }: { skills: SkillData[] }) {
                             y={y}
                             textAnchor="middle"
                             dominantBaseline="middle"
-                            className="text-[11px] font-semibold fill-ink-2"
+                            className="text-[13px] font-semibold fill-ink-2"
                         >
                             {SKILL_LABELS[s.skill] || s.skill}
                         </text>

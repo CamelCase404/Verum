@@ -43,7 +43,7 @@ export function VerifyEmail() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-bg p-4">
-      <div className="bg-surface border border-line rounded-2xl p-8 max-w-md w-full text-center shadow-xl">
+      <div className="bg-surface border border-line rounded-[12px] p-8 max-w-md w-full text-center shadow-xl">
         {status === "loading" && (
           <>
             <Loader2 className="animate-spin text-accent mx-auto mb-4" size={48} />
@@ -62,7 +62,7 @@ export function VerifyEmail() {
             <XCircle className="text-red-500 mx-auto mb-4" size={48} />
             <h2 className="text-xl font-bold mb-2 text-ink">Ошибка</h2>
             <p className="text-ink-2">{message}</p>
-            <button onClick={() => navigate("/dashboard")} className="mt-6 px-6 py-2 bg-accent text-white rounded-xl font-medium">
+            <button onClick={() => navigate("/dashboard")} className="mt-6 px-6 py-2 bg-accent text-white rounded-[10px] font-medium">
               Вернуться в кабинет
             </button>
           </>

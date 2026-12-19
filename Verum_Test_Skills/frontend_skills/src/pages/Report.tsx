@@ -1,208 +1,123 @@
-import {
-    CheckCircle2,
-    XCircle,
-    AlertTriangle,
-    BarChart3,
-    Brain,
-    ExternalLink,
-} from "lucide-react";
+import { CheckCircle2, XCircle, AlertTriangle, ExternalLink, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import type { ReportResponse } from "../types";
 import { SkillRadar } from "../components/SkillRadar";
 
+function Label({ children }: { children: any }) {
+  return <div className="mb-3 text-[13.5px] font-bold uppercase tracking-[0.12em] text-muted">{children}</div>;
+}
+
 export default function Report({ report }: { report: ReportResponse; onRestart?: () => void }) {
-    const goToDashboard = () => {
-        window.location.href = "https://verumskills.ru";
-    };
+  const goHome = () => { window.location.href = "https://verumskills.ru"; };
+  const strengths = report.top_strengths?.length ? report.top_strengths : report.strengths || [];
+  const gaps = report.top_gaps?.length ? report.top_gaps : report.gaps || [];
 
-    return (
-        <div className="max-w-5xl mx-auto px-4 py-10 animate-in fade-in duration-500">
-            <div className="bg-card rounded-[22px] shadow-card p-6 sm:p-8 space-y-8">
-                <header className="text-center pb-6">
-                    <h1 className="text-[28px] font-bold text-ink">
-                        Результат интервью
-                    </h1>
-                    <p className="text-ink-3 text-[14px] mt-1">
-                        Уровень: {report.level} · Стек: {report.stack_id} ·
-                        Язык: {report.language_id}
-                        {report.library_id &&
-                            ` · Библиотека: ${report.library_id}`}
-                    </p>
-                </header>
-
-                {/* ГРЕЙД */}
-                {!report.rejected && report.final_grade && (
-                    <div className="flex flex-col items-center justify-center py-8 bg-page rounded-[22px]">
-                        <span className="text-[14px] text-ink-3 uppercase tracking-widest mb-2">
-                            Итоговый уровень
-                        </span>
-                        <span className="text-[56px] font-black leading-none text-accent">
-                            {report.final_grade}
-                        </span>
-                        {report.total_score_100 != null && (
-                            <div className="mt-4 flex flex-col items-center w-full max-w-xs">
-                                <span className="text-[16px] font-bold text-ink mb-2">
-                                    Общий балл: {report.total_score_100} / 100
-                                </span>
-                                <div className="w-full h-2.5 bg-surface-2 rounded-full overflow-hidden">
-                                    <div
-                                        className="h-full bg-accent"
-                                        style={{
-                                            width: `${report.total_score_100}%`,
-                                        }}
-                                    />
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {report.rejected && (
-                    <div className="rounded-[22px] border border-line bg-amber-500/10 px-6 py-5 flex items-start gap-4">
-                        <XCircle className="text-warn mt-0.5" size={24} />
-                        <div>
-                            <div className="font-bold text-warn text-[16px]">
-                                Интервью прервано
-                            </div>
-                            <div className="text-[14px] text-warn mt-1">
-                                {report.reject_reason}
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {!report.rejected && (
-                    <>
-                        {/* ПАУТИНА НАВЫКОВ + КОММЕНТАРИИ */}
-                        <section className="bg-card p-6 rounded-[22px] shadow-sm">
-                            <h2 className="text-[18px] font-bold text-ink mb-6 flex items-center gap-2">
-                                <BarChart3 size={20} className="text-accent" />{" "}
-                                Паутина навыков
-                            </h2>
-                            <div className="flex flex-col md:flex-row items-center gap-8">
-                                <div className="flex-1 flex justify-center">
-                                    <SkillRadar
-                                        skills={report.skill_comments || []}
-                                    />
-                                </div>
-                                <div className="flex-1 w-full space-y-4">
-                                    {(report.skill_comments || []).map(
-                                        (sc, idx) => {
-                                            const color =
-                                                sc.verdict === "strong"
-                                                    ? "text-accent"
-                                                    : sc.verdict === "weak"
-                                                      ? "text-red-500"
-                                                      : "text-amber-500";
-                                            const Icon =
-                                                sc.verdict === "strong"
-                                                    ? CheckCircle2
-                                                    : sc.verdict === "weak"
-                                                      ? XCircle
-                                                      : AlertTriangle;
-                                            return (
-                                                <motion.div
-                                                    initial={{
-                                                        opacity: 0,
-                                                        x: 20,
-                                                    }}
-                                                    animate={{
-                                                        opacity: 1,
-                                                        x: 0,
-                                                    }}
-                                                    transition={{
-                                                        delay: 0.3 + idx * 0.1,
-                                                    }}
-                                                    key={sc.skill}
-                                                    className="bg-page p-3 rounded-xl"
-                                                >
-                                                    <div className="flex justify-between items-center mb-1">
-                                                        <span
-                                                            className={`text-[13px] font-bold ${color} flex items-center gap-1.5`}
-                                                        >
-                                                            <Icon size={14} />{" "}
-                                                            {sc.skill
-                                                                .replace(
-                                                                    "_",
-                                                                    " ",
-                                                                )
-                                                                .toUpperCase()}
-                                                        </span>
-                                                        <span className="text-[13px] font-bold text-ink">
-                                                            {sc.score}/100
-                                                        </span>
-                                                    </div>
-                                                    <p className="text-[12px] text-ink-2 leading-relaxed">
-                                                        {sc.comment}
-                                                    </p>
-                                                </motion.div>
-                                            );
-                                        },
-                                    )}
-                                </div>
-                            </div>
-                        </section>
-
-                        {/* ИИ-РЕЗЮМЕ */}
-                        {report.ai_resume && (
-                            <section className="bg-accent-soft p-6 rounded-[22px] border border-line relative overflow-hidden">
-                                <h2 className="text-[16px] font-bold text-accent mb-3 flex items-center gap-2 relative z-10">
-                                    <Brain size={18} /> ИИ-Резюме
-                                </h2>
-                                <p className="text-[14px] leading-relaxed text-ink relative z-10 whitespace-pre-line">
-                                    {report.ai_resume}
-                                </p>
-                            </section>
-                        )}
-
-                        <div className="grid md:grid-cols-2 gap-6 pt-2">
-                            <div className="bg-accent-soft rounded-[22px] p-5 border border-line">
-                                <h2 className="text-[15px] font-bold text-accent mb-3 flex items-center gap-2">
-                                    <CheckCircle2 size={18} /> Что знаете хорошо
-                                </h2>
-                                <ul className="list-disc pl-5 text-[14px] space-y-1.5 text-ink-2">
-                                    {(report.top_strengths?.length
-                                        ? report.top_strengths
-                                        : (report.strengths || [])
-                                    ).map((s, i) => (
-                                        <li key={i}>{s}</li>
-                                    ))}
-                                    {!report.top_strengths?.length &&
-                                        !(report.strengths || []).length && (
-                                            <li>Не выявлены</li>
-                                        )}
-                                </ul>
-                            </div>
-                            <div className="bg-amber-500/10 rounded-[22px] p-5 border border-line">
-                                <h2 className="text-[15px] font-bold text-warn mb-3 flex items-center gap-2">
-                                    <AlertTriangle size={18} /> Что подтянуть
-                                </h2>
-                                <ul className="list-disc pl-5 text-[14px] space-y-1.5 text-ink-2">
-                                    {(report.top_gaps?.length
-                                        ? report.top_gaps
-                                        : (report.gaps || [])
-                                    ).map((s, i) => (
-                                        <li key={i}>{s}</li>
-                                    ))}
-                                    {!report.top_gaps?.length &&
-                                        !(report.gaps || []).length && (
-                                            <li>Не выявлены</li>
-                                        )}
-                                </ul>
-                            </div>
-                        </div>
-                    </>
-                )}
-
-                <div className="flex justify-center pt-6">
-                    <button
-                        onClick={goToDashboard}
-                        className="inline-flex items-center justify-center gap-2 rounded-[22px] bg-accent text-white px-10 py-3.5 font-medium hover:brightness-110 transition-all duration-200 min-w-[240px]"
-                    >
-                        <ExternalLink size={18} /> Вернуться в профиль
-                    </button>
-                </div>
-            </div>
+  return (
+    <div className="min-h-screen bg-page text-ink">
+      <div className="mx-auto max-w-[900px] px-4 py-8 md:px-8 md:py-12">
+        <div className="mb-8 border-b border-line pb-5">
+          <h1 className="text-[26px] font-bold tracking-tight md:text-[32px]">Результат интервью</h1>
+          <p className="mt-1 text-[15px] text-muted">
+            {report.level} · {report.stack_id} · {report.language_id}
+            {report.library_id ? ` · ${report.library_id}` : ""}
+          </p>
         </div>
-    );
+
+        {report.rejected ? (
+          <div className="flex items-start gap-3 border-l-2 border-warn pl-4">
+            <XCircle className="mt-0.5 shrink-0 text-warn" size={22} />
+            <div>
+              <div className="text-[16px] font-bold text-warn">Интервью прервано</div>
+              <div className="mt-1 text-[15px] leading-relaxed text-ink-2">{report.reject_reason}</div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {report.final_grade && (
+              <div className="flex flex-wrap items-end justify-between gap-8 border-b border-line pb-6">
+                <div>
+                  <Label>Итоговый уровень</Label>
+                  <div className="text-[46px] font-extrabold leading-none text-accent">{report.final_grade}</div>
+                </div>
+                {report.total_score_100 != null && (
+                  <div className="min-w-[220px] flex-1">
+                    <Label>Общий балл</Label>
+                    <div className="text-[28px] font-extrabold leading-none tabular-nums">
+                      {report.total_score_100}<span className="text-[18px] font-normal text-muted">/100</span>
+                    </div>
+                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                      <motion.div initial={{ width: 0 }} animate={{ width: `${report.total_score_100}%` }} transition={{ duration: 0.9, ease: "easeOut" }}
+                        className="h-full rounded-full bg-accent" />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <section className="mt-8">
+              <Label>Паутина навыков</Label>
+              <div className="flex justify-center"><SkillRadar skills={report.skill_comments || []} /></div>
+              {(report.skill_comments || []).length > 0 && (
+                <div className="mt-6 divide-y divide-line border-y border-line">
+                  {(report.skill_comments || []).map((sc, idx) => (
+                    <motion.div key={sc.skill} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + idx * 0.06 }}
+                      className="py-3.5">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="flex items-center gap-2 text-[15px] font-semibold capitalize">
+                          {sc.verdict === "strong" ? <CheckCircle2 size={15} className="text-accent" />
+                            : sc.verdict === "weak" ? <XCircle size={15} className="text-warn" />
+                            : <AlertTriangle size={15} className="text-muted" />}
+                          {sc.skill.replace(/_/g, " ")}
+                        </span>
+                        <span className={`text-[15px] font-bold tabular-nums ${sc.verdict === "strong" ? "text-accent" : "text-ink-2"}`}>{sc.score}/100</span>
+                      </div>
+                      <p className="mt-1 text-[14.5px] leading-relaxed text-ink-2">{sc.comment}</p>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {report.ai_resume && (
+              <section className="mt-8 border-t border-line pt-6">
+                <Label>ИИ-резюме</Label>
+                <blockquote className="border-l-2 border-accent pl-4">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-[13.5px] font-bold uppercase tracking-[0.12em] text-accent">
+                    <Sparkles size={13} /> Для профиля
+                  </div>
+                  <p className="whitespace-pre-line text-[15.5px] leading-relaxed text-ink-2">{report.ai_resume}</p>
+                </blockquote>
+              </section>
+            )}
+
+            <section className="mt-8 grid gap-10 border-t border-line pt-6 sm:grid-cols-2">
+              <div>
+                <div className="mb-3 flex items-center gap-2 text-[13.5px] font-bold uppercase tracking-[0.12em] text-accent">
+                  <CheckCircle2 size={15} /> Что знаете хорошо
+                </div>
+                <ul className="list-disc space-y-2 pl-5 text-[15px] text-ink-2">
+                  {strengths.length ? strengths.map((s, i) => <li key={i}>{s}</li>) : <li>Не выявлены</li>}
+                </ul>
+              </div>
+              <div>
+                <div className="mb-3 flex items-center gap-2 text-[13.5px] font-bold uppercase tracking-[0.12em] text-warn">
+                  <AlertTriangle size={15} /> Что подтянуть
+                </div>
+                <ul className="list-disc space-y-2 pl-5 text-[15px] text-ink-2">
+                  {gaps.length ? gaps.map((s, i) => <li key={i}>{s}</li>) : <li>Не выявлены</li>}
+                </ul>
+              </div>
+            </section>
+          </>
+        )}
+
+        <div className="mt-10 border-t border-line pt-6">
+          <button onClick={goHome}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-accent text-[16px] font-semibold text-white transition-colors hover:brightness-110 sm:w-auto sm:px-10">
+            <ExternalLink size={18} /> Вернуться в профиль
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }

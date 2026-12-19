@@ -39,7 +39,7 @@ export function ViewJobModal({ job, companyName, onClose }: { job: any; companyN
                 </div>
 
                 <div className="mt-8 pt-6 border-t border-line flex justify-end">
-                    <button onClick={onClose} className="px-6 py-2.5 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 transition-colors">
+                    <button onClick={onClose} className="px-6 py-2.5 bg-accent text-white rounded-[10px] font-medium hover:bg-accent-2 transition-colors">
                         Закрыть
                     </button>
                 </div>

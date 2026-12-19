@@ -331,7 +331,7 @@ function ResultsWheel() {
             );
           })}
         </div>
-        <div className="mt-4 text-center text-[12px] text-ink-4">Крути колесо мышью или кликай по пунктам</div>
+        <div className="mt-4 text-center text-[13.5px] text-ink-4">Крути колесо мышью или кликай по пунктам</div>
       </div>
 
       <div className="flex items-center">
@@ -402,7 +402,7 @@ function StagesShowcase() {
                 <span className="w-px h-7 bg-line-2 shrink-0" />
                 <h2 className="font-heading text-[clamp(19px,2.6vw,31px)] font-bold leading-tight text-ink">{st.title}</h2>
               </div>
-              <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-4 mt-1.5">{st.time}</div>
+              <div className="text-[13px] font-semibold uppercase tracking-[0.14em] text-ink-4 mt-1.5">{st.time}</div>
             </motion.div>
           </AnimatePresence>
         </div>
@@ -445,7 +445,7 @@ function StagesShowcase() {
       </motion.div>
 
       <div className="mt-5 flex items-center justify-center gap-2">{STAGES.map((_, i) => (<button key={i} aria-label={`Этап ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
-      <div className="mt-3 text-center text-[11px] uppercase tracking-[0.14em] text-ink-4 lg:hidden">Свайпните, чтобы листать</div>
+      <div className="mt-3 text-center text-[13px] uppercase tracking-[0.14em] text-ink-4 lg:hidden">Свайпните, чтобы листать</div>
     </div>
   );
 }
@@ -501,12 +501,12 @@ function MetricStat({ def, start, delay, active, onSelect }: { def: { key: strin
       <div className={`font-heading text-[clamp(26px,3vw,40px)] font-extrabold leading-none tabular-nums mb-2 transition-colors duration-200 ${active ? "text-accent" : "text-ink group-hover:text-accent"}`}>
         {text}{def.suffix}
       </div>
-      <div className="text-[12px] md:text-[14px] font-medium text-ink-2 leading-snug">{def.label}</div>
+      <div className="text-[13.5px] md:text-[14px] font-medium text-ink-2 leading-snug">{def.label}</div>
       <div className="mt-2.5 flex items-center justify-center gap-1.5">
         <span className={`flex h-[18px] w-[18px] items-center justify-center rounded-full transition-colors ${active ? "bg-accent text-white" : "bg-accent/12 text-accent group-hover:bg-accent/25"}`}>
           {active ? <Minus size={11} /> : <Plus size={11} />}
         </span>
-        <span className={`text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors ${active ? "text-accent" : "text-ink-4 group-hover:text-accent"}`}>
+        <span className={`text-[13px] font-semibold uppercase tracking-[0.12em] transition-colors ${active ? "text-accent" : "text-ink-4 group-hover:text-accent"}`}>
           {active ? "Свернуть" : "Подробнее"}
         </span>
       </div>
@@ -541,7 +541,7 @@ function MetricsShowcase() {
       </div>
 
       <div className="mx-auto mt-9 max-w-[760px]">
-        <div className="relative overflow-hidden rounded-[18px] bg-surface/50 px-6 py-6 md:px-8 md:py-7 min-h-[150px] flex items-center justify-center">
+        <div className="relative overflow-hidden rounded-[12px] bg-surface/50 px-6 py-6 md:px-8 md:py-7 min-h-[150px] flex items-center justify-center">
           <AnimatePresence mode="wait">
             {cur ? (
               <motion.div
@@ -556,7 +556,7 @@ function MetricsShowcase() {
                   <span className="font-heading text-[22px] md:text-[28px] font-extrabold leading-none text-ink tabular-nums">
                     {cur.decimals ? cur.target.toFixed(cur.decimals) : cur.target}{cur.suffix}
                   </span>
-                  <span className="text-[12px] md:text-[14px] font-semibold text-ink-3">{cur.label}</span>
+                  <span className="text-[13.5px] md:text-[14px] font-semibold text-ink-3">{cur.label}</span>
                   <button type="button" onClick={() => setSel(null)} aria-label="Свернуть пояснение" className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/12 text-accent transition-colors hover:bg-accent/25">
                     <Minus size={14} />
                   </button>
@@ -580,7 +580,7 @@ function MetricsShowcase() {
                   <MousePointerClick size={18} />
                 </motion.span>
                 <p className="text-[14px] md:text-[16px] font-medium text-ink-2">Нажмите на пункт статистики, чтобы узнать подробнее</p>
-                <p className="text-[11px] uppercase tracking-[0.14em] text-ink-4">Откуда берутся эти цифры</p>
+                <p className="text-[13px] uppercase tracking-[0.14em] text-ink-4">Откуда берутся эти цифры</p>
               </motion.div>
             )}
           </AnimatePresence>
@@ -634,7 +634,7 @@ function StepsShowcase() {
                 <span className="w-px h-7 bg-line-2 shrink-0" />
                 <h2 className="font-heading text-[clamp(19px,2.6vw,31px)] font-bold leading-tight text-ink">{st.title}</h2>
               </div>
-              <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-4 mt-1.5">Шаг {idx + 1} из {STEPS_N}</div>
+              <div className="text-[13px] font-semibold uppercase tracking-[0.14em] text-ink-4 mt-1.5">Шаг {idx + 1} из {STEPS_N}</div>
             </motion.div>
           </AnimatePresence>
         </div>
@@ -677,7 +677,7 @@ function StepsShowcase() {
       </motion.div>
 
       <div className="mt-5 flex items-center justify-center gap-2">{STEPS_DATA.map((_, i) => (<button key={i} aria-label={`Шаг ${i + 1}`} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-8 bg-accent" : "w-3 bg-line hover:bg-ink-4"}`} />))}</div>
-      <div className="mt-3 text-center text-[11px] uppercase tracking-[0.14em] text-ink-4 lg:hidden">Свайпните, чтобы листать</div>
+      <div className="mt-3 text-center text-[13px] uppercase tracking-[0.14em] text-ink-4 lg:hidden">Свайпните, чтобы листать</div>
     </div>
   );
 }
@@ -763,7 +763,7 @@ function CompetencyExplorer() {
             <span className={`flex h-11 w-11 items-center justify-center rounded-full border transition-all duration-300 group-hover:scale-110 ${hover === i ? "border-accent bg-accent text-white" : "border-line bg-surface text-accent"}`}>
               <c.icon size={18} />
             </span>
-            <span className={`whitespace-nowrap text-[12.5px] font-semibold ${hover === i ? "text-ink" : "text-ink-3"}`}>{c.title}</span>
+            <span className={`whitespace-nowrap text-[13.5px] font-semibold ${hover === i ? "text-ink" : "text-ink-3"}`}>{c.title}</span>
           </button>
         ))}
       </div>
@@ -775,7 +775,7 @@ function CompetencyExplorer() {
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-accent/10 text-accent"><cur.icon size={20} /></span>
                 <div className="min-w-0 flex-1">
                   <h3 className="font-heading text-[20px] font-bold leading-tight text-ink md:text-[24px]">{cur.title}</h3>
-                  <div className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-4">{cur.short}</div>
+                  <div className="text-[13px] font-semibold uppercase tracking-[0.18em] text-ink-4">{cur.short}</div>
                 </div>
                 <span className="font-heading text-[32px] font-extrabold tabular-nums text-accent">{Math.round(vals[hover])}</span>
               </div>
@@ -796,7 +796,7 @@ function CompetencyExplorer() {
                 <MousePointerClick size={19} />
               </motion.span>
               <p className="text-[15px] md:text-[16px] font-medium text-ink-2">Наведите на узел паутины, чтобы увидеть описание компетенции</p>
-              <p className="text-[11px] uppercase tracking-[0.14em] text-ink-4">Показатели осей обновляются в реальном времени</p>
+              <p className="text-[13px] uppercase tracking-[0.14em] text-ink-4">Показатели осей обновляются в реальном времени</p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -851,19 +851,19 @@ function HireCalc() {
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
         <div className="rounded-[10px] border border-line bg-surface-2 px-4 py-3">
-          <div className="text-[12px] text-ink-4 mb-1">Через Верум</div>
+          <div className="text-[13.5px] text-ink-4 mb-1">Через Верум</div>
           <div className="font-heading text-[18px] font-extrabold leading-none">{verum.toLocaleString("ru-RU")} ₽</div>
         </div>
         <div className="rounded-[10px] border border-line bg-surface-2 px-4 py-3">
-          <div className="text-[12px] text-ink-4 mb-1">Обычный скрининг</div>
+          <div className="text-[13.5px] text-ink-4 mb-1">Обычный скрининг</div>
           <div className="font-heading text-[18px] font-extrabold leading-none text-ink-3">{usual.toLocaleString("ru-RU")} ₽</div>
         </div>
         <div className="rounded-[10px] border border-accent bg-accent/10 px-4 py-3">
-          <div className="text-[12px] text-accent mb-1">Экономия</div>
+          <div className="text-[13.5px] text-accent mb-1">Экономия</div>
           <div className="font-heading text-[18px] font-extrabold leading-none text-accent">≈{save.toLocaleString("ru-RU")} ₽</div>
         </div>
       </div>
-      <p className="text-[12.5px] leading-relaxed text-ink-3">
+      <p className="text-[13.5px] leading-relaxed text-ink-3">
         Час тимлида = зарплата грейда / 160; токен ≈ 3 ₽; Верум ≈ 2 часа + контакт, обычный скрининг ≈ 20 часов и 12–17 дней.
       </p>
     </div>
@@ -890,7 +890,7 @@ function MethodsShowcase() {
       <div>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={m.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.26, ease: EASE }}>
-            <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent mb-3">{m.badge}</div>
+            <div className="text-[13px] font-bold uppercase tracking-[0.18em] text-accent mb-3">{m.badge}</div>
             <h3 className="font-heading text-[24px] md:text-[30px] font-bold mb-4">{m.title}</h3>
             <p className="text-[16px] md:text-[18px] leading-relaxed text-ink-2">{m.desc}</p>
             {idx === 1 && (
@@ -1085,7 +1085,7 @@ export function Landing() {
       <section className="pt-4 md:pt-6 pb-16 md:pb-24">
         <div className="max-w-[1120px] mx-auto px-3 md:px-5 lg:px-8">
           <div className="text-center mb-10">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent mb-3">Кто вы?</div>
+            <div className="text-[13px] font-semibold uppercase tracking-[0.18em] text-accent mb-3">Кто вы?</div>
             <h2 className="font-heading text-[clamp(26px,3vw,36px)] font-bold text-ink mb-3">Выберите свою роль</h2>
             <p className="text-[15px] text-ink-3">Мы покажем только то, что важно именно для вас.</p>
           </div>
@@ -1143,7 +1143,7 @@ export function Landing() {
                   <motion.div initial="hidden" whileInView="visible" viewport={viewportConfig} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
                     {PRICING.map((plan, i) => (
                       <motion.div variants={fadeUp} key={i} className={`rounded-[14px] p-7 flex flex-col relative border ${plan.featured ? "border-2 border-accent bg-surface" : "border-line bg-surface"}`}>
-                        {plan.featured && <div className="absolute -top-2.5 left-6 px-2.5 py-0.5 rounded-sm bg-accent text-white text-[10px] font-bold uppercase tracking-wider">Популярный</div>}
+                        {plan.featured && <div className="absolute -top-2.5 left-6 px-2.5 py-0.5 rounded-sm bg-accent text-white text-[13px] font-bold uppercase tracking-wider">Популярный</div>}
                         <h3 className="font-heading text-[19px] font-bold text-ink mb-1.5">{plan.name}</h3>
                         <p className="text-[13px] text-ink-3 mb-6">{plan.desc}</p>
                         <div className="font-heading text-[32px] font-extrabold text-ink mb-6">{plan.price}<span className="text-[14px] text-ink-3 font-medium">/мес</span></div>

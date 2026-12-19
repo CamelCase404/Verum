@@ -9,7 +9,7 @@ const variants: Record<Variant, string> = {
   ghost: "border border-line-2 bg-surface text-ink hover:border-ink-4 hover:bg-surface-2",
   quiet: "text-ink-2 hover:text-ink hover:bg-black/5",
 };
-const sizes: Record<Size, string> = { sm: "h-[34px] px-[14px] text-[13px]", md: "h-[42px] px-[20px] text-[14px]", lg: "h-[50px] px-[26px] text-[15px] rounded-xl" };
+const sizes: Record<Size, string> = { sm: "h-[34px] px-[14px] text-[13px]", md: "h-[42px] px-[20px] text-[14px]", lg: "h-[50px] px-[26px] text-[15px] rounded-[10px]" };
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant = "ghost", size = "md", block, ...props }, ref) => (
   <button ref={ref} className={cn("inline-flex items-center justify-center gap-2 rounded border border-transparent font-medium transition-all duration-200 hover:-translate-y-px active:scale-[0.98] disabled:opacity-45", variants[variant], sizes[size], block && "w-full", className)} {...props} />
 ));

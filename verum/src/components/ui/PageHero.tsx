@@ -25,7 +25,7 @@ export function PageHero({
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: EASE }}
-              className="block text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3 mb-4"
+              className="block text-[13px] uppercase tracking-[0.14em] font-semibold text-ink-3 mb-4"
             >
               {eyebrow}
             </motion.span>
@@ -69,7 +69,7 @@ export function SectionHead({
   return (
     <div className={`mb-12 ${centered ? "text-center mx-auto" : ""} max-w-[660px]`}>
       {eyebrow && (
-        <span className="block text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3 mb-4">
+        <span className="block text-[13px] uppercase tracking-[0.14em] font-semibold text-ink-3 mb-4">
           {eyebrow}
         </span>
       )}

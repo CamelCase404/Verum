@@ -89,7 +89,7 @@ export function Drawer() {
                             <div className="flex-1 overflow-y-auto py-4 custom-scrollbar">
                                 {navItems.map((group) => (
                                     <div key={group.title} className="mb-6">
-                                        <div className="px-5 mb-2 text-[11px] font-semibold text-ink-3 uppercase tracking-wider">
+                                        <div className="px-5 mb-2 text-[13px] font-semibold text-ink-3 uppercase tracking-wider">
                                             {group.title}
                                         </div>
                                         <div className="space-y-0.5">
@@ -149,7 +149,7 @@ export function Drawer() {
                             initial={{ scale: 0.95, opacity: 0, y: 20 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.95, opacity: 0, y: 20 }}
-                            className="bg-surface border border-line rounded-[22px] p-6 sm:p-8 w-full max-w-md relative"
+                            className="bg-surface border border-line rounded-[12px] p-6 sm:p-8 w-full max-w-md relative"
                         >
                             <div className="w-14 h-14 rounded-full bg-warn-soft text-warn flex items-center justify-center mx-auto mb-5">
                                 <Trash2 size={28} />
@@ -161,13 +161,13 @@ export function Drawer() {
                             <div className="flex gap-3">
                                 <button
                                     onClick={() => setShowDeleteModal(false)}
-                                    className="flex-1 py-2.5 rounded-xl border border-line font-medium hover:bg-surface-2 transition-colors"
+                                    className="flex-1 py-2.5 rounded-[10px] border border-line font-medium hover:bg-surface-2 transition-colors"
                                 >
                                     Отмена
                                 </button>
                                 <button
                                     onClick={handleDeleteAccount}
-                                    className="flex-1 py-2.5 rounded-xl bg-warn text-white font-medium hover:bg-red-600 transition-colors shadow-sm"
+                                    className="flex-1 py-2.5 rounded-[10px] bg-warn text-white font-medium hover:bg-red-600 transition-colors shadow-sm"
                                 >
                                     Да, удалить
                                 </button>

@@ -4,184 +4,122 @@ import { api, ApiError } from "../api";
 import type { LevelId, ReportResponse } from "../types";
 
 interface Props {
-    interviewId: string;
-    level: LevelId;
-    onReady: (report: ReportResponse) => void;
-    onAbort: () => void;
+  interviewId: string;
+  level: LevelId;
+  onReady: (report: ReportResponse) => void;
+  onAbort: () => void;
 }
-
 type Phase = "pending" | "failed" | "not_found";
 
-export default function Processing({interviewId, onReady}: Props) {
-    const [phase, setPhase] = useState<Phase>("pending");
-    const [elapsed, setElapsed] = useState(0);
-    const [errorMsg, setErrorMsg] = useState<string | null>(null);
-    const [attemptKey, setAttemptKey] = useState(0);
+export default function Processing({ interviewId, onReady }: Props) {
+  const [phase, setPhase] = useState<Phase>("pending");
+  const [elapsed, setElapsed] = useState(0);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [attemptKey, setAttemptKey] = useState(0);
 
-    useEffect(() => {
-        let cancelled = false;
-        let timer: number | undefined;
+  useEffect(() => {
+    let cancelled = false;
+    let timer: number | undefined;
+    const tick = async (attempt: number) => {
+      if (cancelled) return;
+      try {
+        const report = await api.report(interviewId);
+        if (cancelled) return;
+        const token = localStorage.getItem("verum_token");
+        if (token) {
+          try {
+            await api.saveSkills({ ...report, interview_id: report.interview_id || interviewId, rejected: report.rejected ?? false });
+            console.log("✅ Результаты сохранены в профиль");
+          } catch (e) { console.warn("⚠ Не удалось сохранить навыки:", e); }
+        } else {
+          console.warn("⚠ Токен не найден в localStorage['verum_token']. Результаты не сохранятся в профиль.");
+        }
+        onReady(report);
+      } catch (e) {
+        if (cancelled) return;
+        if (e instanceof ApiError && e.status === 404) { setPhase("not_found"); return; }
+        if (e instanceof ApiError && (e.status === 409 || e.status === 0 || e.status >= 500)) {
+          if (attempt >= 6) { setPhase("failed"); setErrorMsg(e.message); return; }
+          const backoff = Math.min(5000, 1200 + attempt * 400);
+          timer = window.setTimeout(() => tick(attempt + 1), backoff);
+          return;
+        }
+        setPhase("failed");
+        setErrorMsg(e instanceof ApiError ? e.message : String(e));
+      }
+    };
+    void tick(0);
+    const started = Date.now();
+    const el = window.setInterval(() => setElapsed(Math.round((Date.now() - started) / 1000)), 500);
+    return () => { cancelled = true; if (timer) window.clearTimeout(timer); window.clearInterval(el); };
+  }, [interviewId, onReady, attemptKey]);
 
-        const tick = async (attempt: number) => {
-            if (cancelled) return;
-            try {
-                const report = await api.report(interviewId);
-                if (cancelled) return;
+  const goHome = () => { window.location.href = "https://verumskills.ru"; };
 
-                // Токен читается из "verum_token" внутри api.ts
-                const token = localStorage.getItem("verum_token");
-                if (token) {
-                    try {
-                        // ВАЖНО: Передаем interview_id вместе с отчетом
-                        await api.saveSkills({ ...report, interview_id: report.interview_id || interviewId, rejected: report.rejected ?? false });
-                        console.log("✅ Результаты сохранены в профиль");
-                    } catch (e) {
-                        console.warn("⚠ Не удалось сохранить навыки:", e);
-                    }
-                } else {
-                    console.warn(
-                        "⚠ Токен не найден в localStorage['verum_token']. " +
-                        "Результаты не сохранятся в профиль.",
-                    );
-                }
-
-                onReady(report);
-            } catch (e) {
-                if (cancelled) return;
-                if (e instanceof ApiError && e.status === 404) {
-                    setPhase("not_found");
-                    return;
-                }
-                if (
-                    e instanceof ApiError &&
-                    (e.status === 409 || e.status === 0 || e.status >= 500)
-                ) {
-                    if (attempt >= 6) {
-                    setPhase("failed");
-                    setErrorMsg(
-                        e instanceof ApiError
-                            ? e.message
-                            : String(e),
-                    );
-                    return;
-                }
-                const backoff = Math.min(5000, 1200 + attempt * 400);
-                    timer = window.setTimeout(() => tick(attempt + 1), backoff);
-                    return;
-                }
-                setPhase("failed");
-                setErrorMsg(e instanceof ApiError ? e.message : String(e));
-            }
-        };
-
-        void tick(0);
-
-        const started = Date.now();
-        const el = window.setInterval(
-            () => setElapsed(Math.round((Date.now() - started) / 1000)),
-            500,
-        );
-
-        return () => {
-            cancelled = true;
-            if (timer) window.clearTimeout(timer);
-            window.clearInterval(el);
-        };
-    }, [interviewId, onReady, attemptKey]);
-
-    return (
-        <div className="max-w-2xl mx-auto px-4 py-10">
-            <div className="bg-card rounded-[22px] shadow-card p-8 text-center">
-                {phase === "pending" && (
-                    <>
-                        <div className="relative w-20 h-20 mx-auto mb-6">
-                            <div className="absolute inset-0 rounded-full border-4 border-surface-2"></div>
-                            <div className="absolute inset-0 rounded-full border-4 border-accent border-t-transparent animate-spin"></div>
-                            <div className="absolute inset-0 flex items-center justify-center">
-                                <Loader2 size={28} className="text-accent animate-pulse" />
-                            </div>
-                        </div>
-                        
-                        <h1 className="text-[22px] font-bold mb-2">Анализируем ваши ответы</h1>
-                        <p className="text-[13px] text-muted mb-8 max-w-[280px] mx-auto leading-relaxed">
-                            ИИ оценивает архитектурное мышление и работу с кодом. Обычно это занимает до 40 секунд.
-                        </p>
-                        
-                        <div className="space-y-3 text-left max-w-[240px] mx-auto mb-8">
-                            <div className="flex items-center gap-3">
-                                <CheckCircle2 size={18} className="text-accent" />
-                                <span className="text-[13px] text-ink font-medium">Видео загружено</span>
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <Loader2 size={18} className="text-accent animate-spin" />
-                                <span className="text-[13px] text-ink font-medium">ИИ формирует вердикт...</span>
-                            </div>
-                            <div className="flex items-center gap-3 opacity-40">
-                                <div className="w-4 h-4 rounded-full border-2 border-muted flex items-center justify-center"></div>
-                                <span className="text-[13px] text-muted">Готовый отчёт</span>
-                            </div>
-                        </div>
-
-                        <p className="text-[11px] text-muted font-mono bg-page px-3 py-1.5 rounded-lg inline-block">
-                            {elapsed} с · ID: {interviewId.slice(0, 8)}
-                        </p>
-                        <div className="mt-6">
-                            <button
-                                onClick={() => { window.location.href = "https://verumskills.ru"; }}
-                                className="text-[12px] text-muted hover:text-accent transition-colors inline-flex items-center gap-1"
-                            >
-                                <ExternalLink size={12} /> Вернуться в профиль
-                            </button>
-                        </div>
-                    </>
-                )}
-
-                {phase === "not_found" && (
-                    <>
-                        <div className="mx-auto w-14 h-14 rounded-full bg-red-50 text-red-600 flex items-center justify-center">
-                            <XCircle size={26} />
-                        </div>
-                        <h1 className="mt-4 text-[20px] font-bold">Интервью не найдено</h1>
-                        <p className="mt-1 text-[13px] text-muted">
-                            Возможно, сессия была удалена или истекла. Начните заново.
-                        </p>
-                        <button
-                            onClick={() => { window.location.href = "https://verumskills.ru"; }}
-                            className="mt-5 inline-flex items-center gap-2 rounded-[22px] bg-accent text-white px-4 py-2 font-medium"
-                        >
-                            <ExternalLink size={16} /> Вернуться в профиль
-                        </button>
-                    </>
-                )}
-
-                {phase === "failed" && (
-                    <>
-                        <div className="mx-auto w-14 h-14 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
-                            <AlertTriangle size={26} />
-                        </div>
-                        <h1 className="mt-4 text-[20px] font-bold">Не удалось получить отчёт</h1>
-                        <p className="mt-1 text-[13px] text-red-600">{errorMsg}</p>
-                        <div className="mt-5 flex gap-2 justify-center">
-                            <button
-                                onClick={() => {
-                                    setPhase("pending");
-                                    setErrorMsg(null);
-                                    setAttemptKey((k) => k + 1);
-                                }}
-                                className="rounded-[22px] bg-accent text-white px-4 py-2 font-medium"
-                            >
-                                Повторить
-                            </button>
-                            <button
-                                onClick={() => { window.location.href = "https://verumskills.ru"; }}
-                                className="rounded-[22px] border border-line px-4 py-2 font-medium"
-                            >
-                                Вернуться в профиль
-                            </button>
-                        </div>
-                    </>
-                )}
+  return (
+    <div className="min-h-screen bg-page text-ink">
+      <div className="mx-auto max-w-[700px] px-4 py-8 md:px-8 md:py-12">
+        {phase === "pending" && (
+          <>
+            <div className="mb-8 border-b border-line pb-5">
+              <h1 className="text-[26px] font-bold tracking-tight md:text-[30px]">Анализируем ответы</h1>
+              <p className="mt-1 text-[15px] text-muted">ИИ оценивает архитектурное мышление и работу с кодом — обычно до 40 секунд.</p>
             </div>
-        </div>
-    );
+            <div className="flex items-center gap-4">
+              <Loader2 size={26} className="shrink-0 animate-spin text-accent" />
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-2">
+                <div className="h-full w-1/3 animate-pulse rounded-full bg-accent" />
+              </div>
+              <span className="shrink-0 text-[15px] font-semibold tabular-nums">{elapsed} с</span>
+            </div>
+            <div className="mt-8 divide-y divide-line border-y border-line">
+              <div className="flex items-center gap-3 py-3.5">
+                <CheckCircle2 size={18} className="shrink-0 text-accent" />
+                <span className="text-[15px] font-medium">Видео загружено</span>
+              </div>
+              <div className="flex items-center gap-3 py-3.5">
+                <Loader2 size={18} className="shrink-0 animate-spin text-accent" />
+                <span className="text-[15px] font-medium">ИИ формирует вердикт…</span>
+              </div>
+              <div className="flex items-center gap-3 py-3.5 opacity-45">
+                <span className="h-[18px] w-[18px] shrink-0 rounded-full border-2 border-muted" />
+                <span className="text-[15px] text-muted">Готовый отчёт</span>
+              </div>
+            </div>
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[13.5px] text-muted">ID: {interviewId.slice(0, 8)}</span>
+              <button onClick={goHome} className="inline-flex items-center gap-1.5 text-[14.5px] text-muted transition-colors hover:text-accent">
+                <ExternalLink size={14} /> Вернуться в профиль
+              </button>
+            </div>
+          </>
+        )}
+
+        {phase === "not_found" && (
+          <div className="border-y border-line py-16 text-center">
+            <XCircle size={34} className="mx-auto mb-3 text-warn" />
+            <h1 className="text-[20px] font-bold">Интервью не найдено</h1>
+            <p className="mt-1 text-[15px] text-muted">Возможно, сессия удалена или истекла. Начните заново.</p>
+            <button onClick={goHome} className="mt-5 inline-flex h-11 items-center gap-2 rounded-[10px] bg-accent px-6 text-[15px] font-semibold text-white transition-colors hover:brightness-110">
+              <ExternalLink size={16} /> Вернуться в профиль
+            </button>
+          </div>
+        )}
+
+        {phase === "failed" && (
+          <div className="border-y border-line py-16 text-center">
+            <AlertTriangle size={34} className="mx-auto mb-3 text-warn" />
+            <h1 className="text-[20px] font-bold">Не удалось получить отчёт</h1>
+            <p className="mt-1 text-[15px] text-warn">{errorMsg}</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <button onClick={() => { setPhase("pending"); setErrorMsg(null); setAttemptKey((k) => k + 1); }}
+                className="h-11 rounded-[10px] bg-accent px-6 text-[15px] font-semibold text-white transition-colors hover:brightness-110">Повторить</button>
+              <button onClick={goHome}
+                className="h-11 rounded-[10px] border border-line bg-surface px-6 text-[15px] font-semibold transition-colors hover:border-accent">Вернуться в профиль</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }

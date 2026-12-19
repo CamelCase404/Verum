@@ -33,10 +33,10 @@ export function Clients() {
             <Reveal delay={0.2}>
               <motion.div
                 whileHover={{ y: -4 }}
-                className="relative bg-surface border border-line rounded-2xl p-8 shadow-lg"
+                className="relative bg-surface border border-line rounded-[12px] p-8 shadow-lg"
               >
-                <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-accent/5 via-transparent to-blue/5 pointer-events-none" />
-                <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-3 mb-4 relative">Что получает компания</div>
+                <div className="absolute inset-0 rounded-[12px] bg-gradient-to-br from-accent/5 via-transparent to-blue/5 pointer-events-none" />
+                <div className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-ink-3 mb-4 relative">Что получает компания</div>
                 <div className="space-y-4 relative">
                   {[
                     ["Экономия времени", "не нужно тратить 2 недели на скрининг"],
@@ -69,7 +69,7 @@ export function Clients() {
           <Stagger className="grid md:grid-cols-3 gap-5">
             {SEGMENTS.map((s) => (
               <StaggerItem key={s.n}>
-                <HoverLift className="bg-surface border border-line rounded-2xl p-7 h-full hover:border-line-2 hover:shadow-xl transition-shadow">
+                <HoverLift className="bg-surface border border-line rounded-[12px] p-7 h-full hover:border-line-2 hover:shadow-xl transition-shadow">
                   <div className="w-8 h-8 rounded-lg bg-accent-soft text-accent font-mono text-[13px] font-semibold flex items-center justify-center mb-5">
                     {s.n}
                   </div>

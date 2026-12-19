@@ -49,7 +49,7 @@ function VerifyBlocker({ email, onLogout, onRefresh }: { email: string, onLogout
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center p-4">
-      <div className="bg-surface border border-line rounded-[22px] p-8 md:p-12 max-w-lg w-full text-center shadow-xl relative overflow-hidden">
+      <div className="bg-surface border border-line rounded-[12px] p-8 md:p-12 max-w-lg w-full text-center shadow-xl relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-accent/20 via-accent to-accent/20" />
         
         <div className="w-20 h-20 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-6">
@@ -66,14 +66,14 @@ function VerifyBlocker({ email, onLogout, onRefresh }: { email: string, onLogout
           <button 
             onClick={resend} 
             disabled={loading || cooldown > 0}
-            className="w-full py-3 bg-accent text-white rounded-xl font-medium hover:bg-accent-2 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-3 bg-accent text-white rounded-[10px] font-medium hover:bg-accent-2 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? <Loader2 size={18} className="animate-spin" /> : buttonLabel}
           </button>
           
           <button 
             onClick={onLogout}
-            className="w-full py-3 bg-surface-2 border border-line text-ink-2 rounded-xl font-medium hover:bg-surface-3 transition-colors flex items-center justify-center gap-2"
+            className="w-full py-3 bg-surface-2 border border-line text-ink-2 rounded-[10px] font-medium hover:bg-surface-3 transition-colors flex items-center justify-center gap-2"
           >
             <LogOut size={16} /> Выйти из аккаунта
           </button>
