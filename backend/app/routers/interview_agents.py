@@ -272,6 +272,18 @@ def _strip_hint_comments(code: str) -> str:
     return "\n".join(out)
 
 
+
+def _is_too_complex_for_junior(question: str) -> bool:
+    """Проверяет, не слишком ли сложен вопрос для Junior."""
+    q = question.lower()
+    complex_markers = [
+        "гонк", "race condition", "транзакц", "transaction", "консистентн",
+        "деградаци", "нагрузк", "trade-off", "инвариант", "распределён",
+        "параллельн", "конкурентн", "оптимиз", "скрытый баг", "найдите дефект",
+        "диагностир", "первопричин", "cascade", "circuit breaker",
+    ]
+    return any(marker in q for marker in complex_markers)
+
 def _has_ai_advice(question: str) -> bool:
     """Проверяет, есть ли в вопросе совет ИИ-ассистента (обязательно для stage 2)."""
     s = (question or "").lower()
@@ -496,17 +508,20 @@ async def _generate_pure_question(stage: int, it) -> dict:
             f"ОДИН механизм {_libs} ({it.language_id}, стек {it.stack_id}, уровень {it.level}). "
             f"Механизм выбери сам из API {_libs}. Кандидат пишет промпт для ИИ. "
             f"НЕ приложение и НЕ сервис целиком. Поле code — пустая строка."
+            + (f" ДЛЯ JUNIOR: только базовое применение API, без edge cases и оптимизации." if it.level.lower() == "junior" else "")
         ),
         1: (
             f"Код 20-40 строк на {it.language_id} с реальными импортами и вызовами API {_libs} "
             f"(стек {it.stack_id}, уровень {it.level}). Какие API взять — реши сам. "
             f"Ровно один скрытый баг в способе использования {_libs}, а не в синтаксисе языка. "
             f"Код в поле code, без комментариев-подсказок."
+            + (f" ДЛЯ JUNIOR: баг должен быть очевидным (неправильный метод, опечатка в API), не гонки и не транзакции." if it.level.lower() == "junior" else "")
         ),
         2: (
             f"Авария внутри механики {_libs} ({it.language_id}, стек {it.stack_id}). "
             f"Механику выбери сам. Логи 12-20 строк с именами модулей {_libs} в поле code. "
             f"В question — вредный совет ИИ, который надо опровергнуть."
+            + (f" ДЛЯ JUNIOR: простая авария (null pointer, неправильный формат данных), не распределённые системы." if it.level.lower() == "junior" else "")
         ),
     }
     stage_hints = stage_hint.get(stage, "")
@@ -594,7 +609,19 @@ async def _generate_pure_question(stage: int, it) -> dict:
                     continue
 
             q = _repair_question(stage, parsed, it)
+
+            # Проверка сложности для Junior
+
+            if it.level.lower() == "junior" and stage in (1, 2) and _is_too_complex_for_junior(q.get("question", "")):
+
+                print(f"⚠️ attempt {attempt+1}: вопрос слишком сложен для Junior, перегенерация")
+
+                if attempt < 4:
+
+                    continue
+
             print(f"✅ stage={stage} q_len={len(q.get('question') or '')} code_len={len(q.get('code') or '')} ref_len={len(q.get('reference_answer') or '')}")
+
             return q
         except Exception as e:
             print(f"⚠️ Generator attempt {attempt+1} error: {e}")
