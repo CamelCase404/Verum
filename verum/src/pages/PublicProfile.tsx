@@ -59,6 +59,33 @@ function Label({ children, right }: { children: any; right?: any }) {
   );
 }
 
+function TotalScore({ value }: { value: number }) {
+  const shown = useCountUp(value, 1000);
+  const R = 26;
+  const C = 2 * Math.PI * R;
+  return (
+    <div className="flex items-center gap-4">
+      <div className="text-right">
+        <div className="text-[12.5px] font-bold uppercase tracking-[0.12em] text-ink-4">Суммарный балл</div>
+        <div className="text-[14px] font-semibold text-ink-2">за собеседование</div>
+      </div>
+      <div className="relative h-[72px] w-[72px] shrink-0">
+        <svg viewBox="0 0 64 64" className="h-full w-full -rotate-90">
+          <circle cx="32" cy="32" r={R} fill="none" stroke="currentColor" className="text-surface-2" strokeWidth={6} />
+          <motion.circle cx="32" cy="32" r={R} fill="none" stroke="currentColor" className="text-accent"
+            strokeWidth={6} strokeLinecap="round" strokeDasharray={C}
+            initial={{ strokeDashoffset: C }} animate={{ strokeDashoffset: C - (C * Math.max(0, Math.min(100, value))) / 100 }}
+            transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="font-heading text-[23px] font-extrabold leading-none tabular-nums text-accent">{shown}</span>
+          <span className="text-[12.5px] font-semibold text-ink-4">/100</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ══════════ НАВЫКИ: селектор → радар → карточка по выбору ══════════ */
 function SkillExplorer({ comments, materials }: { comments: any[]; materials: Record<string, any[]> }) {
   const [sel, setSel] = useState<string | null>(null);
@@ -71,7 +98,6 @@ function SkillExplorer({ comments, materials }: { comments: any[]; materials: Re
 
   const ring = (r: number) => AXES.map((a) => `${50 + (a.pos.x - 50) * r},${50 + (a.pos.y - 50) * r}`).join(" ");
   const pts = axes.map((a) => `${50 + (a.pos.x - 50) * (a.score / 100)},${50 + (a.pos.y - 50) * (a.score / 100)}`).join(" ");
-  const vertex = cur ? { x: 50 + (cur.pos.x - 50) * (cur.score / 100), y: 50 + (cur.pos.y - 50) * (cur.score / 100) } : null;
 
   return (
     <div>
@@ -107,11 +133,6 @@ function SkillExplorer({ comments, materials }: { comments: any[]; materials: Re
             <motion.polygon points={pts} fill="currentColor" stroke="currentColor" className="text-accent" strokeWidth={0.9}
               vectorEffect="non-scaling-stroke" initial={{ pathLength: 0, fillOpacity: 0, opacity: 0 }}
               animate={{ pathLength: 1, fillOpacity: 0.16, opacity: 1 }} transition={{ duration: 1.1, ease: "easeOut" }} />
-            {vertex && (
-              <motion.circle key={sel} cx={vertex.x} cy={vertex.y} r={1.9} className="fill-accent"
-                initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: "spring", stiffness: 380, damping: 18 }} style={{ transformOrigin: `${vertex.x}px ${vertex.y}px` }} />
-            )}
           </svg>
 
           {axes.map((a) => {
@@ -161,7 +182,7 @@ function SkillExplorer({ comments, materials }: { comments: any[]; materials: Re
 function ScoreCard({ axis, materials }: { axis: any; materials: any[] }) {
   const shown = useCountUp(axis.score);
   const strong = axis.score >= THRESHOLD;
-  const verdictLabel = axis.verdict === "strong" ? "Сильная сторона" : axis.verdict === "weak" ? "Зона роста" : "Средний уровень";
+  const verdictLabel = axis.score >= THRESHOLD ? "Сильная сторона" : axis.score >= 50 ? "Средний уровень" : "Зона роста";
 
   return (
     <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }}
@@ -244,15 +265,15 @@ function VerdictBlock({ summary, aiResume, strengths, gaps }: { summary: string;
           return (
             <button key={t.id} onClick={() => setTab(t.id)}
               className={`relative flex flex-1 items-center justify-center gap-2 rounded-[8px] px-4 py-2.5 text-[15px] font-semibold transition-colors ${
-                on ? "text-bg" : "text-ink-3 hover:text-ink"
+                on ? "text-white" : "text-ink-3 hover:text-ink"
               }`}>
               {on && (
-                <motion.span layoutId="verdict-pill" className="absolute inset-0 rounded-[8px] bg-ink"
+                <motion.span layoutId="verdict-pill" className="absolute inset-0 rounded-[8px] bg-accent"
                   transition={{ type: "spring", stiffness: 420, damping: 34 }} />
               )}
-              <t.icon size={16} className={`relative ${on ? t.tone : ""}`} />
+              <t.icon size={16} className="relative" />
               <span className="relative">{t.label}</span>
-              <span className={`relative rounded-[6px] px-1.5 py-0.5 text-[13px] tabular-nums ${on ? "bg-bg text-ink" : "bg-surface-2 text-ink-3"}`}>{t.n}</span>
+              <span className={`relative rounded-[6px] px-1.5 py-0.5 text-[13px] tabular-nums ${on ? "bg-white/20 text-white" : "bg-surface-2 text-ink-3"}`}>{t.n}</span>
             </button>
           );
         })}
@@ -389,7 +410,6 @@ export function PublicProfile() {
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
               <h2 className="break-words font-heading text-[22px] font-bold">{user.full_name}</h2>
-              {isTested && <span className="rounded-[8px] bg-accent-soft px-2.5 py-1 text-[13px] font-bold text-accent">{skills.final_grade}</span>}
             </div>
             {user.github_username && (
               <a href={`https://github.com/${user.github_username}`} target="_blank" rel="noreferrer"
@@ -467,7 +487,7 @@ export function PublicProfile() {
         {/* НАВЫКИ */}
         {!isCompany && (
           <div className="mt-12">
-            <Head title="Навыки" right={isTested ? <span className="text-[14px] text-ink-4">балл {skills.total_score_100 || 0}/100</span> : undefined} />
+            <Head title="Навыки" right={isTested ? <TotalScore value={skills.total_score_100 || 0} /> : undefined} />
             {isTested ? (
               <SkillExplorer comments={skills.skill_comments || []} materials={skills.materials || {}} />
             ) : (
