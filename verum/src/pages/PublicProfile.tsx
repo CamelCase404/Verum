@@ -5,7 +5,7 @@ import { authApi, chatApi } from "@/api";
 import {
   ArrowLeft, Github, ShieldCheck, Star, GitFork, GitCommit,
   Image as ImageIcon, Globe, Briefcase, AlertCircle, MessageSquare,
-  Brain, CheckCircle2, XCircle, Sparkles, ExternalLink, Building2,
+  Brain, CheckCircle2, XCircle, Sparkles, ExternalLink, Building2, MousePointerClick,
   Layers, Code2, Zap, Activity, ChevronDown,
 } from "lucide-react";
 import { ViewJobModal } from "@/components/modals/ViewJobModal";
@@ -191,7 +191,13 @@ function SkillExplorer({ comments, materials }: { comments: any[]; materials: Re
               <ScoreCard key={cur.key} axis={cur} materials={materials[cur.key] || []} />
             ) : (
               <motion.div key="idle" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className="w-full py-6 text-center">
-            <Sparkles size={20} className="mx-auto mb-4 text-accent" />
+            <motion.span
+            animate={{ y: [0, -5, 0] }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+            className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent"
+          >
+            <MousePointerClick size={18} />
+          </motion.span>
             <p className="text-[16px] leading-relaxed text-ink-2">
               Нажмите на компетенцию, чтобы узнать балл, вердикт ИИ и разбор по этой оси
             </p>
