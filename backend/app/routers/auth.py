@@ -104,23 +104,40 @@ async def login(request: Request, data: LoginReq, db: AsyncSession = Depends(get
     return {"access_token": token, "token_type": "bearer"}
 
 
+def _stack_rank(all_skills: list, my: dict) -> int | None:
+    """Позиция среди разработчиков ТОГО ЖЕ стека: сколько верифицированных
+    имеют балл строго выше + 1. Pending/Reject и другие стеки не участвуют.
+    Одинаковый балл делит место (спортивная нумерация)."""
+    my = my or {}
+    my_score = my.get("total_score_100") or 0
+    my_stack = str(my.get("stack_id") or "").strip().lower()
+    if not my_score or not my_stack:
+        return None
+    if (my.get("final_grade") or "") in ("", "Reject"):
+        return None
+    better = 0
+    for sd in all_skills:
+        sd = sd or {}
+        if (sd.get("final_grade") or "") in ("", "Reject"):
+            continue
+        if str(sd.get("stack_id") or "").strip().lower() != my_stack:
+            continue
+        if (sd.get("total_score_100") or 0) > my_score:
+            better += 1
+    return better + 1
+
+
 @router.get("/me", response_model=UserProfile)
 async def me(
     user: UserDB = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
-    # Считаем реальное место в топе
+    # Место в топе: внутри своего стека, среди верифицированных
     rank = None
     if user.skills_data and user.skills_data.get("total_score_100"):
-        my_score = user.skills_data.get("total_score_100")
-        all_users = await db.execute(
-            select(UserDB).where(UserDB.skills_data.isnot(None))
+        _res = await db.execute(
+            select(UserDB.skills_data).where(UserDB.skills_data.isnot(None))
         )
-        better_users = [
-            u
-            for u in all_users.scalars().all()
-            if u.skills_data.get("total_score_100", 0) > my_score
-        ]
-        rank = len(better_users) + 1
+        rank = _stack_rank([row[0] for row in _res.all()], user.skills_data)
 
     return UserProfile(
         id=user.id,
@@ -839,23 +856,13 @@ async def get_public_profile(
             await db.commit()
             await db.refresh(user)
 
-    # Считаем место в топе (сколько людей имеют балл выше + 1)
+    # Место в топе стека (сколько разработчиков того же стека имеют балл выше + 1)
     rank = None
     if user.skills_data and user.skills_data.get("total_score_100"):
-        my_score = user.skills_data.get("total_score_100")
-        rank_res = await db.execute(
-            select(func.count(UserDB.id)).where(UserDB.skills_data.isnot(None))
+        _res = await db.execute(
+            select(UserDB.skills_data).where(UserDB.skills_data.isnot(None))
         )
-        # Упрощенный подсчет: реальный ранг считаем через SQL, но для простоты сделаем так:
-        all_users = await db.execute(
-            select(UserDB).where(UserDB.skills_data.isnot(None))
-        )
-        better_users = [
-            u
-            for u in all_users.scalars().all()
-            if u.skills_data.get("total_score_100", 0) > my_score
-        ]
-        rank = len(better_users) + 1
+        rank = _stack_rank([row[0] for row in _res.all()], user.skills_data)
 
     is_unlocked = False
     if current_user and current_user.id != user.id and current_user.role == "company":

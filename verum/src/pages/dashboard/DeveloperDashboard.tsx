@@ -399,8 +399,13 @@ export function DeveloperDashboard({ backendUser, onRefresh }: { backendUser: an
                         <div className="font-heading text-[36px] font-extrabold leading-none">{backendUser?.profile_views || 0}</div>
                       </div>
                       <div>
-                        <div className="mb-1 text-[14px] text-ink-4">Место в топе</div>
-                        <div className="font-heading text-[36px] font-extrabold leading-none">#{backendUser?.top_rank || "—"}</div>
+                        <div className="mb-1 text-[14px] text-ink-4">Место в топе стека</div>
+                        <div className="font-heading text-[36px] font-extrabold leading-none">
+                          #{backendUser?.top_rank || "—"}
+                          {isTested && skills?.stack_id && (
+                            <span className="ml-2 text-[15px] font-semibold text-ink-4">среди {skills.stack_id}</span>
+                          )}
+                        </div>
                       </div>
                     </div>
 
