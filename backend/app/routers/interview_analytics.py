@@ -186,6 +186,7 @@ async def report(
 
     history = _get_history(it)
     ai_user = f"Уровень: {it.level}. Стек: {it.stack_id}. Языки: {it.language_id}.\nСформируй отчёт строго по схеме JSON."
+    parsed = None
     try:
         raw = await ask_chat(SYSTEM_REPORT.replace("{level}", str(it.level)), history, ai_user)
         parsed = _Report.model_validate(_parse_json(raw))

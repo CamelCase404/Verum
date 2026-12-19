@@ -229,7 +229,7 @@ async def start(
 
 
 @router_flow.post("/answer", response_model=AnswerResponse)
-@limiter.limit("10/minute")
+@limiter.limit("25/minute")
 async def answer(
     request: Request,
     req: AnswerRequest, user: UserDB = Depends(get_current_user)

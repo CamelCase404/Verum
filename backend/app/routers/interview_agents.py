@@ -203,20 +203,20 @@ def _parse_json(content: str) -> dict:
     except Exception:
         pass
 
-    # Попытка 5: извлекаем только question из обрезанного JSON
+    # Попытка 5: ручное извлечение ВСЕХ полей (question + code + reference_answer)
+    try:
+        fields = _extract_json_fields(text)
+        if fields.get("question") or fields.get("code"):
+            print(f"ℹ️ JSON: поля извлечены вручную (code_len={len(str(fields.get('code') or ''))})")
+            return fields
+    except Exception:
+        pass
+
+    # Попытка 6: только question — крайний случай, code будет восстановлен вызывающим
     try:
         m = re.search(r'"question"\s*:\s*"((?:[^"\\]|\\.)*)"', text)
         if m:
             return {"question": m.group(1).replace('\\"', '"').replace('\\n', '\n')}
-    except Exception:
-        pass
-
-    # Попытка 6: ручное извлечение question/code/reference_answer
-    try:
-        fields = _extract_json_fields(text)
-        if fields.get("question"):
-            print("ℹ️ JSON: поля извлечены вручную (_extract_json_fields)")
-            return fields
     except Exception:
         pass
 
@@ -255,16 +255,19 @@ _HINT_WORDS = (
 
 
 def _strip_hint_comments(code: str) -> str:
-    """Удаляет из кода комментарии, содержащие подсказки о баге."""
+    """Срезает ТОЛЬКО хвост комментария-подсказки, сохраняя код и логи.
+    Маркеры — реальные начала комментариев; пустых совпадений нет."""
+    marker = re.compile(r"(?<!:)//|/\*|(?<![\w:])#|--")
     out = []
     for line in (code or "").splitlines():
-        m = re.search(r"(?<!:)(//|#|--|/\*)", line)
+        m = marker.search(line)
         if m:
             head, tail = line[:m.start()], line[m.start():]
             if any(w in tail.lower() for w in _HINT_WORDS):
-                line = head.rstrip()
-                if not line.strip():
+                head = head.rstrip()
+                if not head.strip():
                     continue
+                line = head
         out.append(line)
     return "\n".join(out)
 
@@ -286,16 +289,193 @@ def _is_review_task(question: str) -> bool:
     ))
 
 
+def _fallback_code(lang: str, lib: str, stage: int) -> str:
+    """Детерминированный сниппет/логи, когда модель не вернула code.
+    Содержит реальные API библиотеки и ровно один скрытый дефект."""
+    l = (lang or "").lower()
+    lb = (lib or "").lower()
+
+    if stage == 2:
+        return (
+            "ERROR 2024-01-15 14:32:01 [pool] Connection pool exhausted (size=100, in_use=100)\n"
+            "ERROR 2024-01-15 14:32:02 [db] Timeout waiting for connection after 30s\n"
+            "WARN  2024-01-15 14:32:03 [api] Request queue depth: 1542\n"
+            "ERROR 2024-01-15 14:32:05 [db] Too many connections (max: 100)\n"
+            "WARN  2024-01-15 14:32:07 [gc] Gen2 collections: 48 in 60s\n"
+            "ERROR 2024-01-15 14:32:09 [api] 503 returned for 41% of requests\n"
+            "INFO  2024-01-15 14:32:11 [deploy] Release 2024.01.15-rc2 rolled out 6 minutes ago\n"
+            "ERROR 2024-01-15 14:32:14 [pool] Leaked connection detected: held 214s without dispose"
+        )
+
+    if "csharp" in l or "aspnet" in lb or l in ("cs", "c#"):
+        return (
+            "var builder = WebApplication.CreateBuilder(args);\n"
+            "var messages = new List<string> { \"hello\", \"world\" };\n"
+            "builder.Services.AddSingleton(messages);\n"
+            "builder.Services.AddHostedService<ChatNotifier>();\n"
+            "var app = builder.Build();\n"
+            "\n"
+            "app.MapGet(\"/messages\", () => Results.Ok(messages));\n"
+            "\n"
+            "app.MapPost(\"/messages/{text}\", (string text) =>\n"
+            "{\n"
+            "    messages.Add(text);\n"
+            "    return Results.Ok(messages.Count);\n"
+            "});\n"
+            "\n"
+            "app.Run();\n"
+            "\n"
+            "class ChatNotifier : IHostedService\n"
+            "{\n"
+            "    private readonly List<string> _messages;\n"
+            "    public ChatNotifier(List<string> messages) => _messages = messages;\n"
+            "\n"
+            "    public Task StartAsync(CancellationToken ct)\n"
+            "    {\n"
+            "        _ = Task.Run(async () =>\n"
+            "        {\n"
+            "            while (!ct.IsCancellationRequested)\n"
+            "            {\n"
+            "                foreach (var m in _messages)\n"
+            "                {\n"
+            "                    if (m.Length == 0) _messages.Remove(m);\n"
+            "                }\n"
+            "                await Task.Delay(50, ct);\n"
+            "            }\n"
+            "        }, ct);\n"
+            "        return Task.CompletedTask;\n"
+            "    }\n"
+            "\n"
+            "    public Task StopAsync(CancellationToken ct) => Task.CompletedTask;\n"
+            "}"
+        )
+
+    if "go" == l or lb in ("gin", "fiber"):
+        return (
+            "package main\n\n"
+            "import (\n\t\"net/http\"\n\t\"github.com/gin-gonic/gin\"\n)\n\n"
+            "var balances = map[string]int{\"a\": 100, \"b\": 100}\n\n"
+            "func transfer(c *gin.Context) {\n"
+            "\tfrom := c.Param(\"from\")\n\tto := c.Param(\"to\")\n"
+            "\tamount := 50\n"
+            "\tif balances[from] < amount {\n"
+            "\t\tc.JSON(http.StatusBadRequest, gin.H{\"error\": \"insufficient\"})\n"
+            "\t\treturn\n\t}\n"
+            "\tbalances[from] -= amount\n\tbalances[to] += amount\n"
+            "\tc.JSON(http.StatusOK, gin.H{\"ok\": true})\n}\n\n"
+            "func main() {\n\tr := gin.Default()\n"
+            "\tr.POST(\"/transfer/:from/:to\", transfer)\n\tr.Run()\n}"
+        )
+
+    if l in ("js", "ts", "node", "react", "next") or lb in ("express", "nestjs", "next"):
+        return (
+            "const express = require('express');\n"
+            "const app = express();\n"
+            "const balances = new Map([['a', 100], ['b', 100]]);\n\n"
+            "app.post('/transfer/:from/:to', async (req, res) => {\n"
+            "  const { from, to } = req.params;\n"
+            "  const amount = 50;\n"
+            "  const bal = await readBalance(from);\n"
+            "  if (bal < amount) return res.status(400).json({ error: 'insufficient' });\n"
+            "  await writeBalance(from, bal - amount);\n"
+            "  await writeBalance(to, (await readBalance(to)) + amount);\n"
+            "  res.json({ ok: true });\n});\n\n"
+            "app.listen(3000);"
+        )
+
+    if "java" in l or "kotlin" in l or lb == "spring":
+        return (
+            "@RestController\n"
+            "public class ChatController {\n"
+            "    private final List<String> messages = new ArrayList<>(List.of(\"hi\"));\n\n"
+            "    @GetMapping(\"/messages\")\n"
+            "    public List<String> list() {\n"
+            "        for (String m : messages) {\n"
+            "            if (m.isEmpty()) messages.remove(m);\n"
+            "        }\n"
+            "        return messages;\n    }\n\n"
+            "    @PostMapping(\"/messages\")\n"
+            "    public int add(@RequestBody String text) {\n"
+            "        messages.add(text);\n        return messages.size();\n    }\n}"
+        )
+
+    return (
+        "from fastapi import FastAPI\n"
+        "app = FastAPI()\n"
+        "messages: list[str] = ['hello', 'world']\n\n"
+        "@app.get('/messages')\n"
+        "def get_messages():\n"
+        "    for m in messages:\n"
+        "        if not m:\n"
+        "            messages.remove(m)\n"
+        "    return messages\n\n"
+        "@app.post('/messages/{text}')\n"
+        "def add_message(text: str):\n"
+        "    messages.append(text)\n"
+        "    return {'count': len(messages)}"
+    )
+
+
+def _fallback_reference(lang: str, lib: str, stage: int) -> str:
+    """Эталон, соответствующий именно резервному сниппету из _fallback_code."""
+    l = (lang or "").lower()
+    lb = (lib or "").lower()
+    if stage == 2:
+        return ("Первопричина — утечка соединений: connection held 214s without dispose, "
+                "пул исчерпан (100/100), очередь 1542, 503 на 41%. Совет увеличить таймаут вреден: "
+                "он удержит соединения ещё дольше и усилит каскад. Нужны откат релиза, "
+                "поиск незакрытых соединений, лимит времени жизни коннекта и circuit breaker.")
+    if "csharp" in l or "aspnet" in lb or l in ("cs", "c#"):
+        return ("В ChatNotifier коллекция List<string> изменяется (Remove) прямо во время foreach "
+                "→ InvalidOperationException: Collection was modified. Дополнительно List не "
+                "потокобезопасен: параллельно пишет HTTP-хендлер. Фикс: снимок ToList() или "
+                "RemoveAll вне перечисления + конкурентная коллекция/блокировка.")
+    if l == "go" or lb in ("gin", "fiber"):
+        return ("Общая map balances читается и пишется из параллельных HTTP-горутин без синхронизации "
+                "→ fatal error: concurrent map writes; проверка баланса и списание не атомарны "
+                "→ двойное списание. Фикс: sync.Mutex/RWMutex вокруг всей операции или транзакция в БД.")
+    if l in ("js", "ts", "node", "react", "next") or lb in ("express", "nestjs", "next"):
+        return ("TOCTOU-гонка: баланс читается до проверки, затем отдельными await пишутся обе стороны. "
+                "Два параллельных запроса видят один баланс → двойное списание; при падении между "
+                "записями деньги теряются. Фикс: одна транзакция с блокировкой строки (SELECT FOR UPDATE).")
+    if "java" in l or "kotlin" in l or lb == "spring":
+        return ("В for-each по ArrayList вызывается messages.remove(m) → ConcurrentModificationException. "
+                "Плюс немодифицируемый список List.of обёрнут в ArrayList, но доступ из нескольких "
+                "потоков не синхронизирован. Фикс: Iterator.remove()/removeIf + потокобезопасная коллекция.")
+    return ("Список messages изменяется (remove) во время итерации по нему → элементы пропускаются, "
+            "поведение не определено; параллельно список меняет POST-хендлер. "
+            "Фикс: итерация по копии или list-comprehension с фильтрацией + блокировка/очередь.")
+
+
 def _repair_question(stage: int, q: dict, it) -> dict:
-    """Гарантирует инварианты этапа, не выбрасывая ответ LLM."""
+    """Гарантирует инварианты этапа: текст под задачу этапа и непустой code на 1/2."""
     text = (q.get("question") or "").strip()
     low = text.lower()
-    if stage == 0 and "промпт" not in low:
-        text += "\n\nНапишите промпт для ИИ-ассистента, который реализует описанный механизм."
-    elif stage == 1 and not _is_review_task(text):
-        text = "Найдите дефект в приведённом коде, укажите нарушенный контракт и причину.\n\n" + text
-    elif stage == 2 and not _has_ai_advice(text):
-        text += "\n\nИИ-ассистент предлагает просто увеличить таймаут и повторить запрос."
+
+    if stage == 0:
+        if "промпт" not in low:
+            text += "\n\nНапишите промпт для ИИ-ассистента, который реализует описанный механизм."
+        q["code"] = ""
+    else:
+        code = (q.get("code") or "").strip()
+        if len(code) < 40:
+            code = _fallback_code(it.language_id, getattr(it, "library_id", ""), stage)
+            print(f"ℹ️ stage {stage}: code восстановлен резервным сниппетом ({len(code)} симв.)")
+            q["reference_answer"] = _fallback_reference(it.language_id, getattr(it, "library_id", ""), stage)
+            q["chosen_domain"] = "Резервный кейс"
+            if stage == 1:
+                text = ("Найдите скрытый дефект в приведённом коде: укажите нарушенный контракт, "
+                        "сценарий воспроизведения и корректное исправление.")
+            else:
+                text = ("Прод деградировал. По логам ниже определите первопричину. "
+                        "ИИ-ассистент советует просто увеличить таймаут и повторить запрос — "
+                        "оцените этот совет и предложите своё решение.")
+        q["code"] = code
+        if stage == 1 and not _is_review_task(text):
+            text = "Найдите дефект в приведённом коде, укажите нарушенный контракт и причину.\n\n" + text
+        elif stage == 2 and not _has_ai_advice(text):
+            text += "\n\nИИ-ассистент предлагает просто увеличить таймаут и повторить запрос."
+
     q["question"] = text
     return q
 
@@ -368,30 +548,54 @@ async def _generate_pure_question(stage: int, it) -> dict:
         f"КРИТИЧЕСКОЕ ТРЕБОВАНИЕ: {stage_hints}\n\n"
         f"УЖЕ ПРОВЕРЕНО, повторять запрещено: {covered_text}\n\n"
         f"ПРЕДЫДУЩИЕ ВОПРОСЫ (не повторяй темы!):\n- {past_q_text}\n\n"
-        f"ВАЖНО: Придумай принципиально новую ситуацию. Верни ТОЛЬКО валидный JSON."
+        f"ВАЖНО: Придумай принципиально новую ситуацию. Верни ТОЛЬКО валидный JSON.\n"
+        f"ПОРЯДОК ПОЛЕЙ: сначала code, затем question, затем topic и reference_answer.\n"
+        f"ЛИМИТЫ: code 20-40 строк, question до 900 символов, reference_answer до 600 символов.\n"
+        f"Для стадии 1 и 2 поле code ОБЯЗАТЕЛЬНО и НЕ может быть пустым."
     )
 
     for attempt in range(5):
         try:
             raw = (await ask_chat(sys_prompt, history, prompt, temperature=0.9)).strip()
             parsed = _parse_json(raw)
-            if parsed and "question" in parsed:
-                if "code" in parsed:
-                    parsed["code"] = _strip_hint_comments(_clean_code(parsed["code"]))
-                # Обратная совместимость: маппим topic -> reference_data
-                parsed["reference_answer"] = parsed.get("reference_answer", "")
-                parsed["chosen_domain"] = parsed.get("topic", "")
-                if attempt < 2:
-                    if stage == 1 and _lib_cur and not _code_uses_lib(parsed.get("code") or "", _lib_cur):
-                        print(f"⚠️ attempt {attempt+1}: код без API {_lib_cur}")
-                        continue
-                    if stage == 1 and not _is_review_task(parsed.get("question") or ""):
-                        print(f"⚠️ attempt {attempt+1}: stage 1 не задание на поиск дефекта")
-                        continue
-                    if stage == 2 and not _has_ai_advice(parsed.get("question") or ""):
-                        print(f"⚠️ attempt {attempt+1}: stage 2 без совета ИИ")
-                        continue
-                return _repair_question(stage, parsed, it)
+            if not parsed or not (parsed.get("question") or "").strip():
+                print(f"⚠️ attempt {attempt+1}: question отсутствует после парсинга")
+                if attempt < 4:
+                    continue
+                break
+
+            if "code" in parsed:
+                parsed["code"] = _strip_hint_comments(_clean_code(parsed["code"]))
+            parsed["reference_answer"] = parsed.get("reference_answer", "")
+            parsed["chosen_domain"] = parsed.get("topic", "")
+
+            q_len = len((parsed.get("question") or "").strip())
+            if q_len < 60:
+                print(f"⚠️ attempt {attempt+1}: question слишком короткий ({q_len} симв.)")
+                if attempt < 4:
+                    continue
+                break
+
+            needs_code = stage in (1, 2)
+            code_len = len((parsed.get("code") or "").strip())
+            if needs_code and code_len < 40 and attempt < 4:
+                print(f"⚠️ attempt {attempt+1}: stage {stage} без кода (code_len={code_len})")
+                continue
+
+            if attempt < 2:
+                if stage == 1 and _lib_cur and not _code_uses_lib(parsed.get("code") or "", _lib_cur):
+                    print(f"⚠️ attempt {attempt+1}: код без API {_lib_cur}")
+                    continue
+                if stage == 1 and not _is_review_task(parsed.get("question") or ""):
+                    print(f"⚠️ attempt {attempt+1}: stage 1 не задание на поиск дефекта")
+                    continue
+                if stage == 2 and not _has_ai_advice(parsed.get("question") or ""):
+                    print(f"⚠️ attempt {attempt+1}: stage 2 без совета ИИ")
+                    continue
+
+            q = _repair_question(stage, parsed, it)
+            print(f"✅ stage={stage} q_len={len(q.get('question') or '')} code_len={len(q.get('code') or '')} ref_len={len(q.get('reference_answer') or '')}")
+            return q
         except Exception as e:
             print(f"⚠️ Generator attempt {attempt+1} error: {e}")
 
