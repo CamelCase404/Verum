@@ -1,11 +1,17 @@
 import os
 from datetime import timedelta
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from ..auth import (
-    get_db, get_current_user, UserDB,
-    VerificationRequest, UsageLog, utcnow_naive,
+    UsageLog,
+    UserDB,
+    VerificationRequest,
+    get_current_user,
+    get_db,
+    utcnow_naive,
 )
 from ..interview_store import get as get_interview
 
@@ -55,26 +61,34 @@ async def get_pending(
         c_res = await db.execute(select(UserDB).where(UserDB.id == r.company_id))
         comp = c_res.scalars().first()
         chat_history = []
-        it_id = (dev.pending_skills_data or {}).get("interview_id") if dev.pending_skills_data else None
+        it_id = (
+            (dev.pending_skills_data or {}).get("interview_id")
+            if dev.pending_skills_data
+            else None
+        )
         if it_id:
             it = await get_interview(it_id)
             if it:
-                chat_history = [{"role": t.role, "content": t.content} for t in it.turns]
+                chat_history = [
+                    {"role": t.role, "content": t.content} for t in it.turns
+                ]
         elif dev.pending_skills_data and dev.pending_skills_data.get("chat_history"):
             chat_history = dev.pending_skills_data["chat_history"]
-        items.append({
-            "id": r.id,
-            "developer_id": dev.id,
-            "company_id": comp.id if comp else None,
-            "company_name": comp.full_name if comp else "—",
-            "full_name": dev.full_name,
-            "email": dev.email,
-            "video_url": dev.interview_video_url,
-            "skills": dev.pending_skills_data or dev.skills_data,
-            "chat_history": chat_history,
-            "timecode_markers": None,
-            "created_at": r.created_at.isoformat() if r.created_at else None,
-        })
+        items.append(
+            {
+                "id": r.id,
+                "developer_id": dev.id,
+                "company_id": comp.id if comp else None,
+                "company_name": comp.full_name if comp else "—",
+                "full_name": dev.full_name,
+                "email": dev.email,
+                "video_url": dev.interview_video_url,
+                "skills": dev.pending_skills_data or dev.skills_data,
+                "chat_history": chat_history,
+                "timecode_markers": None,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+            }
+        )
     return items
 
 
@@ -85,7 +99,9 @@ async def approve(
     db: AsyncSession = Depends(get_db),
 ):
     """Approve VerificationRequest: списать 1 верификацию, открыть контакты."""
-    r_res = await db.execute(select(VerificationRequest).where(VerificationRequest.id == request_id))
+    r_res = await db.execute(
+        select(VerificationRequest).where(VerificationRequest.id == request_id)
+    )
     req = r_res.scalars().first()
     if not req:
         raise HTTPException(404, "Запрос не найден")
@@ -99,7 +115,14 @@ async def approve(
     if not dev or not comp:
         raise HTTPException(404, "Пользователь не найден")
     from ..config import settings as _st
-    if _st.ENFORCE_LIMITS and comp.plan != "enterprise" and (comp.verifications_left or 0) <= 0:
+
+    needs_charge = (
+        _st.ENFORCE_LIMITS
+        and comp.role == "company"
+        and comp.plan != "enterprise"
+        and not req.reserved_credit
+    )
+    if needs_charge and (comp.verifications_left or 0) <= 0:
         raise HTTPException(402, "Недостаточно верификаций. Пополните план.")
 
     now = utcnow_naive()
@@ -107,9 +130,9 @@ async def approve(
     req.moderated_by = admin.id
     req.moderated_at = now
 
-    # Списать 1 верификацию (enterprise = безлимит)
-    if comp.plan != "enterprise" and comp.verifications_left is not None and comp.verifications_left > 0:
+    if needs_charge:
         comp.verifications_left -= 1
+    req.reserved_credit = False
 
     # Перенести pending_skills_data → skills_data (одобрено)
     if dev.pending_skills_data:
@@ -122,10 +145,14 @@ async def approve(
         # 2. Если нет — ищем по вакансии
         if not company_id and job_id:
             _comp_res = await db.execute(
-                select(UserDB).where(UserDB.role == "company", UserDB.job_postings.isnot(None))
+                select(UserDB).where(
+                    UserDB.role == "company", UserDB.job_postings.isnot(None)
+                )
             )
             for _c in _comp_res.scalars().all():
-                if any(str(_j.get("id")) == str(job_id) for _j in (_c.job_postings or [])):
+                if any(
+                    str(_j.get("id")) == str(job_id) for _j in (_c.job_postings or [])
+                ):
                     company_id = _c.id
                     break
 
@@ -135,39 +162,44 @@ async def approve(
 
         # Создаём/обновляем VacancyApplication
         if job_id:
-            from ..auth import VacancyApplication, Conversation
+            from ..auth import Conversation, VacancyApplication
+
             ex_app = await db.execute(
                 select(VacancyApplication).where(
                     VacancyApplication.job_id == job_id,
-                    VacancyApplication.developer_id == dev.id
+                    VacancyApplication.developer_id == dev.id,
                 )
             )
             existing_app = ex_app.scalars().first()
             if existing_app:
                 existing_app.status = "approved"
             else:
-                db.add(VacancyApplication(
-                    job_id=job_id,
-                    company_id=company_id,
-                    developer_id=dev.id,
-                    interview_id=interview_id,
-                    status="approved"
-                ))
-            
+                db.add(
+                    VacancyApplication(
+                        job_id=job_id,
+                        company_id=company_id,
+                        developer_id=dev.id,
+                        interview_id=interview_id,
+                        status="approved",
+                    )
+                )
+
             # Автоматически разблокируем чат (компания уже заплатила верификацию)
             ex_conv = await db.execute(
                 select(Conversation).where(
                     Conversation.company_id == comp.id,
-                    Conversation.developer_id == dev.id
+                    Conversation.developer_id == dev.id,
                 )
             )
             existing_conv = ex_conv.scalars().first()
             if not existing_conv:
-                db.add(Conversation(
-                    company_id=comp.id,
-                    developer_id=dev.id,
-                    tokens_spent=1  # Маркер разблокировки (не реальный токен)
-                ))
+                db.add(
+                    Conversation(
+                        company_id=comp.id,
+                        developer_id=dev.id,
+                        tokens_spent=1,  # Маркер разблокировки (не реальный токен)
+                    )
+                )
             elif existing_conv.tokens_spent == 0:
                 existing_conv.tokens_spent = 1
 
@@ -175,14 +207,16 @@ async def approve(
         dev.pending_skills_data = None
         dev.test_status = "approved"
 
-        # Логируем использование (списание уже выполнено выше у comp)
-        db.add(UsageLog(
-            company_id=comp.id,
-            action="unlock_contacts",
-            candidate_id=dev.id,
-            interview_id=interview_id,
-            cost=0,
-        ))
+        # Логируем использование (кредит списан/зарезервирован выше у comp)
+        db.add(
+            UsageLog(
+                company_id=comp.id,
+                action="unlock_contacts",
+                candidate_id=dev.id,
+                interview_id=interview_id,
+                cost=1 if needs_charge else 0,
+            )
+        )
 
         dev.blocked_until = now + timedelta(days=180)
         dev.attempts_used = 0
@@ -200,7 +234,9 @@ async def reject(
     db: AsyncSession = Depends(get_db),
 ):
     """Reject: кредит не списывается, кандидат банится."""
-    r_res = await db.execute(select(VerificationRequest).where(VerificationRequest.id == request_id))
+    r_res = await db.execute(
+        select(VerificationRequest).where(VerificationRequest.id == request_id)
+    )
     req = r_res.scalars().first()
     if not req:
         raise HTTPException(404, "Запрос не найден")
@@ -209,12 +245,23 @@ async def reject(
 
     d_res = await db.execute(select(UserDB).where(UserDB.id == req.developer_id))
     dev = d_res.scalars().first()
+    c_res = await db.execute(select(UserDB).where(UserDB.id == req.company_id))
+    comp = c_res.scalars().first()
+    from ..config import settings as _st
+
     now = utcnow_naive()
     req.status = "rejected"
     req.moderated_by = admin.id
     req.moderated_at = now
     req.rejection_reason = "Читерство / нарушение правил"
     if req.reserved_credit:
+        if (
+            _st.ENFORCE_LIMITS
+            and comp
+            and comp.role == "company"
+            and comp.plan != "enterprise"
+        ):
+            comp.verifications_left = (comp.verifications_left or 0) + 1
         req.reserved_credit = False
     if dev:
         dev.banned = True

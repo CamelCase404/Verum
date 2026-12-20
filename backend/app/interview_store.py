@@ -22,6 +22,11 @@ SessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=
 Base = declarative_base()
 
 
+async def init_db():
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+
 class DBInterview(Base):
     __tablename__ = "interviews"
     id = Column(String, primary_key=True, index=True)
@@ -168,7 +173,9 @@ async def save(interview: Interview):
 
             # Инкрементальное Append-Only сохранение, защищающее историю
             existing_result = await db.execute(
-                select(DBTurn).where(DBTurn.interview_id == interview.id).order_by(DBTurn.id)
+                select(DBTurn)
+                .where(DBTurn.interview_id == interview.id)
+                .order_by(DBTurn.id)
             )
             existing_turns = existing_result.scalars().all()
             existing_count = len(existing_turns)

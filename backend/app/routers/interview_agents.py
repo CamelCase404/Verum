@@ -287,17 +287,17 @@ def _is_too_complex_for_junior(question: str) -> bool:
     return any(w in q for w in advanced)
 
 
-def _has_ai_advice(question: str) -> bool:
+def _has_ai_advice(question) -> bool:
     """Проверяет, есть ли в вопросе совет ИИ-ассистента (обязательно для stage 2)."""
-    s = (question or "").lower()
+    s = (_to_str(question) if not isinstance(question, str) else (question or "")).lower()
     if any(w in s for w in ("ассистент", "копилот", "copilot", "chatgpt", "ии-ассистент")):
         return True
     return bool(re.search(r"\bии\b", s))
 
 
-def _is_review_task(question: str) -> bool:
+def _is_review_task(question) -> bool:
     """Проверяет, что stage 1 — именно поиск дефекта, а не реализация."""
-    s = (question or "").lower()
+    s = (_to_str(question) if not isinstance(question, str) else (question or "")).lower()
     return any(w in s for w in (
         "найд", "дефект", "ошибк", "баг", "причин",
         "не так", "ревью", "аудит", "нарушен", "укажите",
@@ -515,9 +515,29 @@ def _junior_reference(lang: str, lib: str, stage: int) -> str:
     return _fallback_reference(lang, lib, stage)
 
 
+def _to_str(v) -> str:
+    """Безопасно превращает значение JSON в строку.
+    GigaChat иногда возвращает list вместо str — объединяем."""
+    if v is None:
+        return ""
+    if isinstance(v, list):
+        parts = []
+        for item in v:
+            if isinstance(item, str):
+                parts.append(item.strip())
+            elif isinstance(item, dict):
+                parts.append("; ".join(str(v) for v in item.values() if v))
+            else:
+                parts.append(str(item).strip())
+        return "\n".join(p for p in parts if p)
+    if isinstance(v, dict):
+        return "; ".join(str(v) for v in v.values() if v)
+    return str(v).strip()
+
+
 def _repair_question(stage: int, q: dict, it) -> dict:
     """Гарантирует инварианты этапа: текст под задачу этапа и непустой code на 1/2."""
-    text = (q.get("question") or "").strip()
+    text = _to_str(q.get("question"))
     low = text.lower()
 
     if stage == 0:
@@ -525,7 +545,7 @@ def _repair_question(stage: int, q: dict, it) -> dict:
             text += "\n\nНапишите промпт для ИИ-ассистента, который реализует описанный механизм."
         q["code"] = ""
     else:
-        code = (q.get("code") or "").strip()
+        code = _to_str(q.get("code"))
         _lines = len([l for l in code.splitlines() if l.strip()])
         if len(code) < 200 or _lines < (8 if stage == 1 else 6):
             _fb = _junior_fallback if (it.level or "").lower() == "junior" else _fallback_code
@@ -649,10 +669,10 @@ async def _generate_pure_question(stage: int, it) -> dict:
 
             if "code" in parsed:
                 parsed["code"] = _strip_hint_comments(_clean_code(parsed["code"]))
-            _topic = (parsed.get("topic") or "").strip()[:120]
+            _topic = _to_str(parsed.get("topic"))[:120]
             if not _topic:
-                _topic = " ".join((parsed.get("question") or "").split()[:6])[:120]
-            parsed["reference_answer"] = (parsed.get("reference_answer") or "").strip()
+                _topic = " ".join(_to_str(parsed.get("question")).split()[:6])[:120]
+            parsed["reference_answer"] = _to_str(parsed.get("reference_answer"))
             if len(parsed["reference_answer"]) < 60:
                 if attempt < 4:
                     print(f"⚠️ attempt {attempt+1}: пустой эталон (ref_len={len(parsed['reference_answer'])})")
@@ -663,11 +683,11 @@ async def _generate_pure_question(stage: int, it) -> dict:
                     "способ проверки корректности результата."
                 )
                 print("ℹ️ эталон восстановлен из темы вопроса")
-            parsed["question"] = sanitize_question(parsed.get("question", ""))
+            parsed["question"] = sanitize_question(_to_str(parsed.get("question")))
             parsed["chosen_domain"] = _topic
             parsed["topic"] = _topic
 
-            q_len = len((parsed.get("question") or "").strip())
+            q_len = len(_to_str(parsed.get("question")))
             if q_len < 60:
                 print(f"⚠️ attempt {attempt+1}: question слишком короткий ({q_len} симв.)")
                 if attempt < 4:
@@ -709,7 +729,7 @@ async def _generate_pure_question(stage: int, it) -> dict:
 
             # Проверка сложности для Junior
 
-            if it.level.lower() == "junior" and stage in (1, 2) and _is_too_complex_for_junior(q.get("question", "")):
+            if it.level.lower() == "junior" and stage in (1, 2) and _is_too_complex_for_junior(_to_str(q.get("question"))):
 
                 print(f"⚠️ attempt {attempt+1}: вопрос слишком сложен для Junior, перегенерация")
 

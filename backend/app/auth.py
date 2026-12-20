@@ -46,6 +46,11 @@ SessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=
 Base = declarative_base()
 
 
+async def init_db():
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+
 class UserDB(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, index=True)
@@ -81,7 +86,9 @@ class UserDB(Base):
     is_verified = Column(Boolean, default=False, nullable=False)
     verification_token = Column(String(255), nullable=True)
     token_expires_at = Column(DateTime, nullable=True)
-    last_verify_sent_at = Column(DateTime, nullable=True)  # антифлуд: повтор письма не чаще 60с
+    last_verify_sent_at = Column(
+        DateTime, nullable=True
+    )  # антифлуд: повтор письма не чаще 60с
 
 
 class Conversation(Base):
@@ -188,7 +195,7 @@ class VerificationRequest(Base):
         String(20), default="pending", nullable=False
     )  # 'pending' / 'approved' / 'rejected' / 'expired' / 'cancelled'
     reserved_credit = Column(
-        Boolean, default=True, nullable=False
+        Boolean, default=False, nullable=False
     )  # true = кредит зарезервирован, но не списан
     moderated_by = Column(
         Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True

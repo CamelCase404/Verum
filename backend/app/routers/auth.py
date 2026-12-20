@@ -5,10 +5,10 @@ import secrets
 import shutil
 import smtplib
 import uuid
-from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import make_msgid
+from pathlib import Path
 from typing import Optional
 
 import magic
@@ -43,6 +43,7 @@ from ..interview_store import get as get_interview
 from ..interview_store import save as save_interview
 from ..schemas import Token, UpdateProfileReq, UserProfile, UserRegister
 
+
 def _client_key(request: Request) -> str:
     """Реальный IP клиента за nginx/docker: иначе все пользователи получают
     один IP шлюза и делят общий лимит запросов."""
@@ -73,6 +74,9 @@ async def register(
     data: UserRegister,
     db: AsyncSession = Depends(get_db),
 ):
+    if data.role.value == "admin":
+        raise HTTPException(403, "Регистрация с ролью admin недоступна")
+
     result = await db.execute(select(UserDB).where(UserDB.email == data.email))
     existing = result.scalars().first()
     if existing:
@@ -439,94 +443,100 @@ async def save_skills(
         raise HTTPException(403, "Only developers")
     current_id = (user.pending_skills_data or {}).get("interview_id")
     new_id = report.model_dump().get("interview_id")
-    # SECURITY: не доверяем клиентским баллам; проверяем владельца и finished
-    if new_id:
-        _it_sec = await get_interview(new_id)
-        if not _it_sec or (_it_sec.user_id is not None and _it_sec.user_id != user.id):
-            raise HTTPException(403, "Интервью не принадлежит вам")
-        if not _it_sec.finished:
-            raise HTTPException(409, "Интервью не завершено")
-        from .interview_analytics import _turn_stage
-        _tn=_it_sec.turns
-        _ui=[i for i,x in enumerate(_tn) if x.role=="user"]
-        _sc=[(_tn[i].score or 0) for i in _ui]
-        _tot=int(round(sum(_sc)/len(_sc))) if _sc else 0
-        def _sav(st):
-            ss=[(_tn[i].score or 0) for i in _ui if _turn_stage(_tn,i)==st]
-            return int(sum(ss)/len(ss)) if ss else -1
-        _s0,_s1,_s2=_sav(0),_sav(1),_sav(2)
-        _ac=[v for v in (_s0,_s2) if v!=-1]
-        _gr="Reject" if _tot<15 else "Junior" if _tot<=50 else "Middle" if _tot<=75 else "Senior"
-        _lv=(_it_sec.level or "").lower()
-        if _lv=="junior" and _gr in ("Middle","Senior"): _gr="Junior"
-        elif _lv=="middle" and _gr=="Senior": _gr="Middle"
-        report.total_score_100=_tot; report.final_grade=_gr; report.rejected=bool(_it_sec.rejected)
-        report.competency_architecture=int(sum(_ac)/len(_ac)) if _ac else 0
-        report.competency_code_understanding=_s1 if _s1!=-1 else 0
-        report.competency_prompting=_s0 if _s0!=-1 else 0
-        report.competency_adaptability=_s2 if _s2!=-1 else 0
-        report.competency_soft_skills=_tot
+    if not new_id:
+        raise HTTPException(400, "interview_id обязателен")
+
+    # SECURITY: не доверяем клиентским баллам и метаданным; проверяем владельца и finished
+    _it_sec = await get_interview(new_id)
+    if not _it_sec or (_it_sec.user_id is not None and _it_sec.user_id != user.id):
+        raise HTTPException(403, "Интервью не принадлежит вам")
+    if not _it_sec.finished:
+        raise HTTPException(409, "Интервью не завершено")
+
+    report.interview_id = _it_sec.id
+    report.stack_id = _it_sec.stack_id
+    report.language_id = _it_sec.language_id
+    report.library_id = _it_sec.library_id
+    report.job_id = _it_sec.job_id
+
+    from .interview_analytics import _turn_stage
+
+    _tn = _it_sec.turns
+    _ui = [i for i, x in enumerate(_tn) if x.role == "user"]
+    _sc = [(_tn[i].score or 0) for i in _ui]
+    _tot = int(round(sum(_sc) / len(_sc))) if _sc else 0
+
+    def _sav(st):
+        ss = [(_tn[i].score or 0) for i in _ui if _turn_stage(_tn, i) == st]
+        return int(sum(ss) / len(ss)) if ss else -1
+
+    _s0, _s1, _s2 = _sav(0), _sav(1), _sav(2)
+    _ac = [v for v in (_s0, _s2) if v != -1]
+    _gr = (
+        "Reject"
+        if _tot < 15
+        else "Junior" if _tot <= 50 else "Middle" if _tot <= 75 else "Senior"
+    )
+    _lv = (_it_sec.level or "").lower()
+    if _lv == "junior" and _gr in ("Middle", "Senior"):
+        _gr = "Junior"
+    elif _lv == "middle" and _gr == "Senior":
+        _gr = "Middle"
+    report.total_score_100 = _tot
+    report.final_grade = _gr
+    report.rejected = bool(_it_sec.rejected) or bool(report.rejected)
+    report.competency_architecture = int(sum(_ac) / len(_ac)) if _ac else 0
+    report.competency_code_understanding = _s1 if _s1 != -1 else 0
+    report.competency_prompting = _s0 if _s0 != -1 else 0
+    report.competency_adaptability = _s2 if _s2 != -1 else 0
+    report.competency_soft_skills = _tot
+
     if current_id != new_id:
         user.attempts_used = (user.attempts_used or 0) + 1
     user.last_test_at = utcnow_naive()
-    chat_history = []
-    if report.interview_id:
-        try:
-            _it = await get_interview(report.interview_id)
-            if _it:
-                chat_history = [{"role": t.role, "content": t.content} for t in _it.turns]
-        except Exception as _e:
-            print(f"  ⚠️ Не удалось получить chat_history: {_e}")
+    chat_history = [{"role": t.role, "content": t.content} for t in _it_sec.turns]
     if report.rejected or report.final_grade == "Reject":
         user.test_status = "rejected"
         user.pending_skills_data = None
         user.interview_video_url = None
-        if report.interview_id:
+        try:
+            _it_sec.rejected = True
+            _it_sec.finished = True
+            await save_interview(_it_sec)
+        except Exception as e:
+            print(f"  ⚠️ Не удалось обновить interview rejected: {e}")
+        files = glob.glob(f"uploads/{report.interview_id}_*")
+        for f in files:
             try:
-                it = await get_interview(report.interview_id)
-                if it:
-                    it.rejected = True
-                    it.finished = True
-                    await save_interview(it)
+                os.remove(f)
+                print(f"  🗑️ Удалено видео для Reject-интервью: {f}")
             except Exception as e:
-                print(f"  ⚠️ Не удалось обновить interview rejected: {e}")
-            files = glob.glob(f"uploads/{report.interview_id}_*")
-            for f in files:
-                try:
-                    os.remove(f)
-                    print(f"  🗑️ Удалено видео для Reject-интервью: {f}")
-                except Exception as e:
-                    print(f"  ⚠️ Не удалось удалить видео {f}: {e}")
+                print(f"  ⚠️ Не удалось удалить видео {f}: {e}")
         if (user.attempts_used or 0) >= 3:
             user.blocked_until = utcnow_naive() + timedelta(days=180)
     else:
         user.pending_skills_data = report.model_dump()
         if chat_history:
             user.pending_skills_data["chat_history"] = chat_history
-        if report.interview_id:
-            try:
-                _it_for_job = await get_interview(report.interview_id)
-                if _it_for_job:
-                    if getattr(_it_for_job, "job_id", None):
-                        user.pending_skills_data["job_id"] = _it_for_job.job_id
-                    if getattr(_it_for_job, "library_id", None):
-                        user.pending_skills_data["library_id"] = _it_for_job.library_id
-            except Exception as _e:
-                print(f"  ⚠️ save_skills: meta read failed: {_e}")
         user.test_status = "pending"
         _job_id = (user.pending_skills_data or {}).get("job_id")
         _company_id = user.id
         if _job_id:
             _comp_res = await db.execute(
-                select(UserDB).where(UserDB.role == "company", UserDB.job_postings.isnot(None))
+                select(UserDB).where(
+                    UserDB.role == "company", UserDB.job_postings.isnot(None)
+                )
             )
             for _c in _comp_res.scalars().all():
-                if any(str(_j.get("id")) == str(_job_id) for _j in (_c.job_postings or [])):
+                if any(
+                    str(_j.get("id")) == str(_job_id) for _j in (_c.job_postings or [])
+                ):
                     _company_id = _c.id
                     break
             # Сохраняем company_id в pending_skills_data для корректного approve
             user.pending_skills_data["company_id"] = _company_id
             from ..auth import VacancyApplication
+
             _ex_app = await db.execute(
                 select(VacancyApplication).where(
                     VacancyApplication.job_id == _job_id,
@@ -534,11 +544,15 @@ async def save_skills(
                 )
             )
             if not _ex_app.scalars().first():
-                db.add(VacancyApplication(
-                    job_id=_job_id, company_id=_company_id,
-                    developer_id=user.id, interview_id=report.interview_id,
-                    status="pending",
-                ))
+                db.add(
+                    VacancyApplication(
+                        job_id=_job_id,
+                        company_id=_company_id,
+                        developer_id=user.id,
+                        interview_id=report.interview_id,
+                        status="pending",
+                    )
+                )
                 print(f"  ✅ Создан VacancyApplication (pending) для job_id={_job_id}")
         _existing = await db.execute(
             select(VerificationRequest).where(
@@ -547,10 +561,17 @@ async def save_skills(
             )
         )
         if not _existing.scalars().first():
-            db.add(VerificationRequest(
-                company_id=_company_id, developer_id=user.id, status="pending",
-            ))
-            print(f"  ✅ Создан VerificationRequest для user_id={user.id} (company_id={_company_id})")
+            db.add(
+                VerificationRequest(
+                    company_id=_company_id,
+                    developer_id=user.id,
+                    status="pending",
+                    reserved_credit=False,
+                )
+            )
+            print(
+                f"  ✅ Создан VerificationRequest для user_id={user.id} (company_id={_company_id})"
+            )
     if report.interview_id:
         files = glob.glob(f"uploads/{report.interview_id}_*")
         if files:
@@ -675,16 +696,19 @@ async def upload_avatar(
     filename = f"{uuid.uuid4()}.{ext}"
     filepath = f"uploads/avatars/{filename}"
     with open(filepath, "wb") as buffer:
-        _total=0
+        _total = 0
         while True:
-            _chunk=file.file.read(1024*1024)
-            if not _chunk: break
-            _total+=len(_chunk)
-            if _total>10*1024*1024:
+            _chunk = file.file.read(1024 * 1024)
+            if not _chunk:
+                break
+            _total += len(_chunk)
+            if _total > 10 * 1024 * 1024:
                 buffer.close()
-                try: os.remove(filepath)
-                except Exception: pass
-                raise HTTPException(413,"Изображение больше 10 МБ")
+                try:
+                    os.remove(filepath)
+                except Exception:
+                    pass
+                raise HTTPException(413, "Изображение больше 10 МБ")
             buffer.write(_chunk)
     user.avatar_url = f"{settings.BACKEND_URL}/uploads/avatars/{filename}"
     await db.commit()
@@ -695,7 +719,8 @@ async def upload_avatar(
 @limiter.limit("10/minute")
 async def upload_image(
     request: Request,
-    file: UploadFile = File(...), user: UserDB = Depends(get_current_user)
+    file: UploadFile = File(...),
+    user: UserDB = Depends(get_current_user),
 ):
     _safe_name = Path(file.filename).name if file.filename else ""
     ext = _safe_name.split(".")[-1].lower() if "." in _safe_name else ""
@@ -711,16 +736,19 @@ async def upload_image(
     filename = f"{uuid.uuid4()}.{ext}"
     filepath = f"uploads/images/{filename}"
     with open(filepath, "wb") as buffer:
-        _total=0
+        _total = 0
         while True:
-            _chunk=file.file.read(1024*1024)
-            if not _chunk: break
-            _total+=len(_chunk)
-            if _total>10*1024*1024:
+            _chunk = file.file.read(1024 * 1024)
+            if not _chunk:
+                break
+            _total += len(_chunk)
+            if _total > 10 * 1024 * 1024:
                 buffer.close()
-                try: os.remove(filepath)
-                except Exception: pass
-                raise HTTPException(413,"Изображение больше 10 МБ")
+                try:
+                    os.remove(filepath)
+                except Exception:
+                    pass
+                raise HTTPException(413, "Изображение больше 10 МБ")
             buffer.write(_chunk)
     return {"url": f"{settings.BACKEND_URL}/uploads/images/{filename}"}
 

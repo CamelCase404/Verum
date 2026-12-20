@@ -1,14 +1,15 @@
+import asyncio
 import os
 import re
-import asyncio
-import httpx
-from fastapi import APIRouter, Request, Depends, HTTPException
-from fastapi.responses import RedirectResponse
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..auth import UserDB, create_access_token, get_db
 from ..config import settings
-from ..auth import get_db, UserDB, create_access_token
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -20,12 +21,17 @@ GITHUB_API_URL = "https://api.github.com"
 @router.get("/github")
 async def github_login(request: Request):
     import secrets
+
     role = request.query_params.get("role", "developer")
+    if role not in ("developer", "company"):
+        role = "developer"
     state = secrets.token_urlsafe(16)
     request.session[f"oauth_role_{state}"] = role
 
     client_id = os.getenv("GITHUB_CLIENT_ID", "")
-    redirect_uri = os.getenv("GITHUB_CALLBACK_URL", f"{settings.BACKEND_URL}/api/auth/github/callback")
+    redirect_uri = os.getenv(
+        "GITHUB_CALLBACK_URL", f"{settings.BACKEND_URL}/api/auth/github/callback"
+    )
 
     if not client_id:
         return RedirectResponse(url=f"{settings.FRONTEND_URL}/login?error=no_client_id")
@@ -50,8 +56,14 @@ async def github_callback(
     if not code:
         return RedirectResponse(url=f"{settings.FRONTEND_URL}/login?error=no_code")
 
-    role = request.session.pop(f"oauth_role_{state}", "developer") if state else "developer"
-    redirect_uri = os.getenv("GITHUB_CALLBACK_URL", f"{settings.BACKEND_URL}/api/auth/github/callback")
+    role = request.session.pop(f"oauth_role_{state}", None) if state else None
+    if role not in ("developer", "company"):
+        return RedirectResponse(
+            url=f"{settings.FRONTEND_URL}/login?error=invalid_state"
+        )
+    redirect_uri = os.getenv(
+        "GITHUB_CALLBACK_URL", f"{settings.BACKEND_URL}/api/auth/github/callback"
+    )
     client_id = os.getenv("GITHUB_CLIENT_ID", "")
     client_secret = os.getenv("GITHUB_CLIENT_SECRET", "")
 
@@ -78,11 +90,13 @@ async def github_callback(
         except Exception as e:
             last_error = str(e)
             if attempt < 2:
-                await asyncio.sleep(2 ** attempt)
+                await asyncio.sleep(2**attempt)
 
     if not token_data or "access_token" not in token_data:
         print(f"OAuth token error: {last_error}")
-        return RedirectResponse(url=f"{settings.FRONTEND_URL}/login?error=token_exchange")
+        return RedirectResponse(
+            url=f"{settings.FRONTEND_URL}/login?error=token_exchange"
+        )
 
     access_token = token_data["access_token"]
 
@@ -96,14 +110,26 @@ async def github_callback(
 
         resp = await client.get(f"{GITHUB_API_URL}/user", headers=headers)
         if resp.status_code != 200:
-            return RedirectResponse(url=f"{settings.FRONTEND_URL}/login?error=github_user")
+            return RedirectResponse(
+                url=f"{settings.FRONTEND_URL}/login?error=github_user"
+            )
         user_data = resp.json()
 
         email = user_data.get("email")
         if not email:
-            emails_resp = await client.get(f"{GITHUB_API_URL}/user/emails", headers=headers)
+            emails_resp = await client.get(
+                f"{GITHUB_API_URL}/user/emails", headers=headers
+            )
             emails = emails_resp.json()
-            email = emails[0]["email"] if isinstance(emails, list) and emails else f"{user_data['login']}@github.local"
+            if isinstance(emails, list):
+                pick = next(
+                    (e for e in emails if e.get("primary") and e.get("verified")),
+                    None,
+                ) or next((e for e in emails if e.get("verified")), None)
+                if pick:
+                    email = pick.get("email")
+            if not email:
+                email = f"{user_data['login']}@github.local"
 
         repos_resp = await client.get(
             f"{GITHUB_API_URL}/users/{user_data['login']}/repos?per_page=100&sort=updated",
@@ -117,7 +143,9 @@ async def github_callback(
 
         async def get_commit_count(repo_url: str) -> int:
             try:
-                c_resp = await client.get(f"{repo_url}/commits?per_page=1", headers=headers)
+                c_resp = await client.get(
+                    f"{repo_url}/commits?per_page=1", headers=headers
+                )
                 if c_resp.status_code == 200:
                     link = c_resp.headers.get("Link", "")
                     if 'rel="last"' in link:
@@ -143,15 +171,17 @@ async def github_callback(
                 if i < 20 and not repo.get("fork"):
                     commits = await get_commit_count(repo["url"])
 
-                projects.append({
-                    "name": repo["name"],
-                    "stars": repo["stargazers_count"],
-                    "forks": repo["forks_count"],
-                    "description": repo["description"],
-                    "language": repo.get("language"),
-                    "url": repo["html_url"],
-                    "commits": commits,
-                })
+                projects.append(
+                    {
+                        "name": repo["name"],
+                        "stars": repo["stargazers_count"],
+                        "forks": repo["forks_count"],
+                        "description": repo["description"],
+                        "language": repo.get("language"),
+                        "url": repo["html_url"],
+                        "commits": commits,
+                    }
+                )
 
         total_bytes = sum(languages.values())
         lang_stats = (
@@ -192,4 +222,6 @@ async def github_callback(
 
     # ─── 4. Возвращаем на фронт с токеном ───
     access_jwt = create_access_token({"sub": user.email})
-    return RedirectResponse(url=f"{settings.FRONTEND_URL}/auth/callback?token={access_jwt}")
+    return RedirectResponse(
+        url=f"{settings.FRONTEND_URL}/auth/callback?token={access_jwt}"
+    )

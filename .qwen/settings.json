@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 *)",
+      "Bash(true)",
+      "Bash(/home/camelcase/githubprojs/verum/backend/.venv/bin/python *)",
+      "Bash(cd *)",
+      "Bash(git diff *)",
+      "Bash(/home/camelcase/githubprojs/verum/backend/.venv/bin/python)",
+      "Bash(import *)",
+      "Bash(from *)",
+      "Bash(print)",
+      "Bash(class *)",
+      "Bash(def *)",
+      "Bash(self, *)",
+      "Bash(self.query_params *)",
+      "Bash(self.session *)",
+      "Bash(async *)",
+      "Bash(req *)",
+      "Bash(resp *)",
+      "Bash(req)",
+      "Bash(req2 *)",
+      "Bash(resp2 *)",
+      "Bash(req2, *)",
+      "Bash(asyncio.run)",
+      "Bash(py)"
+    ]
+  },
+  "$version": 4
+}

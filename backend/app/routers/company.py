@@ -30,8 +30,6 @@ class CreateVerificationReq(BaseModel):
     developer_id: int
 
 
-
-
 # ═══ Нормализация языка и стека из ответа GigaChat ═══
 # GigaChat может вернуть "TypeScript", "TS", "React TS", а нам нужен существующий language_id
 _LANGS_BY_STACK = {
@@ -60,45 +58,125 @@ _PROMPT_HINT = (
 )
 
 _STACK_ALIASES = {
-    "frontend": "frontend", "front-end": "frontend", "front": "frontend", "фронтенд": "frontend",
-    "backend": "backend", "back-end": "backend", "back": "backend", "бэкенд": "backend",
-    "fullstack": "fullstack", "full-stack": "fullstack", "full stack": "fullstack", "фуллстек": "fullstack",
-    "mobile": "mobile", "ios": "mobile", "android": "mobile",
-    "mobile (ios)": "mobile", "mobile (android)": "mobile",
-    "gamedev": "gamedev", "game dev": "gamedev", "games": "gamedev", "игры": "gamedev",
-    "devops": "devops", "sre": "devops", "devops / sre": "devops",
-    "data": "data", "data / ml": "data", "data-science": "data", "datascience": "data",
-    "data science": "data", "ml": "data", "ai": "data",
-    "analytics": "analytics", "analyst": "analytics", "data analyst": "analytics",
-    "data analytics": "analytics", "аналитик": "analytics", "аналитик данных": "analytics", "bi": "analytics",
+    "frontend": "frontend",
+    "front-end": "frontend",
+    "front": "frontend",
+    "фронтенд": "frontend",
+    "backend": "backend",
+    "back-end": "backend",
+    "back": "backend",
+    "бэкенд": "backend",
+    "fullstack": "fullstack",
+    "full-stack": "fullstack",
+    "full stack": "fullstack",
+    "фуллстек": "fullstack",
+    "mobile": "mobile",
+    "ios": "mobile",
+    "android": "mobile",
+    "mobile (ios)": "mobile",
+    "mobile (android)": "mobile",
+    "gamedev": "gamedev",
+    "game dev": "gamedev",
+    "games": "gamedev",
+    "игры": "gamedev",
+    "devops": "devops",
+    "sre": "devops",
+    "devops / sre": "devops",
+    "data": "data",
+    "data / ml": "data",
+    "data-science": "data",
+    "datascience": "data",
+    "data science": "data",
+    "ml": "data",
+    "ai": "data",
+    "analytics": "analytics",
+    "analyst": "analytics",
+    "data analyst": "analytics",
+    "data analytics": "analytics",
+    "аналитик": "analytics",
+    "аналитик данных": "analytics",
+    "bi": "analytics",
 }
 
 _LANG_ALIASES = {
-    "javascript": "js", "js": "js", "ecmascript": "js",
-    "react": "js", "react native": "js", "reactnative": "js",
-    "vue": "js", "vue.js": "js", "vuejs": "js", "angular": "js",
-    "svelte": "js", "next": "js", "next.js": "js", "nextjs": "js",
-    "typescript": "ts", "ts": "ts",
-    "python": "python", "py": "python", "python3": "python",
-    "django": "python", "fastapi": "python", "flask": "python",
-    "pandas": "python", "numpy": "python",
-    "node": "node", "nodejs": "node", "node.js": "node",
-    "express": "node", "nestjs": "node",
-    "go": "go", "golang": "go", "gin": "go", "fiber": "go",
-    "java": "java", "spring": "java", "spring boot": "java", "springboot": "java",
-    "c#": "csharp", "cs": "csharp", "csharp": "csharp", "c sharp": "csharp",
-    ".net": "csharp", "dotnet": "csharp", "asp.net": "csharp", "aspnet": "csharp",
-    "asp.net core": "csharp", "unity": "csharp",
-    "c++": "cpp", "cpp": "cpp", "cplusplus": "cpp",
-    "unreal": "cpp", "unreal engine": "cpp",
-    "gdscript": "gdscript", "godot": "gdscript",
-    "php": "php", "laravel": "php", "symfony": "php",
-    "swift": "swift", "swiftui": "swift", "uikit": "swift", "objective-c": "swift",
-    "kotlin": "kotlin", "jetpack compose": "kotlin", "compose": "kotlin",
-    "sql": "sql", "postgresql": "sql", "postgres": "sql", "mysql": "sql", "clickhouse": "sql",
-    "r": "r", "tidyverse": "r",
-    "docker": "docker", "k8s": "k8s", "kubernetes": "k8s",
-    "terraform": "terraform", "ansible": "ansible", "bash": "bash", "shell": "bash",
+    "javascript": "js",
+    "js": "js",
+    "ecmascript": "js",
+    "react": "js",
+    "react native": "js",
+    "reactnative": "js",
+    "vue": "js",
+    "vue.js": "js",
+    "vuejs": "js",
+    "angular": "js",
+    "svelte": "js",
+    "next": "js",
+    "next.js": "js",
+    "nextjs": "js",
+    "typescript": "ts",
+    "ts": "ts",
+    "python": "python",
+    "py": "python",
+    "python3": "python",
+    "django": "python",
+    "fastapi": "python",
+    "flask": "python",
+    "pandas": "python",
+    "numpy": "python",
+    "node": "node",
+    "nodejs": "node",
+    "node.js": "node",
+    "express": "node",
+    "nestjs": "node",
+    "go": "go",
+    "golang": "go",
+    "gin": "go",
+    "fiber": "go",
+    "java": "java",
+    "spring": "java",
+    "spring boot": "java",
+    "springboot": "java",
+    "c#": "csharp",
+    "cs": "csharp",
+    "csharp": "csharp",
+    "c sharp": "csharp",
+    ".net": "csharp",
+    "dotnet": "csharp",
+    "asp.net": "csharp",
+    "aspnet": "csharp",
+    "asp.net core": "csharp",
+    "unity": "csharp",
+    "c++": "cpp",
+    "cpp": "cpp",
+    "cplusplus": "cpp",
+    "unreal": "cpp",
+    "unreal engine": "cpp",
+    "gdscript": "gdscript",
+    "godot": "gdscript",
+    "php": "php",
+    "laravel": "php",
+    "symfony": "php",
+    "swift": "swift",
+    "swiftui": "swift",
+    "uikit": "swift",
+    "objective-c": "swift",
+    "kotlin": "kotlin",
+    "jetpack compose": "kotlin",
+    "compose": "kotlin",
+    "sql": "sql",
+    "postgresql": "sql",
+    "postgres": "sql",
+    "mysql": "sql",
+    "clickhouse": "sql",
+    "r": "r",
+    "tidyverse": "r",
+    "docker": "docker",
+    "k8s": "k8s",
+    "kubernetes": "k8s",
+    "terraform": "terraform",
+    "ansible": "ansible",
+    "bash": "bash",
+    "shell": "bash",
 }
 
 _CROSS_STACK_LANG = {
@@ -129,17 +207,44 @@ def _match_lang(raw: str):
 
 
 _ANALYTICS_WORDS = (
-    "аналитик данных", "data analyst", "дата-аналитик", "дата аналитик",
-    "би-аналитик", "bi-аналитик", "business intelligence",
-    "дашборд", "dashboard", "отчетност", "отчётност", "визуализаци",
-    "метрик", "kpi", "ab-тест", "a/b-тест", "когорт", "воронк",
-    "sql-запрос", "сводн", "срезы данных",
+    "аналитик данных",
+    "data analyst",
+    "дата-аналитик",
+    "дата аналитик",
+    "би-аналитик",
+    "bi-аналитик",
+    "business intelligence",
+    "дашборд",
+    "dashboard",
+    "отчетност",
+    "отчётност",
+    "визуализаци",
+    "метрик",
+    "kpi",
+    "ab-тест",
+    "a/b-тест",
+    "когорт",
+    "воронк",
+    "sql-запрос",
+    "сводн",
+    "срезы данных",
 )
 _ML_WORDS = (
-    "машинное обучение", "machine learning", "ml-модел", "мл-модел",
-    "нейросет", "нейронн", "deep learning", "обучение модели",
-    "классификаци", "кластеризаци", "рекомендательн",
-    "pytorch", "tensorflow", "catboost", "xgboost",
+    "машинное обучение",
+    "machine learning",
+    "ml-модел",
+    "мл-модел",
+    "нейросет",
+    "нейронн",
+    "deep learning",
+    "обучение модели",
+    "классификаци",
+    "кластеризаци",
+    "рекомендательн",
+    "pytorch",
+    "tensorflow",
+    "catboost",
+    "xgboost",
 )
 
 
@@ -148,7 +253,12 @@ def _stack_override(description: str, title: str, current: str) -> str:
     text = f"{title} {description}".lower()
     a = sum(1 for w in _ANALYTICS_WORDS if w in text)
     m = sum(1 for w in _ML_WORDS if w in text)
-    has_analit = ("аналит" in text) or ("алитик" in text) or ("analyst" in text) or ("analytic" in text)
+    has_analit = (
+        ("аналит" in text)
+        or ("алитик" in text)
+        or ("analyst" in text)
+        or ("analytic" in text)
+    )
     if has_analit and not (m >= 3 and m > a + 1):
         print(f"🔍 override: 'аналит/analyst' в тексте → analytics (a={a}, m={m})")
         return "analytics"
@@ -185,7 +295,9 @@ def _normalize_parse_result(data: dict, description: str = "") -> dict:
 
     stack = _stack_override(description, data.get("title", ""), data.get("stack", ""))
     data["stack"] = stack
-    print(f"🔍 parse-job нормализовано: stack={stack!r} language={lang!r} (исходно: {raw_stack!r}/{raw_lang!r})")
+    print(
+        f"🔍 parse-job нормализовано: stack={stack!r} language={lang!r} (исходно: {raw_stack!r}/{raw_lang!r})"
+    )
     return data
 
 
@@ -237,10 +349,12 @@ async def parse_job(req: ParseJobReq, user: UserDB = Depends(get_current_user)):
     except Exception as e:
         print(f"❌ parse-job: ошибка {e}")
         import traceback
+
         traceback.print_exc()
         return {
             "title": "Разработчик",
-            "stack": "Frontend",
+            "stack": "frontend",
+            "language": "ts",
             "level": "Middle",
             "suggested_salary": "",
             "format": "Удалённо",
@@ -287,6 +401,7 @@ async def create_verification_request(
         )
 
     # Контроль SaaS-лимитов (Пропускаем Enterprise, проверяем Start/Pro)
+    reserved = False
     if comp.plan != "enterprise" and settings.ENFORCE_LIMITS:
         left = comp.verifications_left or 0
         if left <= 0:
@@ -295,11 +410,13 @@ async def create_verification_request(
                 "У вас закончились доступные верификации по текущему тарифному плану.",
             )
         comp.verifications_left -= 1
+        reserved = True
 
     new_req = VerificationRequest(
         company_id=user.id,
         developer_id=req.developer_id,
         status="pending",
+        reserved_credit=reserved,
         created_at=utcnow_naive(),
     )
     db.add(new_req)
@@ -308,7 +425,7 @@ async def create_verification_request(
         UsageLog(
             company_id=user.id,
             action="request_verification",
-            cost=1,
+            cost=1 if reserved else 0,
             candidate_id=dev.id,
         )
     )

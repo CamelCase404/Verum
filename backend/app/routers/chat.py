@@ -1,21 +1,41 @@
-from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, WebSocket, WebSocketDisconnect, Query
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update
-from typing import List
 import os
 import shutil
-import magic
 import uuid
+from datetime import datetime
 from pathlib import Path
+from typing import List
 
-from ..config import settings
-from ..auth import get_db, get_current_user, UserDB, Conversation, Message, SECRET_KEY, ALGORITHM, SessionLocal, UsageLog
+import magic
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from jose import JWTError, jwt
-from sqlalchemy import func
+from pydantic import BaseModel
+from sqlalchemy import func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..auth import (
+    ALGORITHM,
+    SECRET_KEY,
+    Conversation,
+    Message,
+    SessionLocal,
+    UsageLog,
+    UserDB,
+    get_current_user,
+    get_db,
+)
+from ..config import settings
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
+
 
 class ConnectionManager:
     def __init__(self):
@@ -42,189 +62,250 @@ class ConnectionManager:
                 except Exception:
                     pass
 
+
 manager = ConnectionManager()
 
 
 class StartChatReq(BaseModel):
     target_user_id: int
 
+
 class SendMessageReq(BaseModel):
     text: str = ""
     image_url: str | None = None
 
+
 @router.post("/start")
-async def start_chat(req: StartChatReq, user: UserDB = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def start_chat(
+    req: StartChatReq,
+    user: UserDB = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     company_id = user.id if user.role == "company" else req.target_user_id
     developer_id = user.id if user.role == "developer" else req.target_user_id
-    
-    res_conv = await db.execute(select(Conversation).where(
-        Conversation.company_id == company_id,
-        Conversation.developer_id == developer_id
-    ))
+
+    res_conv = await db.execute(
+        select(Conversation).where(
+            Conversation.company_id == company_id,
+            Conversation.developer_id == developer_id,
+        )
+    )
     conv = res_conv.scalars().first()
-    
+
     if not conv:
-        if user.role != "company" or user.plan != "enterprise":
+        if user.role != "company":
+            raise HTTPException(402, "Начать чат может только компания.")
+        if user.plan != "enterprise":
             raise HTTPException(
                 402,
                 "Чат не оплачен. Используйте POST /api/company/hire/{developer_id} для списания токенов.",
             )
-        TOKEN_COST = 50
-        if user.tokens < TOKEN_COST:
-            raise HTTPException(402, "Недостаточно токенов. Пополните баланс.")
-        
-        user.tokens -= TOKEN_COST
-        conv = Conversation(company_id=company_id, developer_id=developer_id, tokens_spent=TOKEN_COST)
+        conv = Conversation(
+            company_id=company_id, developer_id=developer_id, tokens_spent=0
+        )
         db.add(conv)
-        
-        db.add(UsageLog(
-            company_id=company_id,
-            action="unlock_contacts",
-            candidate_id=developer_id,
-            cost=TOKEN_COST,
-        ))
         await db.commit()
         await db.refresh(conv)
-    
+
     return {"conversation_id": conv.id}
 
+
 @router.get("/conversations")
-async def get_conversations(user: UserDB = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def get_conversations(
+    user: UserDB = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
     if user.role == "company":
-        result = await db.execute(select(Conversation).where(Conversation.company_id == user.id))
+        result = await db.execute(
+            select(Conversation).where(Conversation.company_id == user.id)
+        )
         convs = result.scalars().all()
     else:
-        result = await db.execute(select(Conversation).where(Conversation.developer_id == user.id))
+        result = await db.execute(
+            select(Conversation).where(Conversation.developer_id == user.id)
+        )
         convs = result.scalars().all()
-    
+
     result = []
     for c in convs:
         other_id = c.developer_id if user.role == "company" else c.company_id
         res_user = await db.execute(select(UserDB).where(UserDB.id == other_id))
         other_user = res_user.scalars().first()
-        
-        res_msg = await db.execute(select(Message).where(Message.conversation_id == c.id).order_by(Message.created_at.desc()))
+
+        res_msg = await db.execute(
+            select(Message)
+            .where(Message.conversation_id == c.id)
+            .order_by(Message.created_at.desc())
+        )
         last_msg = res_msg.scalars().first()
         unread_res = await db.execute(
             select(func.count(Message.id)).where(
-                Message.conversation_id == c.id, 
-                Message.is_read == False, 
-                Message.sender_id != user.id
+                Message.conversation_id == c.id,
+                Message.is_read == False,
+                Message.sender_id != user.id,
             )
         )
         unread_count = unread_res.scalar() or 0
-        
+
         # Определяем текст последнего сообщения (текст или "Фото")
         last_text = "Нет сообщений"
         if last_msg:
             last_text = last_msg.text if last_msg.text else "📷 Фото"
 
-        result.append({
-            "id": c.id,
-            "other_id": other_user.id if other_user else 0,
-            "other_name": other_user.full_name if other_user else "Пользователь",
-            "other_avatar": other_user.avatar_url if other_user else None,
-            "other_role": other_user.role if other_user else "developer",
-            "last_message": last_text,
-            "unread": unread_count
-        })
+        result.append(
+            {
+                "id": c.id,
+                "other_id": other_user.id if other_user else 0,
+                "other_name": other_user.full_name if other_user else "Пользователь",
+                "other_avatar": other_user.avatar_url if other_user else None,
+                "other_role": other_user.role if other_user else "developer",
+                "last_message": last_text,
+                "unread": unread_count,
+            }
+        )
     return result
 
+
 @router.get("/{conv_id}/messages")
-async def get_messages(conv_id: int, before_id: int = None, limit: int = 50, user: UserDB = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def get_messages(
+    conv_id: int,
+    before_id: int = None,
+    limit: int = 50,
+    user: UserDB = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     res_conv = await db.execute(select(Conversation).where(Conversation.id == conv_id))
     conv = res_conv.scalars().first()
     if not conv or (conv.company_id != user.id and conv.developer_id != user.id):
         raise HTTPException(status_code=403, detail="Access denied")
-    
+
     if not before_id:
-        await db.execute(update(Message).where(
-            Message.conversation_id == conv_id, 
-            Message.sender_id != user.id, 
-            Message.is_read == False
-        ).values(is_read=True))
+        await db.execute(
+            update(Message)
+            .where(
+                Message.conversation_id == conv_id,
+                Message.sender_id != user.id,
+                Message.is_read == False,
+            )
+            .values(is_read=True)
+        )
         await db.commit()
         await manager.broadcast(conv_id, {"type": "read", "user_id": user.id})
-    
+
     query = select(Message).where(Message.conversation_id == conv_id)
     if before_id:
         query = query.where(Message.id < before_id)
-        
+
     query = query.order_by(Message.id.desc()).limit(limit)
     res_msgs = await db.execute(query)
     msgs = list(res_msgs.scalars().all())
     msgs.reverse()
-    
-    return [{"id": m.id, "text": m.text, "image_url": m.image_url, "is_mine": m.sender_id == user.id, "created_at": m.created_at.isoformat(), "is_read": m.is_read} for m in msgs]
+
+    return [
+        {
+            "id": m.id,
+            "text": m.text,
+            "image_url": m.image_url,
+            "is_mine": m.sender_id == user.id,
+            "created_at": m.created_at.isoformat(),
+            "is_read": m.is_read,
+        }
+        for m in msgs
+    ]
+
 
 @router.post("/{conv_id}/upload")
-async def upload_chat_image(conv_id: int, file: UploadFile = File(...), user: UserDB = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def upload_chat_image(
+    conv_id: int,
+    file: UploadFile = File(...),
+    user: UserDB = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     res_conv = await db.execute(select(Conversation).where(Conversation.id == conv_id))
     conv = res_conv.scalars().first()
     if not conv or (conv.company_id != user.id and conv.developer_id != user.id):
         raise HTTPException(status_code=403, detail="Access denied")
-    
+
     _safe_name = Path(file.filename).name if file.filename else ""
-    ext = _safe_name.split('.')[-1].lower() if '.' in _safe_name else ""
-    if ext not in {"jpg", "jpeg", "png", "webp", "gif"}: 
+    ext = _safe_name.split(".")[-1].lower() if "." in _safe_name else ""
+    if ext not in {"jpg", "jpeg", "png", "webp", "gif"}:
         raise HTTPException(400, "Только изображения")
-        
+
     file_head = await file.read(2048)
     await file.seek(0)
     if not magic.from_buffer(file_head, mime=True).startswith("image/"):
         raise HTTPException(400, "Файл не является изображением")
-    
+
     # Проверка размера (2 MB)
     file.file.seek(0, 2)
     file_size = file.file.tell()
     file.file.seek(0)
     if file_size > 2 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Файл слишком большой (максимум 2 МБ)")
+        raise HTTPException(
+            status_code=400, detail="Файл слишком большой (максимум 2 МБ)"
+        )
 
     filename = f"chat_{uuid.uuid4()}.{ext}"
     os.makedirs("uploads/chat", exist_ok=True)
     filepath = f"uploads/chat/{filename}"
-    
+
     with open(filepath, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
-    
+
     return {"url": f"{settings.BACKEND_URL}/uploads/chat/{filename}"}
 
+
 @router.post("/{conv_id}/messages")
-async def send_message(conv_id: int, req: SendMessageReq, user: UserDB = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def send_message(
+    conv_id: int,
+    req: SendMessageReq,
+    user: UserDB = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     res_conv = await db.execute(select(Conversation).where(Conversation.id == conv_id))
     conv = res_conv.scalars().first()
     if not conv or (conv.company_id != user.id and conv.developer_id != user.id):
         raise HTTPException(status_code=403, detail="Access denied")
-    
+
     if not req.text.strip() and not req.image_url:
         raise HTTPException(status_code=400, detail="Сообщение не может быть пустым")
-        
-    if len(req.text) > 5000:
-        raise HTTPException(status_code=400, detail="Сообщение слишком длинное (макс 5000 символов)")
 
-    msg = Message(conversation_id=conv_id, sender_id=user.id, text=req.text.strip(), image_url=req.image_url)
+    if len(req.text) > 5000:
+        raise HTTPException(
+            status_code=400, detail="Сообщение слишком длинное (макс 5000 символов)"
+        )
+
+    msg = Message(
+        conversation_id=conv_id,
+        sender_id=user.id,
+        text=req.text.strip(),
+        image_url=req.image_url,
+    )
     db.add(msg)
     await db.commit()
     await db.refresh(msg)
-    
-    await manager.broadcast(conv_id, {
-        "type": "message",
-        "data": {
-            "id": msg.id, 
-            "text": msg.text, 
-            "image_url": msg.image_url, 
-            "is_mine": False, 
-            "sender_id": user.id,
-            "created_at": msg.created_at.isoformat()
-        }
-    })
-    
+
+    await manager.broadcast(
+        conv_id,
+        {
+            "type": "message",
+            "data": {
+                "id": msg.id,
+                "text": msg.text,
+                "image_url": msg.image_url,
+                "is_mine": False,
+                "sender_id": user.id,
+                "created_at": msg.created_at.isoformat(),
+            },
+        },
+    )
+
     return {"status": "ok"}
 
 
 @router.websocket("/ws/{conv_id}")
-async def websocket_endpoint(websocket: WebSocket, conv_id: int, token: str = Query(...)):
+async def websocket_endpoint(
+    websocket: WebSocket, conv_id: int, token: str = Query(...)
+):
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         email = payload.get("sub")
@@ -241,8 +322,10 @@ async def websocket_endpoint(websocket: WebSocket, conv_id: int, token: str = Qu
         if not user:
             await websocket.close(code=1008)
             return
-            
-        res_conv = await db.execute(select(Conversation).where(Conversation.id == conv_id))
+
+        res_conv = await db.execute(
+            select(Conversation).where(Conversation.id == conv_id)
+        )
         conv = res_conv.scalars().first()
         if not conv or (conv.company_id != user.id and conv.developer_id != user.id):
             await websocket.close(code=1008)
@@ -253,10 +336,13 @@ async def websocket_endpoint(websocket: WebSocket, conv_id: int, token: str = Qu
         while True:
             data = await websocket.receive_json()
             if data.get("type") == "typing":
-                await manager.broadcast(conv_id, {
-                    "type": "typing",
-                    "user_id": user.id,
-                    "is_typing": data.get("is_typing", False)
-                })
+                await manager.broadcast(
+                    conv_id,
+                    {
+                        "type": "typing",
+                        "user_id": user.id,
+                        "is_typing": data.get("is_typing", False),
+                    },
+                )
     except WebSocketDisconnect:
         manager.disconnect(websocket, conv_id)
