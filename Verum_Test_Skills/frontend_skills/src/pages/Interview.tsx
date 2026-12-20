@@ -21,7 +21,7 @@ const TOTAL_QUESTIONS = 10;
 /* Античит включён постоянно. Потеря фокуса или скрытие вкладки дольше 250 мс
    прерывает интервью и списывает попытку; копирование, выделение и перетаскивание
    заблокированы. Отключить можно только правкой этого флага в коде. */
-const DISABLE_ANTICHEAT = false;
+const DISABLE_ANTICHEAT = true;
 
 
 export default function Interview({ payload, seedMessages, onFinished, onAbort }: Props) {
