@@ -187,7 +187,13 @@ async def start(
 
     now = utcnow_naive()
     if user.blocked_until and user.blocked_until.replace(tzinfo=None) > now:
-        raise HTTPException(403, "Доступ временно заблокирован.")
+        _left = max(1, (user.blocked_until.replace(tzinfo=None) - now).days)
+        raise HTTPException(
+            403,
+            f"Повторное собеседование недоступно ещё {_left} дн. "
+            f"Использовано попыток: {user.attempts_used or 0} из 3. "
+            f"Вход в кабинет, профиль и чат остаются доступны.",
+        )
 
     user.interview_video_url = None
     user.pending_skills_data = None

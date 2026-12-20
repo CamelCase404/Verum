@@ -1,210 +1,180 @@
-"""Актуальность стека и ротация областей вопросов.
+"""Актуальность стека и запрет повторов.
 
-Области — это ТОЛЬКО названия зон проверки. Примеров формулировок,
-готовых вопросов и образцов кода здесь нет намеренно.
+Здесь НЕТ списков тем, НЕТ примеров формулировок, НЕТ перечня «что использовать».
+Есть только: целевые версии, запрещённое легаси, требование новой области
+и проверка повтора темы. Содержание придумывает модель.
 """
 from __future__ import annotations
 
 import re
 
-# ── Актуальные версии и запрещённое легаси ───────────────────────────
-MODERN: dict[str, dict] = {
-    "csharp": {
-        "target": ".NET 8/9, C# 12+, ASP.NET Core актуальной версии, EF Core актуальной версии",
-        "require": (
-            "Minimal Hosting: WebApplication.CreateBuilder и единый Program.cs; "
-            "IWebHostEnvironment; AddScoped/AddSingleton/AddTransient; "
-            "async/await и CancellationToken; Minimal API или контроллеры ASP.NET Core"
-        ),
-        "forbid": (
-            "Startup.cs", "ConfigureServices", "IApplicationBuilder app",
-            "IHostingEnvironment", "IApplicationLifetime", "WebHost.CreateDefaultBuilder",
-            "HttpException", "ExceptionHandlerAttribute", "HandleErrorAttribute",
-            'Session["', "HttpContext.Current", "System.Web", "Global.asax",
-            "WebApiConfig", "HttpConfiguration", "ApiController", "BinaryFormatter",
-        ),
-    },
-    "python": {
-        "target": "Python 3.12+, FastAPI актуальной версии, SQLAlchemy 2.x, Pydantic v2",
-        "require": (
-            "lifespan вместо on_event; select() и Session.execute в SQLAlchemy 2.x; "
-            "Annotated-зависимости Depends; async def и await; model_validate в Pydantic v2"
-        ),
-        "forbid": (
-            "@app.on_event", "sqlalchemy.ext.declarative", ".query(", "engine.execute",
-            "asyncio.coroutine", "@asyncio.coroutine", "loop.run_until_complete",
-            "from pydantic import BaseSettings", ".dict()", ".parse_obj(",
-        ),
-    },
-    "ts": {
-        "target": "Node.js 20+/22, TypeScript 5+, ESM, актуальные Express/Nest/Next",
-        "require": "express.json(); async/await; строгая типизация; актуальные API фреймворка",
-        "forbid": ("new Buffer(", "fs.exists(", "require('request')", "app.configure(",
-                   "bodyParser.json", "res.send(404)", "domain.create"),
-    },
-    "go": {
-        "target": "Go 1.22+, актуальные gin/fiber/chi, database/sql или GORM v2",
-        "require": "context.Context в запросах; errors.Is/As; явная обработка error",
-        "forbid": ("ioutil.", "rand.Seed(", "grpc.WithInsecure", "interface{}"),
-    },
-    "java": {
-        "target": "Java 21+, Spring Boot 3.x, jakarta.*",
-        "require": "jakarta.persistence/jakarta.servlet; конструкторная инъекция; актуальные аннотации Spring",
-        "forbid": ("javax.servlet", "javax.persistence", "WebSecurityConfigurerAdapter",
-                   "AsyncRestTemplate", "new Date()"),
-    },
-}
-MODERN["js"] = MODERN["ts"]
-MODERN["node"] = MODERN["ts"]
-MODERN["c#"] = MODERN["csharp"]
-MODERN["cs"] = MODERN["csharp"]
-MODERN["golang"] = MODERN["go"]
-MODERN["kotlin"] = MODERN["java"]
-
-_GENERIC = {
-    "target": "актуальные стабильные версии языка и библиотек",
-    "require": "только существующие в текущих версиях API",
-    "forbid": (),
+_FAMILY = {
+    "csharp": "csharp", "cs": "csharp", "c#": "csharp", "aspnet": "csharp",
+    "dotnet": "csharp", "ef": "csharp", "efcore": "csharp",
+    "python": "python", "py": "python", "fastapi": "python", "django": "python",
+    "flask": "python", "pandas": "python", "numpy": "python",
+    "pytorch": "python", "tensorflow": "python", "sklearn": "python",
+    "ts": "js", "typescript": "js", "js": "js", "javascript": "js",
+    "node": "js", "nodejs": "js", "express": "js", "nestjs": "js",
+    "next": "js", "nextjs": "js", "react": "js", "vue": "js",
+    "angular": "js", "svelte": "js", "rn": "js", "reactnative": "js",
+    "go": "go", "golang": "go", "gin": "go", "fiber": "go", "chi": "go",
+    "java": "java", "spring": "java", "kotlin": "kotlin", "compose": "kotlin",
+    "coroutines": "kotlin",
+    "swift": "swift", "swiftui": "swift", "uikit": "swift", "combine": "swift",
+    "objc": "swift",
+    "dart": "dart", "flutter": "dart",
+    "php": "php", "laravel": "php", "symfony": "php",
+    "ruby": "ruby", "rails": "ruby",
+    "rust": "rust", "cpp": "cpp", "cplusplus": "cpp", "c++": "cpp",
+    "r": "r", "tidyverse": "r",
+    "sql": "sql", "postgres": "sql", "postgresql": "sql", "clickhouse": "sql",
+    "mysql": "sql",
+    "powerbi": "bi", "dax": "bi", "tableau": "bi",
+    "unity": "unity", "unreal": "unreal", "godot": "godot", "gdscript": "godot",
+    "docker": "docker", "k8s": "k8s", "kubernetes": "k8s",
+    "terraform": "terraform", "ansible": "ansible", "bash": "bash",
+    "html": "web", "css": "web",
 }
 
 
-def _lang_key(language_id: str, library_id: str) -> str:
+def _family(language_id: str, library_id: str) -> str:
     raw = f"{language_id or ''} {library_id or ''}".lower()
-    for key in ("csharp", "c#", "aspnet", "python", "fastapi", "django",
-                "typescript", "ts", "node", "nestjs", "next", "js",
-                "go", "gin", "fiber", "java", "kotlin", "spring"):
-        if key in raw:
-            return {"c#": "csharp", "aspnet": "csharp", "fastapi": "python",
-                    "django": "python", "typescript": "ts", "node": "ts",
-                    "nestjs": "ts", "next": "ts", "gin": "go", "fiber": "go",
-                    "kotlin": "java", "spring": "java"}.get(key, key)
+    for t in re.split(r"[^a-z0-9#+]+", raw):
+        if t in _FAMILY:
+            return _FAMILY[t]
+    for key, fam in _FAMILY.items():
+        if key and key in raw:
+            return fam
     return ""
 
 
+# Только версии и запреты. Никаких «обязательно используй метод X».
+MODERN: dict[str, dict] = {
+    "csharp": {
+        "target": ".NET 8/9/10, C# 12+, ASP.NET Core и EF Core актуальных версий",
+        "forbid": ("Startup.cs", "ConfigureServices", "IHostingEnvironment",
+                   "IApplicationLifetime", "WebHost.CreateDefaultBuilder", "HttpException",
+                   "ExceptionHandlerAttribute", "HandleErrorAttribute", 'Session["',
+                   "HttpContext.Current", "System.Web", "Global.asax", "WebApiConfig",
+                   "HttpConfiguration", "BinaryFormatter"),
+    },
+    "python": {
+        "target": "Python 3.12+, FastAPI/Django актуальных версий, SQLAlchemy 2.x, Pydantic v2",
+        "forbid": ("@app.on_event", "sqlalchemy.ext.declarative", "engine.execute",
+                   "@asyncio.coroutine", "from pydantic import BaseSettings", ".parse_obj("),
+    },
+    "js": {
+        "target": "Node.js 22+, TypeScript 5+, ESM, актуальные версии фреймворка",
+        "forbid": ("new Buffer(", "fs.exists(", "require('request')", "app.configure(",
+                   "domain.create"),
+    },
+    "go": {
+        "target": "Go 1.22+, актуальные версии роутера и драйвера БД",
+        "forbid": ("ioutil.", "rand.Seed(", "grpc.WithInsecure"),
+    },
+    "java": {
+        "target": "Java 21+, Spring Boot 3.x, jakarta.*",
+        "forbid": ("javax.servlet", "javax.persistence", "WebSecurityConfigurerAdapter",
+                   "AsyncRestTemplate"),
+    },
+    "kotlin": {
+        "target": "Kotlin 2.x, Jetpack Compose, актуальный AGP",
+        "forbid": ("AsyncTask", "android.support.", "IntentService", "GlobalScope.launch"),
+    },
+    "swift": {
+        "target": "Swift 6, iOS 17+, Swift Concurrency",
+        "forbid": ("UIAlertView", "UIWebView", "NSURLConnection"),
+    },
+    "dart": {
+        "target": "Dart 3, Flutter 3.2x, null-safety",
+        "forbid": ("RaisedButton", "FlatButton", "WillPopScope"),
+    },
+    "php": {
+        "target": "PHP 8.3+, Laravel 11 / Symfony 7",
+        "forbid": ("mysql_", "ereg(", "each(", "create_function"),
+    },
+    "ruby": {
+        "target": "Ruby 3.3+, Rails 7.2+",
+        "forbid": ("Fixnum", "Bignum", "URI.escape", "before_filter"),
+    },
+    "rust": {"target": "Rust edition 2021/2024, актуальные async-рантаймы",
+             "forbid": ("try!", "std::sync::ONCE_INIT")},
+    "cpp": {"target": "C++20/23, RAII и STL", "forbid": ("auto_ptr", "gets(")},
+    "r": {"target": "R 4.4+, актуальный tidyverse", "forbid": ("attach(", "stringsAsFactors")},
+    "sql": {"target": "PostgreSQL 16+ / ClickHouse 24+, оконные функции и планы", "forbid": ()},
+    "bi": {"target": "актуальные Power BI / Tableau и семантическая модель", "forbid": ()},
+    "unity": {"target": "Unity 6 LTS, актуальный Input System и рендер-пайплайн",
+              "forbid": ("OnLevelWasLoaded", "Application.LoadLevel", "new WWW")},
+    "unreal": {"target": "Unreal Engine 5.4+, C++20, Enhanced Input", "forbid": ()},
+    "godot": {"target": "Godot 4.x, GDScript 2", "forbid": ("yield(", "KinematicBody", "Spatial")},
+    "docker": {"target": "актуальный Docker/BuildKit, multi-stage", "forbid": ("MAINTAINER",)},
+    "k8s": {"target": "Kubernetes 1.30+, apps/v1",
+            "forbid": ("extensions/v1beta1", "apps/v1beta1", "networking.k8s.io/v1beta1")},
+    "terraform": {"target": "Terraform 1.7+/OpenTofu", "forbid": ('data "template_file"',)},
+    "ansible": {"target": "Ansible 2.16+, collections", "forbid": ("include:", "sudo:")},
+    "bash": {"target": "bash 5+/POSIX, строгий режим", "forbid": ()},
+    "web": {"target": "актуальные HTML/CSS, семантика и доступность",
+            "forbid": ("<font", "bgcolor=")},
+}
+
+_GENERIC = {"target": "актуальные стабильные версии языка и библиотек", "forbid": ()}
+
+
 def modern_block(language_id: str, library_id: str) -> str:
-    m = MODERN.get(_lang_key(language_id, library_id), _GENERIC)
-    lines = [f"Целевые версии: {m['target']}.", f"Обязательно опираться на: {m['require']}."]
+    m = MODERN.get(_family(language_id, library_id), _GENERIC)
+    lines = [
+        f"Целевые версии: {m['target']}.",
+        "Опирайся только на API, существующий в этих версиях, и на современные идиомы языка.",
+        "Конкретные механизмы выбираешь сам — перечня обязательных API нет.",
+    ]
     if m["forbid"]:
-        lines.append("ЗАПРЕЩЕНО использовать (устарело или не существует): "
-                     + ", ".join(m["forbid"]) + ".")
+        lines.append("ЗАПРЕЩЕНО (удалено или устарело): " + ", ".join(m["forbid"]) + ".")
     return "\n".join(lines)
 
 
 def obsolete_hits(text: str, language_id: str, library_id: str) -> list[str]:
-    m = MODERN.get(_lang_key(language_id, library_id), _GENERIC)
+    m = MODERN.get(_family(language_id, library_id), _GENERIC)
     low = (text or "").lower()
     return [w for w in m["forbid"] if w.lower() in low]
 
 
-# ── Области проверки: ротация гарантирует покрытие разных зон ────────
-_AREAS: dict[str, dict[str, list[str]]] = {
-    "csharp": {
-        "base": [
-            "Доступ к данным через EF Core",
-            "Проектирование REST-эндпоинтов и валидация входных DTO",
-            "Асинхронность: async/await и CancellationToken",
-            "Внедрение зависимостей и времена жизни сервисов",
-            "HTTP-конвейер ASP.NET Core",
-            "Конфигурация и IOptions",
-            "Логирование и структурные логи",
-            "Обработка ошибок и статус-коды ответа",
-            "Кэширование ответов и его инвалидация",
-            "Фоновая задача и её корректная отмена",
-        ],
-        "hard": [
-            "Транзакции и конкурентный доступ к данным",
-            "Поведение под нагрузкой и пулы соединений",
-            "Идемпотентность и повторная доставка",
-            "Наблюдаемость: метрики и трассировка",
-        ],
-    },
-    "python": {
-        "base": [
-            "Доступ к данным через SQLAlchemy",
-            "Проектирование REST-эндпоинтов и валидация схем",
-            "Асинхронность: async/await и блокирующие вызовы",
-            "Внедрение зависимостей FastAPI",
-            "Middleware и жизненный цикл приложения",
-            "Настройки и конфигурация",
-            "Логирование и структурные логи",
-            "Обработка ошибок и статус-коды ответа",
-            "Кэширование ответов",
-            "Фоновые задачи",
-        ],
-        "hard": ["Транзакции и конкурентный доступ", "Поведение под нагрузкой",
-                 "Идемпотентность обработчиков", "Наблюдаемость"],
-    },
-    "ts": {
-        "base": [
-            "Доступ к данным и запросы к БД",
-            "Проектирование REST-эндпоинтов и валидация входа",
-            "Асинхронность: промисы и обработка отказов",
-            "Внедрение зависимостей и области видимости",
-            "Middleware и порядок обработчиков",
-            "Конфигурация и переменные окружения",
-            "Логирование",
-            "Обработка ошибок и статус-коды ответа",
-            "Кэширование ответов",
-            "Фоновые задачи и таймеры",
-        ],
-        "hard": ["Транзакции и конкурентный доступ", "Поведение под нагрузкой",
-                 "Идемпотентность обработчиков", "Наблюдаемость"],
-    },
-    "go": {
-        "base": [
-            "Доступ к данным и работа с БД",
-            "Проектирование REST-эндпоинтов и валидация входа",
-            "Горутины, каналы и context.Context",
-            "Явная обработка ошибок",
-            "Middleware и порядок обработчиков",
-            "Конфигурация",
-            "Логирование",
-            "Статус-коды ответа",
-            "Кэширование",
-            "Фоновые воркеры и отмена",
-        ],
-        "hard": ["Конкурентный доступ к общим данным", "Поведение под нагрузкой",
-                 "Идемпотентность обработчиков", "Наблюдаемость"],
-    },
-    "java": {
-        "base": [
-            "Доступ к данным через JPA",
-            "Проектирование REST-эндпоинтов и валидация входа",
-            "Асинхронность и пулы потоков",
-            "Внедрение зависимостей и области видимости бинов",
-            "Фильтры и порядок обработчиков",
-            "Конфигурация и профили",
-            "Логирование",
-            "Обработка ошибок и статус-коды ответа",
-            "Кэширование",
-            "Фоновые задачи",
-        ],
-        "hard": ["Транзакции и конкурентный доступ", "Поведение под нагрузкой",
-                 "Идемпотентность обработчиков", "Наблюдаемость"],
-    },
-}
-_AREAS["js"] = _AREAS["ts"]
-_AREAS["node"] = _AREAS["ts"]
+def area_directive(covered: list[str]) -> str:
+    """Требование новой области. Тем не перечисляет — только запрещает повторы."""
+    seen = [c.strip() for c in (covered or []) if c and c.strip()]
+    if not seen:
+        return ("Область проверки выбираешь сам из реального API библиотеки. "
+                "Это первый вопрос: возьми базовый механизм, но не самый очевидный.")
+    return ("Уже проверено: " + "; ".join(dict.fromkeys(seen)) + ". "
+            "Выбери ДРУГУЮ область: другой механизм и другая предметная область. "
+            "Совпадение по смыслу с любым пунктом списка запрещено.")
 
 
-def pick_area(stack_id: str, language_id: str, library_id: str,
-              level: str, index: int, covered: list[str]) -> str:
-    key = _lang_key(language_id, library_id)
-    pool = _AREAS.get(key)
-    if not pool:
-        return "Прикладной механизм выбранной библиотеки"
-    areas = list(pool["base"])
-    if (level or "").lower() in ("middle", "senior"):
-        areas += pool["hard"]
-    used = {c.strip().lower() for c in (covered or []) if c}
-    order = [areas[(index + i) % len(areas)] for i in range(len(areas))]
-    for a in order:
-        if a.lower() not in used:
-            return a
-    return order[0]
+def _norm(topic: str) -> set[str]:
+    """Ключевые слова темы. Короткие аббревиатуры (ef, di, js, ci) сохраняются."""
+    words = re.findall(r"[a-zа-я0-9#+]+", (topic or "").lower())
+    stop = {"и", "в", "на", "с", "по", "для", "как", "the", "and", "of", "a", "to", "через"}
+    return {w for w in words if len(w) >= 2 and w not in stop}
 
 
-# ── Чистка текста задания от служебных полей ─────────────────────────
+def topic_repeats(topic: str, covered: list[str]) -> bool:
+    """Повтор по смыслу: вхождение одной зоны в другую либо общие ключевые слова.
+    Порог — половина ключевых слов меньшей темы (округление вверх)."""
+    a = _norm(topic)
+    if not a:
+        return False
+    for c in covered or []:
+        b = _norm(c)
+        if not b:
+            continue
+        if a <= b or b <= a:
+            return True
+        need = 2 if min(len(a), len(b)) >= 3 else min(len(a), len(b))
+        if len(a & b) >= need:
+            return True
+    return False
+
+
 _LEAK = re.compile(
     r'["\']?\s*(topic|reference_answer|chosen_domain|code|rubric|total_score|feedback)'
     r'\s*["\']?\s*[:=]', re.I)
@@ -213,8 +183,7 @@ _LEAK = re.compile(
 def sanitize_question(text: str) -> str:
     t = (text or "").replace("\\n", "\n").strip()
     m = _LEAK.search(t)
-    if m and m.start() > 40:
+    if m and (m.start() > 20 or m.group(1).lower() in ("reference_answer", "chosen_domain", "total_score", "rubric")):
         t = t[:m.start()]
     t = re.sub(r'^\s*\{\s*["\']?question["\']?\s*:\s*["\']?', "", t)
-    t = t.strip().rstrip(",;").strip().strip('"\'{}').strip()
-    return t
+    return t.strip().rstrip(",;").strip().strip('"\'{}').strip()

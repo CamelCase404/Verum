@@ -13,7 +13,7 @@ from app.prompts import (
 from app.gigachat_client import ask_chat
 from app.routers.interview_constants import STAGE_NAMES
 from app.routers.interview_topics import (
-    modern_block, obsolete_hits, pick_area, sanitize_question,
+    modern_block, obsolete_hits, area_directive, topic_repeats, sanitize_question,
 )
 
 
@@ -526,7 +526,8 @@ def _repair_question(stage: int, q: dict, it) -> dict:
         q["code"] = ""
     else:
         code = (q.get("code") or "").strip()
-        if len(code) < 40:
+        _lines = len([l for l in code.splitlines() if l.strip()])
+        if len(code) < 200 or _lines < (8 if stage == 1 else 6):
             _fb = _junior_fallback if (it.level or "").lower() == "junior" else _fallback_code
             code = _fb(it.language_id, getattr(it, "library_id", ""), stage)
             print(f"ℹ️ stage {stage}: code восстановлен резервным сниппетом ({len(code)} симв.)")
@@ -589,9 +590,7 @@ async def _generate_pure_question(stage: int, it) -> dict:
         for t in it.turns if t.role == "assistant"
     ]
     _covered_areas = [c for c in _covered_areas if c]
-    _area = pick_area(it.stack_id, it.language_id,
-                      getattr(it, "library_id", "") or "",
-                      it.level, _qnum, _covered_areas)
+    _area = area_directive(_covered_areas)
     _modern = modern_block(it.language_id, getattr(it, "library_id", "") or "")
     sys_prompt = SYSTEM_GENERATOR.format(
         level=it.level,
@@ -650,10 +649,23 @@ async def _generate_pure_question(stage: int, it) -> dict:
 
             if "code" in parsed:
                 parsed["code"] = _strip_hint_comments(_clean_code(parsed["code"]))
-            parsed["reference_answer"] = parsed.get("reference_answer", "")
+            _topic = (parsed.get("topic") or "").strip()[:120]
+            if not _topic:
+                _topic = " ".join((parsed.get("question") or "").split()[:6])[:120]
+            parsed["reference_answer"] = (parsed.get("reference_answer") or "").strip()
+            if len(parsed["reference_answer"]) < 60:
+                if attempt < 4:
+                    print(f"⚠️ attempt {attempt+1}: пустой эталон (ref_len={len(parsed['reference_answer'])})")
+                    continue
+                parsed["reference_answer"] = (
+                    f"Ответ обязан раскрыть: {_topic}. "
+                    "Ожидается: входные и выходные данные, границы задачи, обработка ошибок, "
+                    "способ проверки корректности результата."
+                )
+                print("ℹ️ эталон восстановлен из темы вопроса")
             parsed["question"] = sanitize_question(parsed.get("question", ""))
-            parsed["chosen_domain"] = _area
-            parsed["topic"] = _area
+            parsed["chosen_domain"] = _topic
+            parsed["topic"] = _topic
 
             q_len = len((parsed.get("question") or "").strip())
             if q_len < 60:
@@ -663,9 +675,12 @@ async def _generate_pure_question(stage: int, it) -> dict:
                 break
 
             needs_code = stage in (1, 2)
-            code_len = len((parsed.get("code") or "").strip())
-            if needs_code and code_len < 40 and attempt < 4:
-                print(f"⚠️ attempt {attempt+1}: stage {stage} без кода (code_len={code_len})")
+            _code_txt = (parsed.get("code") or "").strip()
+            code_len = len(_code_txt)
+            code_lines = len([l for l in _code_txt.splitlines() if l.strip()])
+            _min_lines = 8 if stage == 1 else 6
+            if needs_code and (code_len < 200 or code_lines < _min_lines) and attempt < 4:
+                print(f"⚠️ attempt {attempt+1}: stage {stage} код-огрызок (len={code_len}, lines={code_lines}, нужно ≥{_min_lines})")
                 continue
 
             if attempt < 2:
@@ -679,15 +694,18 @@ async def _generate_pure_question(stage: int, it) -> dict:
                     print(f"⚠️ attempt {attempt+1}: stage 2 без совета ИИ")
                     continue
 
+            if _topic and topic_repeats(_topic, _covered_areas) and attempt < 4:
+                print(f"⚠️ attempt {attempt+1}: тема повторяется ({_topic}) — перегенерация")
+                continue
             _blob = " ".join(str(parsed.get(k) or "") for k in ("question", "code", "reference_answer"))
             _legacy = obsolete_hits(_blob, it.language_id, getattr(it, "library_id", "") or "")
             if _legacy and attempt < 4:
                 print(f"⚠️ attempt {attempt+1}: устаревший API {_legacy[:3]} — перегенерация")
                 continue
             q = _repair_question(stage, parsed, it)
-            q["topic"] = _area
-            q["chosen_domain"] = _area
-            print(f"🎯 stage={stage} area={_area}")
+            q["topic"] = _topic
+            q["chosen_domain"] = _topic
+            print(f"🎯 stage={stage} topic={_topic}")
 
             # Проверка сложности для Junior
 
@@ -737,6 +755,36 @@ async def _generate_pure_question(stage: int, it) -> dict:
     return fallback_by_stage.get(stage, fallback_by_stage[0])
 
 
+def _rubric_score(items) -> int | None:
+    """Балл из рубрики. Обрезанная рубрика нормируется на max_points,
+    иначе неполный список занижает оценку в разы."""
+    aw = mx = 0
+    for c in items or []:
+        if not isinstance(c, dict):
+            continue
+        try:
+            aw += int(c.get("awarded", 0) or 0)
+            mx += int(c.get("max_points", 0) or 0)
+        except (TypeError, ValueError):
+            continue
+    if mx > 0:
+        return max(0, min(100, round(aw / mx * 100)))
+    return max(0, min(100, aw)) if aw > 0 else None
+
+
+def _rubric_from_text(raw: str) -> int | None:
+    """Пары max_points/awarded из обрезанного JSON → нормированный балл."""
+    pairs = re.findall(r'"max_points"\s*:\s*(\d+)\s*,\s*"awarded"\s*:\s*(\d+)', raw)
+    if pairs:
+        mx = sum(int(a) for a, _ in pairs)
+        aw = sum(int(b) for _, b in pairs)
+        if mx > 0:
+            return max(0, min(100, round(aw / mx * 100)))
+    got = [int(x) for x in re.findall(r'"awarded"\s*:\s*(\d+)', raw)]
+    tot = sum(got)
+    return tot if 0 < tot <= 100 else None
+
+
 async def _evaluate_answer(
     stage: int, it, question: str, answer: str, is_skip: bool
 ) -> int:
@@ -765,6 +813,9 @@ async def _evaluate_answer(
 
     clean_history = [{"role": t.role, "content": t.content} for t in it.turns]
     raw = (await ask_chat(sys_prompt, clean_history, prompt, temperature=0.4)).strip()
+    if '"criterion"' in raw and '"rubric"' not in raw:
+        raw = '{"rubric": [' + raw.strip().lstrip("[").rstrip("]").rstrip(",") + "]}"
+        print("ℹ️ оценщик вернул голый массив рубрик — обёрнут в rubric")
     parsed = _parse_json(raw)
 
     # ── Попытка 1: total_score из JSON ──
@@ -776,18 +827,11 @@ async def _evaluate_answer(
             pass
 
     # ── Попытка 2: сумма awarded из rubric[] ──
-    if parsed and "rubric" in parsed and isinstance(parsed["rubric"], list):
-        try:
-            total = sum(
-                int(c.get("awarded", 0))
-                for c in parsed["rubric"]
-                if isinstance(c, dict)
-            )
-            if total > 0:
-                print(f"ℹ️ score из rubric (total_score отсутствовал): {total}")
-                return max(0, min(100, total))
-        except (ValueError, TypeError):
-            pass
+    if parsed and isinstance(parsed.get("rubric"), list):
+        _sc = _rubric_score(parsed["rubric"])
+        if _sc is not None:
+            print(f"ℹ️ score из rubric (нормировка на max_points): {_sc}")
+            return _sc
 
     # ── Попытка 3: regex — число после "total_score" ──
     m = re.search(r'"total_score"\s*:\s*(\d+)', raw)
@@ -797,12 +841,10 @@ async def _evaluate_answer(
         return max(0, min(100, score))
 
     # ── Попытка 3.5: сумма awarded из обрезанного rubric ──
-    awarded = re.findall(r'"awarded"\s*:\s*(\d+)', raw)
-    if awarded:
-        _tot = sum(int(x) for x in awarded)
-        if 0 < _tot <= 100:
-            print(f"ℹ️ score из обрезанного rubric (сумма awarded): {_tot}")
-            return _tot
+    _sc = _rubric_from_text(raw)
+    if _sc is not None:
+        print(f"ℹ️ score из обрезанного rubric (нормировка): {_sc}")
+        return _sc
 
     # ── Попытка 4: любое число 15-100 рядом со словом score/балл ──
     m = re.search(r'(?:score|балл|оценк)[^\d]{0,20}(\d{2,3})', raw, re.I)
@@ -830,12 +872,10 @@ async def _evaluate_answer(
                 sc2 = int(m2.group(1))
                 print(f"ℹ️ score regex после повтора: {sc2}")
                 return max(0, min(100, sc2))
-            aw2 = re.findall(r'"awarded"\s*:\s*(\d+)', raw2)
-            if aw2:
-                t2 = sum(int(x) for x in aw2)
-                if 0 < t2 <= 100:
-                    print(f"ℹ️ score rubric после повтора: {t2}")
-                    return t2
+            _sc2 = _rubric_from_text(raw2)
+            if _sc2 is not None:
+                print(f"ℹ️ score rubric после повтора (нормировка): {_sc2}")
+                return _sc2
         except Exception as _e2:
             print(f"⚠️ повтор оценщика не удался: {_e2}")
     # ── Фоллбэк: НЕ ставим 0 за содержательный ответ! ──

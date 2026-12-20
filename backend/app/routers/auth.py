@@ -43,7 +43,19 @@ from ..interview_store import get as get_interview
 from ..interview_store import save as save_interview
 from ..schemas import Token, UpdateProfileReq, UserProfile, UserRegister
 
-limiter = Limiter(key_func=get_remote_address)
+def _client_key(request: Request) -> str:
+    """Реальный IP клиента за nginx/docker: иначе все пользователи получают
+    один IP шлюза и делят общий лимит запросов."""
+    xff = request.headers.get("x-forwarded-for", "")
+    if xff:
+        return xff.split(",")[0].strip()
+    xri = request.headers.get("x-real-ip", "")
+    if xri:
+        return xri.strip()
+    return get_remote_address(request)
+
+
+limiter = Limiter(key_func=_client_key)
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
