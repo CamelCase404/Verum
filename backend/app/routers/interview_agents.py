@@ -12,6 +12,9 @@ from app.prompts import (
 
 from app.gigachat_client import ask_chat
 from app.routers.interview_constants import STAGE_NAMES
+from app.routers.interview_topics import (
+    modern_block, obsolete_hits, pick_area, sanitize_question,
+)
 
 
 def _get_history(it) -> list[dict]:
@@ -246,7 +249,6 @@ def _clean_code(code: str) -> str:
     return code.strip()
 
 
-
 _HINT_WORDS = (
     "bug", "error", "fixme", "todo", "hack", "xxx",
     "баг", "ошибк", "проблем", "неверн", "возможн", "гипотетическ",
@@ -272,17 +274,18 @@ def _strip_hint_comments(code: str) -> str:
     return "\n".join(out)
 
 
-
 def _is_too_complex_for_junior(question: str) -> bool:
-    """Проверяет, не слишком ли сложен вопрос для Junior."""
-    q = question.lower()
-    complex_markers = [
-        "гонк", "race condition", "транзакц", "transaction", "консистентн",
-        "деградаци", "нагрузк", "trade-off", "инвариант", "распределён",
-        "параллельн", "конкурентн", "оптимиз", "скрытый баг", "найдите дефект",
-        "диагностир", "первопричин", "cascade", "circuit breaker",
-    ]
-    return any(marker in q for marker in complex_markers)
+    """Только продвинутые концепции. Тип задания (найти дефект,
+    диагностировать инцидент) сложностью НЕ считается."""
+    q = (question or "").lower()
+    advanced = (
+        "гонк", "race condition", "deadlock", "транзакц", "transaction",
+        "консистентн", "распределён", "distributed", "circuit breaker",
+        "обратное давление", "backpressure", "инвариант", "шард", "sharding",
+        "outbox", "идемпотентн", "под нагрузк", "p99", "rps",
+    )
+    return any(w in q for w in advanced)
+
 
 def _has_ai_advice(question: str) -> bool:
     """Проверяет, есть ли в вопросе совет ИИ-ассистента (обязательно для stage 2)."""
@@ -459,6 +462,59 @@ def _fallback_reference(lang: str, lib: str, stage: int) -> str:
             "Фикс: итерация по копии или list-comprehension с фильтрацией + блокировка/очередь.")
 
 
+def _junior_fallback(lang: str, lib: str, stage: int) -> str:
+    l = (lang or "").lower()
+    lb = (lib or "").lower()
+    if stage == 2:
+        return (
+            "fail: Microsoft.AspNetCore.Server.Kestrel[13]\n"
+            "      An unhandled exception was thrown by the application.\n"
+            "      System.InvalidOperationException: Unable to resolve service for type\n"
+            "      'App.Services.IOrderReader' while attempting to activate 'App.Endpoints.OrdersEndpoint'.\n"
+            "warn: App.Endpoints.OrdersEndpoint[0] GET /orders returned 500 for 100% of requests\n"
+            "info: Microsoft.Hosting.Lifetime[0] Application started. Hosting environment: Production\n"
+            "info: App[0] Release 2024.11 rolled out 4 minutes ago"
+        )
+    if "csharp" in l or "aspnet" in lb or l in ("cs", "c#"):
+        return (
+            "using Microsoft.EntityFrameworkCore;\n"
+            "\n"
+            "var builder = WebApplication.CreateBuilder(args);\n"
+            "builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(cs));\n"
+            "builder.Services.AddSingleton<OrderCache>();\n"
+            "var app = builder.Build();\n"
+            "\n"
+            "app.MapGet(\"/orders/count\", async (OrderCache cache, CancellationToken ct) =>\n"
+            "    Results.Ok(await cache.CountAsync(ct)));\n"
+            "\n"
+            "app.Run();\n"
+            "\n"
+            "class OrderCache\n"
+            "{\n"
+            "    private readonly AppDbContext _db;\n"
+            "    public OrderCache(AppDbContext db) => _db = db;\n"
+            "    public Task<int> CountAsync(CancellationToken ct) => _db.Orders.CountAsync(ct);\n"
+            "}"
+        )
+    return _fallback_code(lang, lib, stage)
+
+
+def _junior_reference(lang: str, lib: str, stage: int) -> str:
+    l = (lang or "").lower()
+    lb = (lib or "").lower()
+    if stage == 2:
+        return ("Первопричина — сервис IOrderReader не зарегистрирован в контейнере DI, "
+                "поэтому эндпоинт не активируется и отдаёт 500. Совет перезапустить процесс "
+                "не устраняет причину. Фикс: зарегистрировать реализацию через AddScoped "
+                "и проверить регистрацию на старте.")
+    if "csharp" in l or "aspnet" in lb or l in ("cs", "c#"):
+        return ("OrderCache зарегистрирован как Singleton и принимает AppDbContext со Scoped-временем "
+                "жизни — captive dependency: контекст живёт дольше запроса, состояние устаревает, "
+                "при валидации областей видимости DI бросает исключение. Фикс: сделать OrderCache "
+                "Scoped либо создавать IServiceScopeFactory-область на каждый вызов.")
+    return _fallback_reference(lang, lib, stage)
+
+
 def _repair_question(stage: int, q: dict, it) -> dict:
     """Гарантирует инварианты этапа: текст под задачу этапа и непустой code на 1/2."""
     text = (q.get("question") or "").strip()
@@ -471,9 +527,11 @@ def _repair_question(stage: int, q: dict, it) -> dict:
     else:
         code = (q.get("code") or "").strip()
         if len(code) < 40:
-            code = _fallback_code(it.language_id, getattr(it, "library_id", ""), stage)
+            _fb = _junior_fallback if (it.level or "").lower() == "junior" else _fallback_code
+            code = _fb(it.language_id, getattr(it, "library_id", ""), stage)
             print(f"ℹ️ stage {stage}: code восстановлен резервным сниппетом ({len(code)} симв.)")
-            q["reference_answer"] = _fallback_reference(it.language_id, getattr(it, "library_id", ""), stage)
+            _fr = _junior_reference if (it.level or "").lower() == "junior" else _fallback_reference
+            q["reference_answer"] = _fr(it.language_id, getattr(it, "library_id", ""), stage)
             q["chosen_domain"] = "Резервный кейс"
             if stage == 1:
                 text = ("Найдите скрытый дефект в приведённом коде: укажите нарушенный контракт, "
@@ -515,23 +573,34 @@ async def _generate_pure_question(stage: int, it) -> dict:
             f"(стек {it.stack_id}, уровень {it.level}). Какие API взять — реши сам. "
             f"Ровно один скрытый баг в способе использования {_libs}, а не в синтаксисе языка. "
             f"Код в поле code, без комментариев-подсказок."
-            + (f" ДЛЯ JUNIOR: баг должен быть очевидным (неправильный метод, опечатка в API), не гонки и не транзакции." if it.level.lower() == "junior" else "")
+            + (f" ДЛЯ JUNIOR: дефект простой и однозначный, в способе использования API, без гонок и транзакций." if it.level.lower() == "junior" else "")
         ),
         2: (
             f"Авария внутри механики {_libs} ({it.language_id}, стек {it.stack_id}). "
             f"Механику выбери сам. Логи 12-20 строк с именами модулей {_libs} в поле code. "
             f"В question — вредный совет ИИ, который надо опровергнуть."
-            + (f" ДЛЯ JUNIOR: простая авария (null pointer, неправильный формат данных), не распределённые системы." if it.level.lower() == "junior" else "")
+            + (f" ДЛЯ JUNIOR: авария простая и однозначная, без распределённых систем." if it.level.lower() == "junior" else "")
         ),
     }
     stage_hints = stage_hint.get(stage, "")
 
+    _covered_areas = [
+        (getattr(t, "reference_data", None) or {}).get("chosen_domain", "")
+        for t in it.turns if t.role == "assistant"
+    ]
+    _covered_areas = [c for c in _covered_areas if c]
+    _area = pick_area(it.stack_id, it.language_id,
+                      getattr(it, "library_id", "") or "",
+                      it.level, _qnum, _covered_areas)
+    _modern = modern_block(it.language_id, getattr(it, "library_id", "") or "")
     sys_prompt = SYSTEM_GENERATOR.format(
         level=it.level,
         langs=it.language_id,
         stack=it.stack_id,
         libs=_lib_cur or "стандартная библиотека",
         stage_desc=stage_desc,
+        modern=_modern,
+        area=_area,
     )
 
     # История БЕЗ used_domains — просто вопросы и оценки
@@ -582,7 +651,9 @@ async def _generate_pure_question(stage: int, it) -> dict:
             if "code" in parsed:
                 parsed["code"] = _strip_hint_comments(_clean_code(parsed["code"]))
             parsed["reference_answer"] = parsed.get("reference_answer", "")
-            parsed["chosen_domain"] = parsed.get("topic", "")
+            parsed["question"] = sanitize_question(parsed.get("question", ""))
+            parsed["chosen_domain"] = _area
+            parsed["topic"] = _area
 
             q_len = len((parsed.get("question") or "").strip())
             if q_len < 60:
@@ -608,7 +679,15 @@ async def _generate_pure_question(stage: int, it) -> dict:
                     print(f"⚠️ attempt {attempt+1}: stage 2 без совета ИИ")
                     continue
 
+            _blob = " ".join(str(parsed.get(k) or "") for k in ("question", "code", "reference_answer"))
+            _legacy = obsolete_hits(_blob, it.language_id, getattr(it, "library_id", "") or "")
+            if _legacy and attempt < 4:
+                print(f"⚠️ attempt {attempt+1}: устаревший API {_legacy[:3]} — перегенерация")
+                continue
             q = _repair_question(stage, parsed, it)
+            q["topic"] = _area
+            q["chosen_domain"] = _area
+            print(f"🎯 stage={stage} area={_area}")
 
             # Проверка сложности для Junior
 
