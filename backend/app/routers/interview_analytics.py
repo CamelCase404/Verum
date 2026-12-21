@@ -1,29 +1,63 @@
 from __future__ import annotations
 
 import logging
+import time
 
-logger = logging.getLogger(__name__)
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
 from ..auth import UserDB, get_current_user
-from ..gigachat_client import ask_chat
 from ..interview_store import get
 from ..prompts import SYSTEM_REPORT, SYSTEM_SKILL_REPORT
 from ..schemas import ReportResponse, SkillComment, StageScore
 from .auth import limiter
-from .interview_agents import _get_history, _parse_json
-from .interview_constants import STAGE0_QUESTIONS, STAGE1_QUESTIONS
+from .interview_agents import _ask_json, _get_history
+from .interview_constants import (
+    STAGE0_QUESTIONS,
+    STAGE1_QUESTIONS,
+    STAGE_NAMES,
+)
+
+logger = logging.getLogger(__name__)
 
 router_analytics = APIRouter()
 
-_GAP_HINTS = {
-    "Архитектурное мышление": "Архитектура: разберите границы компонентов и trade-offs на 2-3 реальных кейсах (очереди vs синхронные вызовы, границы транзакций); потренируйтесь объяснять выбор письменно.",
-    "Понимание кода": "Понимание кода: возьмите 3-5 сниппетов AI-кода с скрытыми дефектами контрактов библиотек, найдите баг и объясните нарушенный инвариант; сверяйтесь с документацией API.",
-    "Работа с ИИ": "Prompting: тренируйте ТЗ для ИИ-копилота по схеме вход/выход/ограничения/проверка результата; сравнивайте генерации по чек-листу edge cases.",
-    "Адаптивность": "Диагностика аварий: разберите реальные stacktrace и логи пулов/таймаутов, учитесь выводить первопричину из логов и критиковать советы ИИ.",
-    "Soft Skills": "Коммуникация: структурируйте ответы по схеме «проблема → причина → решение → проверка», избегайте обрывочных формулировок.",
-}
+_REPORT_CACHE: dict[str, tuple[float, ReportResponse]] = {}
+_REPORT_TTL_SECONDS = 6 * 3600
+
+_REQUIRED_SKILLS = (
+    "architecture",
+    "code_understanding",
+    "prompting",
+    "adaptability",
+    "soft_skills",
+)
+
+_REPORT_SCHEMA_HINT = (
+    '{"summary":"...","stages":[{"stage":0,"stage_name":"AI-Driven Prompting",'
+    '"score":0,"evidence":["..."],"gaps":["..."]},'
+    '{"stage":1,"stage_name":"Ревью ИИ-кода","score":0,'
+    '"evidence":["..."],"gaps":["..."]},'
+    '{"stage":2,"stage_name":"Стресс-тест","score":0,'
+    '"evidence":["..."],"gaps":["..."]}],'
+    '"strengths":["..."],"gaps":["..."],'
+    '"recommendation":"hire|no_hire|insufficient_evidence",'
+    '"competency_architecture":0,"competency_code_understanding":0,'
+    '"competency_prompting":0,"competency_adaptability":0,'
+    '"competency_soft_skills":0,"total_score_100":0,'
+    '"final_grade":"Junior|Middle|Senior|Reject"}'
+)
+
+_SKILL_SCHEMA_HINT = (
+    '{"skill_comments":[{"skill":"architecture","score":0,'
+    '"comment":"...","verdict":"strong|ok|weak"},'
+    '{"skill":"code_understanding","score":0,"comment":"...","verdict":"ok"},'
+    '{"skill":"prompting","score":0,"comment":"...","verdict":"ok"},'
+    '{"skill":"adaptability","score":0,"comment":"...","verdict":"ok"},'
+    '{"skill":"soft_skills","score":0,"comment":"...","verdict":"ok"}],'
+    '"top_strengths":["...","..."],"top_gaps":["...","..."],'
+    '"ai_resume":"..."}'
+)
 
 
 def _flatten_items(v):
@@ -78,46 +112,17 @@ def _flatten_items(v):
     return out
 
 
-_SKILL_TEXT = {
-    "architecture": {
-        "strong": "Уверенно выделяет границы компонентов и обосновывает выбор через trade-offs; аргументация опирается на ограничения по данным и нагрузке.",
-        "ok": "Структуру решения видит, но обоснование выбора поверхностное: не хватает учёта границ транзакций и поведения под нагрузкой.",
-        "weak": "Описывает реализацию вместо архитектурного решения: границы ответственности компонентов и альтернативы не разбирает.",
-    },
-    "code_understanding": {
-        "strong": "Точно локализует дефект в чужом коде, называет нарушенный контракт библиотеки и предлагает корректный патч.",
-        "ok": "Направление проблемы находит, но причину формулирует общими словами; контракт API проверяет не всегда.",
-        "weak": "Дефект не локализует: рассуждает о симптомах, не сверяясь с контрактами и порядком вызовов библиотеки.",
-    },
-    "prompting": {
-        "strong": "Пишет ТЗ для ИИ-копилота с явными входами/выходами, ограничениями и способом проверки результата.",
-        "ok": "Требования формулирует, но edge cases и критерии приёмки проработаны частично — генерация останется неоднозначной.",
-        "weak": "Промпт сводится к пересказу задачи: нет ограничений, форматов данных и проверки корректности результата.",
-    },
-    "adaptability": {
-        "strong": "Выводит первопричину из логов, отсекает вредный совет ИИ и предлагает системное решение с проверяемым эффектом.",
-        "ok": "Диагноз ставит верно, но системное решение подменяет точечной заплаткой; совет ИИ критикует без разбора причины.",
-        "weak": "По логам первопричину не выводит; принимает рекомендацию ИИ без проверки её влияния на инцидент.",
-    },
-    "soft_skills": {
-        "strong": "Излагает по схеме проблема → причина → решение → проверка; сложные вещи объясняет ясно и без потери деталей.",
-        "ok": "Мысль прослеживается, но структура ответа рыхлая: часть выводов приходится домысливать ревьюеру.",
-        "weak": "Ответы обрывочные и несвязные: позицию защитить сложно, терминология используется неточно.",
-    },
-}
-
-
 class _Report(BaseModel):
     @field_validator("strengths", "gaps", mode="before")
     @classmethod
     def _norm_report_lists(cls, v):
         return _flatten_items(v)
 
-    summary: str = "Резюме отсутствует."
+    summary: str = ""
     stages: list[StageScore] = Field(default_factory=list)
     strengths: list[str] = Field(default_factory=list)
     gaps: list[str] = Field(default_factory=list)
-    recommendation: str = "insufficient_evidence"
+    recommendation: str = ""
     competency_architecture: int | None = None
     competency_code_understanding: int | None = None
     competency_prompting: int | None = None
@@ -136,7 +141,7 @@ class _SkillReport(BaseModel):
     skill_comments: list[SkillComment] = Field(default_factory=list)
     top_strengths: list[str] = Field(default_factory=list)
     top_gaps: list[str] = Field(default_factory=list)
-    ai_resume: str | None = None
+    ai_resume: str = ""
 
 
 def _turn_stage(turns: list, user_turn_index: int) -> int:
@@ -154,47 +159,14 @@ def _turn_stage(turns: list, user_turn_index: int) -> int:
     return stage
 
 
-@router_analytics.get("/{interview_id}/report", response_model=ReportResponse)
-@limiter.limit("10/minute")
-async def report(
-    interview_id: str, request: Request, user: UserDB = Depends(get_current_user)
-) -> ReportResponse:
-    it = await get(interview_id)
-    if not it or (it.user_id is not None and it.user_id != user.id):
-        raise HTTPException(404, "interview not found")
-    if not it.finished:
-        raise HTTPException(409, "interview is not finished")
-
-    if it.rejected:
-        return ReportResponse(
-            interview_id=it.id,
-            job_id=it.job_id,
-            level=it.level,
-            stack_id=it.stack_id,
-            language_id=it.language_id,
-            summary="Интервью было прервано или кандидат дисквалифицирован.",
-            stages=[],
-            strengths=[],
-            gaps=[it.reject_reason or "Нарушение правил платформы"],
-            recommendation="no_hire",
-            competency_architecture=0,
-            competency_code_understanding=0,
-            competency_prompting=0,
-            competency_adaptability=0,
-            competency_soft_skills=0,
-            total_score_100=0,
-            final_grade="Reject",
-            rejected=True,
-            reject_reason=it.reject_reason,
-        )
-
+def _compute_metrics(it) -> dict:
     user_turns = [t for t in it.turns if t.role == "user"]
     total_answers = len(user_turns)
     skips = sum(1 for t in user_turns if t.content == "Кандидат пропустил вопрос.")
     all_scores = [getattr(t, "score", None) for t in user_turns]
     valid_scores = [sc for sc in all_scores if sc is not None]
     avg_score = (
-        (sum([sc if sc is not None else 0 for sc in all_scores]) / len(all_scores))
+        sum((sc if sc is not None else 0) for sc in all_scores) / len(all_scores)
         if valid_scores
         else 0
     )
@@ -212,110 +184,13 @@ async def report(
     avg_s2 = stage_avg([2])
     total = int(round(avg_score))
     soft = total
-    arch_c = [v for _, v in [(0, avg_s0), (2, avg_s2)] if v != -1]
-    arch = int(sum(arch_c) / len(arch_c)) if arch_c else 0
+    arch_values = [v for v in (avg_s0, avg_s2) if v != -1]
+    arch = int(sum(arch_values) / len(arch_values)) if arch_values else 0
     code = avg_s1 if avg_s1 != -1 else 0
-    prompt_c = [v for _, v in [(0, avg_s0)] if v != -1]
-    prompting = int(sum(prompt_c) / len(prompt_c)) if prompt_c else 0
+    prompting = avg_s0 if avg_s0 != -1 else 0
     adapt = avg_s2 if avg_s2 != -1 else 0
 
-    if total_answers > 0 and (skips == total_answers or (skips / total_answers) >= 0.5):
-        reason = (
-            "Все вопросы пропущены."
-            if skips == total_answers
-            else f"Пропущено {skips} из {total_answers} вопросов."
-        )
-        return ReportResponse(
-            interview_id=it.id,
-            job_id=it.job_id,
-            level=it.level,
-            stack_id=it.stack_id,
-            language_id=it.language_id,
-            summary=reason,
-            stages=[],
-            strengths=[],
-            gaps=["Кандидат пропустил критическую часть вопросов."],
-            recommendation="no_hire",
-            competency_architecture=0,
-            competency_code_understanding=0,
-            competency_prompting=0,
-            competency_adaptability=0,
-            competency_soft_skills=0,
-            total_score_100=0,
-            final_grade="Reject",
-            rejected=True,
-            reject_reason=reason,
-        )
-    fallback_stages = [
-        StageScore(
-            stage=0,
-            stage_name="AI-Driven Prompting",
-            score=max(0, avg_s0),
-            evidence=["Ответы зафиксированы."],
-            gaps=[],
-        ),
-        StageScore(
-            stage=1,
-            stage_name="Ревью ИИ-кода",
-            score=max(0, avg_s1),
-            evidence=["Ответы зафиксированы."],
-            gaps=[],
-        ),
-        StageScore(
-            stage=2,
-            stage_name="Стресс-тест",
-            score=max(0, avg_s2),
-            evidence=["Ответы зафиксированы."],
-            gaps=[],
-        ),
-    ]
-    history = _get_history(it)
-    ai_user = f"Уровень: {it.level}. Стек: {it.stack_id}. Языки: {it.language_id}.\nСформируй отчёт строго по схеме JSON."
-    parsed = None
-    try:
-        raw = await ask_chat(
-            SYSTEM_REPORT.replace("{level}", str(it.level)), history, ai_user
-        )
-        parsed = _Report.model_validate(_parse_json(raw))
-        parsed.stages = fallback_stages
-    except Exception as e:
-        print(f"⚠️ SYSTEM_REPORT упал: {e}")
-    if parsed is None:
-        _strengths, _gaps = [], []
-        for name, v in [
-            ("Архитектурное мышление", arch),
-            ("Понимание кода", code),
-            ("Работа с ИИ", prompting),
-            ("Адаптивность", adapt),
-            ("Soft Skills", soft),
-        ]:
-            if v >= 70:
-                _strengths.append(name)
-            elif v < 40:
-                _gaps.append(_GAP_HINTS.get(name, name))
-        if len(_gaps) < 2:
-            _lowest = sorted(
-                [
-                    ("Архитектурное мышление", arch),
-                    ("Понимание кода", code),
-                    ("Работа с ИИ", prompting),
-                    ("Адаптивность", adapt),
-                    ("Soft Skills", soft),
-                ],
-                key=lambda kv: kv[1],
-            )[:2]
-            for _nm, _vv in _lowest:
-                _h = _GAP_HINTS.get(_nm, _nm)
-                if _h not in _gaps:
-                    _gaps.append(_h)
-        parsed = _Report(
-            summary=f"Кандидат показал общий балл {total}/100. Сильные стороны: {', '.join(_strengths) if _strengths else 'не выявлены'}. Зоны роста: {', '.join(_gaps) if _gaps else 'не выявлены'}.",
-            stages=fallback_stages,
-            strengths=_strengths or ["Ответы зафиксированы в системе."],
-            gaps=_gaps or [_GAP_HINTS["Понимание кода"], _GAP_HINTS["Работа с ИИ"]],
-            recommendation="insufficient_evidence",
-        )
-    initial_level = it.level.lower()
+    initial_level = (it.level or "").lower()
     grade = (
         "Reject"
         if total < 15
@@ -325,70 +200,34 @@ async def report(
         grade = "Junior"
     elif initial_level == "middle" and grade == "Senior":
         grade = "Middle"
-    skill_parsed = None
-    try:
-        skill_user = (
-            f"Уровень: {it.level}. Итоговый балл: {total}/100. Грейд: {grade}.\n"
-            f"Покомпонентные оценки: architecture={arch}, code_understanding={code}, "
-            f"prompting={prompting}, adaptability={adapt}, soft_skills={soft}.\n"
-            f"Сформируй skill_comments строго по JSON-схеме."
-        )
-        raw_skill = await ask_chat(SYSTEM_SKILL_REPORT, history, skill_user)
-        skill_parsed = _SkillReport.model_validate(_parse_json(raw_skill))
-    except Exception:
-        pass
-    if skill_parsed is None:
 
-        def _mk(sk, v):
-            vd = "strong" if v >= 75 else "ok" if v >= 40 else "weak"
-            txt = _SKILL_TEXT.get(sk, {}).get(
-                vd, "Оценка сформирована по ответам кандидата."
-            )
-            return SkillComment(skill=sk, score=v, comment=txt, verdict=vd)
+    return {
+        "total_answers": total_answers,
+        "skips": skips,
+        "avg_s0": avg_s0,
+        "avg_s1": avg_s1,
+        "avg_s2": avg_s2,
+        "stage_scores": {
+            0: max(0, avg_s0),
+            1: max(0, avg_s1),
+            2: max(0, avg_s2),
+        },
+        "total": total,
+        "soft": soft,
+        "arch": arch,
+        "code": code,
+        "prompting": prompting,
+        "adapt": adapt,
+        "grade": grade,
+    }
 
-        skill_parsed = _SkillReport(
-            skill_comments=[
-                _mk("architecture", arch),
-                _mk("code_understanding", code),
-                _mk("prompting", prompting),
-                _mk("adaptability", adapt),
-                _mk("soft_skills", soft),
-            ],
-            top_strengths=parsed.strengths[:2],
-            top_gaps=parsed.gaps[:2],
-            ai_resume=(
-                f"Специалист уровня {grade}, общий балл {total}/100. "
-                f"Сильнее всего: {', '.join(parsed.strengths[:2]) or 'базовые навыки'}. "
-                f"Зона роста: {', '.join(parsed.gaps[:2]) or 'больше практики'}. "
-                f"На рынке закрывает задачи своего грейда; сложные архитектурные решения пока требуют ревью."
-            ),
-        )
-    if not parsed.strengths:
-        parsed.strengths = [
-            sc.skill.replace("_", " ").title()
-            for sc in skill_parsed.skill_comments
-            if sc.verdict == "strong"
-        ] or ["Базовое понимание кода"]
-    if not parsed.gaps:
-        parsed.gaps = [
-            sc.comment for sc in skill_parsed.skill_comments if sc.verdict == "weak"
-        ][:3] or [_GAP_HINTS["Понимание кода"], _GAP_HINTS["Работа с ИИ"]]
-    if not skill_parsed.top_strengths:
-        skill_parsed.top_strengths = parsed.strengths[:2]
-    if not skill_parsed.top_gaps:
-        skill_parsed.top_gaps = parsed.gaps[:2]
-    if len(skill_parsed.top_gaps) < 2:
-        for _h in [
-            _GAP_HINTS["Понимание кода"],
-            _GAP_HINTS["Работа с ИИ"],
-            _GAP_HINTS["Архитектурное мышление"],
-        ]:
-            if _h not in skill_parsed.top_gaps:
-                skill_parsed.top_gaps.append(_h)
-            if len(skill_parsed.top_gaps) >= 2:
-                break
-    if not skill_parsed.ai_resume:
-        skill_parsed.ai_resume = parsed.summary
+
+def _rejected_report(
+    it,
+    summary: str,
+    reason: str,
+    gaps: list[str] | None = None,
+) -> ReportResponse:
     return ReportResponse(
         interview_id=it.id,
         job_id=it.job_id,
@@ -396,26 +235,266 @@ async def report(
         stack_id=it.stack_id,
         language_id=it.language_id,
         library_id=it.library_id,
-        summary=parsed.summary,
-        stages=parsed.stages,
-        strengths=parsed.strengths,
-        gaps=parsed.gaps,
-        recommendation=(
-            parsed.recommendation
-            if parsed.recommendation in ("hire", "no_hire", "insufficient_evidence")
-            else "insufficient_evidence"
+        summary=summary,
+        stages=[],
+        strengths=[],
+        gaps=gaps or [reason],
+        recommendation="no_hire",
+        competency_architecture=0,
+        competency_code_understanding=0,
+        competency_prompting=0,
+        competency_adaptability=0,
+        competency_soft_skills=0,
+        total_score_100=0,
+        final_grade="Reject",
+        rejected=True,
+        reject_reason=reason,
+        skill_comments=[],
+        top_strengths=[],
+        top_gaps=[],
+        ai_resume=None,
+    )
+
+
+def _cache_get(interview_id: str) -> ReportResponse | None:
+    entry = _REPORT_CACHE.get(interview_id)
+    if not entry:
+        return None
+    ts, report = entry
+    if time.time() - ts > _REPORT_TTL_SECONDS:
+        _REPORT_CACHE.pop(interview_id, None)
+        return None
+    return report.model_copy(deep=True)
+
+
+def _cache_put(interview_id: str, report: ReportResponse):
+    now = time.time()
+    if len(_REPORT_CACHE) > 500:
+        expired = [
+            key
+            for key, (ts, _) in _REPORT_CACHE.items()
+            if now - ts > _REPORT_TTL_SECONDS
+        ]
+        for key in expired:
+            _REPORT_CACHE.pop(key, None)
+    _REPORT_CACHE[interview_id] = (now, report.model_copy(deep=True))
+
+
+def _validate_report_payload(data: dict) -> str | None:
+    try:
+        rep = _Report.model_validate(data)
+    except Exception as e:
+        return f"отчёт не соответствует схеме: {e}"
+    if len((rep.summary or "").strip()) < 40:
+        return "summary слишком короткий; нужен содержательный итог"
+    if len(rep.strengths) < 2:
+        return "strengths: нужно минимум 2 конкретных пункта"
+    if len(rep.gaps) < 2:
+        return "gaps: нужно минимум 2 конкретных пункта"
+    if rep.recommendation not in ("hire", "no_hire", "insufficient_evidence"):
+        return "recommendation должна быть hire/no_hire/insufficient_evidence"
+    if len(rep.stages) < 3:
+        return "stages: нужны все 3 стадии"
+    by_stage = {s.stage: s for s in rep.stages}
+    for stage in (0, 1, 2):
+        s = by_stage.get(stage)
+        if s is None:
+            return f"stages: отсутствует stage {stage}"
+        if not s.evidence:
+            return f"stage {stage}: пустые evidence"
+    return None
+
+
+def _validate_skill_payload(data: dict) -> str | None:
+    try:
+        sk = _SkillReport.model_validate(data)
+    except Exception as e:
+        return f"профиль навыков не соответствует схеме: {e}"
+    by_skill = {c.skill: c for c in sk.skill_comments}
+    missing = [s for s in _REQUIRED_SKILLS if s not in by_skill]
+    if missing:
+        return f"skill_comments: отсутствуют навыки {', '.join(missing)}"
+    for skill in _REQUIRED_SKILLS:
+        comment = (by_skill[skill].comment or "").strip()
+        if len(comment) < 30:
+            return f"skill_comments[{skill}]: комментарий слишком короткий"
+    if len(sk.top_strengths) < 2:
+        return "top_strengths: нужно минимум 2 пункта"
+    if len(sk.top_gaps) < 2:
+        return "top_gaps: нужно минимум 2 пункта"
+    if len((sk.ai_resume or "").strip()) < 60:
+        return "ai_resume слишком короткий; нужен развёрнутый профиль"
+    return None
+
+
+async def build_final_report(it) -> ReportResponse:
+    """Единая генерация серверного отчёта/профиля строго из ответов интервью."""
+    cached = _cache_get(it.id)
+    if cached:
+        return cached
+
+    if it.rejected:
+        report = _rejected_report(
+            it,
+            summary="Интервью было прервано или кандидат дисквалифицирован.",
+            reason=it.reject_reason or "Нарушение правил платформы",
+        )
+        _cache_put(it.id, report)
+        return report
+
+    m = _compute_metrics(it)
+    if m["total_answers"] > 0 and (
+        m["skips"] == m["total_answers"] or (m["skips"] / m["total_answers"]) >= 0.5
+    ):
+        reason = (
+            "Все вопросы пропущены."
+            if m["skips"] == m["total_answers"]
+            else f"Пропущено {m['skips']} из {m['total_answers']} вопросов."
+        )
+        report = _rejected_report(
+            it,
+            summary=reason,
+            reason=reason,
+            gaps=["Кандидат пропустил критическую часть вопросов."],
+        )
+        _cache_put(it.id, report)
+        return report
+
+    history = _get_history(it)
+    report_user = (
+        f"Уровень: {it.level}. Стек: {it.stack_id}. Языки: {it.language_id}. "
+        f"Библиотеки: {it.library_id or 'стандартная библиотека'}.\n"
+        f"Вычисленный итоговый балл: {m['total']}/100. Грейд: {m['grade']}.\n"
+        f"Оценки по стадиям: stage0={m['stage_scores'][0]}, "
+        f"stage1={m['stage_scores'][1]}, stage2={m['stage_scores'][2]}.\n"
+        f"Компетенции: architecture={m['arch']}, code_understanding={m['code']}, "
+        f"prompting={m['prompting']}, adaptability={m['adapt']}, "
+        f"soft_skills={m['soft']}.\n"
+        "Сформируй подробный отчёт строго по JSON-схеме. "
+        "Evidence и gaps по каждой стадии должны опираться на реальные ответы кандидата. "
+        "Никаких общих фраз-заглушек."
+    )
+    report_data = await _ask_json(
+        SYSTEM_REPORT.replace("{level}", str(it.level)),
+        history,
+        report_user,
+        _REPORT_SCHEMA_HINT,
+        "итоговый отчёт",
+        temperature=0.3,
+        attempts=4,
+        required_keys=("summary", "stages", "strengths", "gaps", "recommendation"),
+        validate=_validate_report_payload,
+    )
+    rep = _Report.model_validate(report_data)
+    llm_stages = {s.stage: s for s in rep.stages}
+    stages = [
+        StageScore(
+            stage=i,
+            stage_name=STAGE_NAMES[i],
+            score=int(m["stage_scores"][i]),
+            evidence=llm_stages[i].evidence,
+            gaps=llm_stages[i].gaps,
+        )
+        for i in (0, 1, 2)
+    ]
+
+    recommendation = rep.recommendation
+    if m["grade"] == "Reject":
+        recommendation = "no_hire"
+
+    skill_user = (
+        f"Уровень: {it.level}. Стек: {it.stack_id}. Языки: {it.language_id}. "
+        f"Библиотеки: {it.library_id or 'стандартная библиотека'}.\n"
+        f"Итоговый балл: {m['total']}/100. Грейд: {m['grade']}.\n"
+        f"Покомпонентные оценки: architecture={m['arch']}, "
+        f"code_understanding={m['code']}, prompting={m['prompting']}, "
+        f"adaptability={m['adapt']}, soft_skills={m['soft']}.\n"
+        f"Резюме интервью: {rep.summary}\n"
+        f"Сильные стороны: {'; '.join(rep.strengths)}\n"
+        f"Зоны роста: {'; '.join(rep.gaps)}\n"
+        "Сформируй максимально конкретный профиль разработчика: "
+        "skill_comments по всем 5 навыкам с опорой на ответы, "
+        "top_strengths, top_gaps и развёрнутый ai_resume. "
+        "Строго по JSON-схеме, без общих заглушек."
+    )
+    skill_data = await _ask_json(
+        SYSTEM_SKILL_REPORT,
+        history,
+        skill_user,
+        _SKILL_SCHEMA_HINT,
+        "профиль навыков",
+        temperature=0.3,
+        attempts=4,
+        required_keys=(
+            "skill_comments",
+            "top_strengths",
+            "top_gaps",
+            "ai_resume",
         ),
-        competency_architecture=arch,
-        competency_code_understanding=code,
-        competency_adaptability=adapt,
-        competency_prompting=prompting,
-        competency_soft_skills=soft,
-        total_score_100=total,
-        final_grade=grade,
+        validate=_validate_skill_payload,
+    )
+    sk = _SkillReport.model_validate(skill_data)
+    by_skill = {c.skill: c for c in sk.skill_comments}
+    score_map = {
+        "architecture": m["arch"],
+        "code_understanding": m["code"],
+        "prompting": m["prompting"],
+        "adaptability": m["adapt"],
+        "soft_skills": m["soft"],
+    }
+    comments = []
+    for skill in _REQUIRED_SKILLS:
+        score = max(0, min(100, int(score_map[skill])))
+        verdict = "strong" if score >= 75 else "ok" if score >= 40 else "weak"
+        comments.append(
+            SkillComment(
+                skill=skill,
+                score=score,
+                comment=by_skill[skill].comment.strip(),
+                verdict=verdict,
+            )
+        )
+
+    report = ReportResponse(
+        interview_id=it.id,
+        job_id=it.job_id,
+        level=it.level,
+        stack_id=it.stack_id,
+        language_id=it.language_id,
+        library_id=it.library_id,
+        summary=rep.summary.strip(),
+        stages=stages,
+        strengths=rep.strengths,
+        gaps=rep.gaps,
+        recommendation=recommendation,
+        competency_architecture=m["arch"],
+        competency_code_understanding=m["code"],
+        competency_adaptability=m["adapt"],
+        competency_prompting=m["prompting"],
+        competency_soft_skills=m["soft"],
+        total_score_100=m["total"],
+        final_grade=m["grade"],
         rejected=False,
         reject_reason=None,
-        skill_comments=skill_parsed.skill_comments,
-        top_strengths=skill_parsed.top_strengths,
-        top_gaps=skill_parsed.top_gaps,
-        ai_resume=skill_parsed.ai_resume,
+        skill_comments=comments,
+        top_strengths=sk.top_strengths,
+        top_gaps=sk.top_gaps,
+        ai_resume=sk.ai_resume.strip(),
     )
+    _cache_put(it.id, report)
+    return report
+
+
+@router_analytics.get("/{interview_id}/report", response_model=ReportResponse)
+@limiter.limit("10/minute")
+async def report(
+    interview_id: str,
+    request: Request,
+    user: UserDB = Depends(get_current_user),
+) -> ReportResponse:
+    it = await get(interview_id)
+    if not it or (it.user_id is not None and it.user_id != user.id):
+        raise HTTPException(404, "interview not found")
+    if not it.finished:
+        raise HTTPException(409, "interview is not finished")
+    return await build_final_report(it)

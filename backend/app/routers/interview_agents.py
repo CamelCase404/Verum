@@ -3,18 +3,23 @@ from __future__ import annotations
 import json
 import re
 
+from app.gigachat_client import ask_chat
 from app.prompts import (
     STAGE_DESCRIPTIONS,
     SYSTEM_EVALUATOR_BASE,
     SYSTEM_EVALUATOR_RUBRICS,
     SYSTEM_GENERATOR,
 )
-
-from app.gigachat_client import ask_chat
 from app.routers.interview_constants import STAGE_NAMES
 from app.routers.interview_topics import (
-    modern_block, obsolete_hits, area_directive, topic_repeats, sanitize_question,
+    area_directive,
+    modern_block,
+    obsolete_hits,
+    question_repeats,
+    sanitize_question,
+    topic_repeats,
 )
+from fastapi import HTTPException
 
 
 def _get_history(it) -> list[dict]:
@@ -31,7 +36,22 @@ def _get_history(it) -> list[dict]:
 _LIB_ALIASES = {
     "pytorch": ("torch", "pytorch"),
     "tensorflow": ("tensorflow", "keras"),
-    "aspnet": ("aspnetcore", "aspnet", "webapplication", "mapget", "mappost", "mapput", "mapdelete", "resultsok", "resultsnotfound", "builder", "apprun", "minimalapi", "microsoftaspnetcore", "iservicecollection"),
+    "aspnet": (
+        "aspnetcore",
+        "aspnet",
+        "webapplication",
+        "mapget",
+        "mappost",
+        "mapput",
+        "mapdelete",
+        "resultsok",
+        "resultsnotfound",
+        "builder",
+        "apprun",
+        "minimalapi",
+        "microsoftaspnetcore",
+        "iservicecollection",
+    ),
     "compose": ("compose", "androidx"),
     "rn": ("reactnative", "react"),
     "spring": ("springframework", "spring"),
@@ -52,8 +72,16 @@ _LIB_ALIASES = {
     "next": ("next",),
 }
 
-_JSON_KEYS = ("question", "code", "reference_answer", "topic",
-              "chosen_domain", "total_score", "feedback", "rubric")
+_JSON_KEYS = (
+    "question",
+    "code",
+    "reference_answer",
+    "topic",
+    "chosen_domain",
+    "total_score",
+    "feedback",
+    "rubric",
+)
 
 
 def _escape_ctrl_in_strings(text: str) -> str:
@@ -62,14 +90,26 @@ def _escape_ctrl_in_strings(text: str) -> str:
     for ch in text:
         if in_str:
             if esc:
-                out.append(ch); esc = False; continue
+                out.append(ch)
+                esc = False
+                continue
             if ch == "\\":
-                out.append(ch); esc = True; continue
+                out.append(ch)
+                esc = True
+                continue
             if ch == '"':
-                out.append(ch); in_str = False; continue
-            if ch == "\n": out.append("\\n"); continue
-            if ch == "\r": out.append("\\r"); continue
-            if ch == "\t": out.append("\\t"); continue
+                out.append(ch)
+                in_str = False
+                continue
+            if ch == "\n":
+                out.append("\\n")
+                continue
+            if ch == "\r":
+                out.append("\\r")
+                continue
+            if ch == "\t":
+                out.append("\\t")
+                continue
             out.append(ch)
         else:
             if ch == '"':
@@ -89,7 +129,7 @@ def _extract_json_fields(text: str) -> dict:
     for i, (s, e, k) in enumerate(pos):
         end = pos[i + 1][0] if i + 1 < len(pos) else len(text)
         chunk = text[e:end].rstrip()
-        chunk = re.sub(r'"\s*[,}]?\s*$', '', chunk)
+        chunk = re.sub(r'"\s*[,}]?\s*$', "", chunk)
         chunk = chunk.replace("\\n", "\n").replace("\\t", "\t")
         chunk = chunk.replace('\\"', '"').replace("\\\\", "\\")
         out[k] = chunk.strip()
@@ -135,16 +175,47 @@ def _strip_json_comments(text: str) -> str:
     return "".join(out)
 
 
+def _decode_first_json_object(text: str) -> dict | None:
+    """Ищет первый валидный JSON-объект начиная с каждой '{' (raw_decode)."""
+    decoder = json.JSONDecoder()
+    for i, ch in enumerate(text or ""):
+        if ch != "{":
+            continue
+        try:
+            obj, _ = decoder.raw_decode(text[i:])
+            if isinstance(obj, dict) and obj:
+                return obj
+        except Exception:
+            continue
+    return None
+
+
 def _parse_json(content: str) -> dict:
     """Парсит JSON от GigaChat, чинит обрезку, комментарии, trailing comma."""
     if not content:
         return {}
-    text = content.strip()
+    text = content.replace("\ufeff", "").replace("\u200b", "").strip()
+    fence = re.search(r"```(?:json|JSON)?\s*([\s\S]*?)```", text)
+    if fence:
+        text = fence.group(1).strip()
     text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
     text = re.sub(r"\s*```$", "", text)
-    text = re.sub(r',\s*([}\]])', r'\1', text)
+    text = re.sub(r",\s*([}\]])", r"\1", text)
 
     text = _strip_json_comments(text)
+    stripped = text.strip()
+    if stripped.startswith("["):
+        try:
+            arr = json.loads(re.sub(r",\s*([}\]])", r"\1", stripped))
+            if isinstance(arr, list):
+                return {"rubric": arr}
+        except Exception:
+            try:
+                arr = json.loads(_escape_ctrl_in_strings(stripped))
+                if isinstance(arr, list):
+                    return {"rubric": arr}
+            except Exception:
+                pass
     s = text.find("{")
     if s == -1:
         return {}
@@ -154,37 +225,49 @@ def _parse_json(content: str) -> dict:
         text = text[s : e + 1]
     else:
         text = text[s:]
-        text = re.sub(r',\s*$', '', text.rstrip())
-        ob = text.count('[') - text.count(']')
-        oc = text.count('{') - text.count('}')
-        text = text + ']' * max(0, ob) + '}' * max(0, oc)
+        text = re.sub(r",\s*$", "", text.rstrip())
+        ob = text.count("[") - text.count("]")
+        oc = text.count("{") - text.count("}")
+        text = text + "]" * max(0, ob) + "}" * max(0, oc)
 
-    text = re.sub(r',\s*([}\]])', r'\1', text)
+    text = re.sub(r",\s*([}\]])", r"\1", text)
 
     try:
-        return json.loads(text)
+        obj = json.loads(text)
+        if isinstance(obj, dict):
+            return obj
     except Exception:
         pass
 
     # Попытка 1.5: реальные переносы строк внутри JSON-строк (код от модели)
     try:
-        return json.loads(_escape_ctrl_in_strings(text))
+        obj = json.loads(_escape_ctrl_in_strings(text))
+        if isinstance(obj, dict):
+            return obj
     except Exception:
         pass
 
-    lb = text.rfind('}')
+    # Попытка 2: raw_decode с каждой позиции '{'
+    try:
+        obj = _decode_first_json_object(_escape_ctrl_in_strings(text))
+        if obj:
+            return obj
+    except Exception:
+        pass
+
+    lb = text.rfind("}")
     if lb != -1:
         try:
-            return json.loads(re.sub(r',\s*([}\]])', r'\1', text[:lb+1]))
+            return json.loads(re.sub(r",\s*([}\]])", r"\1", text[: lb + 1]))
         except Exception:
             pass
 
     # Попытка 3: достраиваем обрезанный JSON
     try:
-        ob = text.count('[') - text.count(']')
-        oc = text.count('{') - text.count('}')
-        fixed = text + ']' * max(0, ob) + '}' * max(0, oc)
-        fixed = re.sub(r',\s*([}\]])', r'\1', fixed)
+        ob = text.count("[") - text.count("]")
+        oc = text.count("{") - text.count("}")
+        fixed = text + "]" * max(0, ob) + "}" * max(0, oc)
+        fixed = re.sub(r",\s*([}\]])", r"\1", fixed)
         return json.loads(fixed)
     except Exception:
         pass
@@ -194,12 +277,12 @@ def _parse_json(content: str) -> dict:
         # Ищем последнюю закрывающую скобку строки (не обрезанную)
         last_complete = text.rfind('"')
         if last_complete > 100:
-            trimmed = text[:last_complete+1]
+            trimmed = text[: last_complete + 1]
             # Закрываем все открытые скобки
-            ob = trimmed.count('[') - trimmed.count(']')
-            oc = trimmed.count('{') - trimmed.count('}')
-            fixed = trimmed + ']' * max(0, ob) + '}' * max(0, oc)
-            fixed = re.sub(r',\s*([}\]])', r'\1', fixed)
+            ob = trimmed.count("[") - trimmed.count("]")
+            oc = trimmed.count("{") - trimmed.count("}")
+            fixed = trimmed + "]" * max(0, ob) + "}" * max(0, oc)
+            fixed = re.sub(r",\s*([}\]])", r"\1", fixed)
             result = json.loads(fixed)
             print(f"ℹ️ JSON восстановлен: обрезан на {last_complete}")
             return result
@@ -210,7 +293,9 @@ def _parse_json(content: str) -> dict:
     try:
         fields = _extract_json_fields(text)
         if fields.get("question") or fields.get("code"):
-            print(f"ℹ️ JSON: поля извлечены вручную (code_len={len(str(fields.get('code') or ''))})")
+            print(
+                f"ℹ️ JSON: поля извлечены вручную (code_len={len(str(fields.get('code') or ''))})"
+            )
             return fields
     except Exception:
         pass
@@ -219,12 +304,132 @@ def _parse_json(content: str) -> dict:
     try:
         m = re.search(r'"question"\s*:\s*"((?:[^"\\]|\\.)*)"', text)
         if m:
-            return {"question": m.group(1).replace('\\"', '"').replace('\\n', '\n')}
+            return {"question": m.group(1).replace('\\"', '"').replace("\\n", "\n")}
     except Exception:
         pass
 
     print(f"❌ JSON не распарсен. preview={text[:300]!r}")
     return {}
+
+
+async def _repair_json_with_ai(raw: str, schema_hint: str, label: str) -> str:
+    """Просит модель переформатировать сырой ответ в строгий JSON."""
+    if not raw or not raw.strip():
+        return ""
+    prompt = (
+        f"Ниже сырой ответ модели для задачи «{label}». "
+        "Преобразуй его в ОДИН строго валидный JSON-объект без markdown, "
+        "без комментариев и без текста снаружи. Сохрани все смысловые данные.\n\n"
+        f"Требуемая схема / ключи: {schema_hint}\n\n"
+        f"Сырой ответ:\n{raw[:14000]}"
+    )
+    try:
+        repaired = await ask_chat(
+            "Ты — валидатор JSON. Отвечай только одним валидным JSON-объектом.",
+            [],
+            prompt,
+            temperature=0.0,
+        )
+        return (repaired or "").strip()
+    except Exception as e:
+        print(f"⚠️ JSON-repair LLM не удался ({label}): {e}")
+        return ""
+
+
+async def _json_from_llm(
+    system_prompt: str,
+    history: list[dict],
+    user_prompt: str,
+    schema_hint: str,
+    label: str,
+    temperature: float = 0.3,
+    required_keys: tuple[str, ...] = (),
+) -> tuple[dict | None, str]:
+    """Один запрос к LLM + парсинг + при необходимости JSON-repair через LLM."""
+    try:
+        raw = (
+            await ask_chat(system_prompt, history, user_prompt, temperature=temperature)
+            or ""
+        ).strip()
+    except Exception as e:
+        print(f"⚠️ LLM-запрос не удался ({label}): {e}")
+        return None, f"LLM недоступна: {e}"
+
+    def _ok(d) -> bool:
+        return bool(d) and all(
+            k in d and d.get(k) not in (None, "") for k in required_keys
+        )
+
+    parsed = _parse_json(raw)
+    if parsed and _ok(parsed):
+        return parsed, ""
+    repaired_raw = await _repair_json_with_ai(raw, schema_hint, label)
+    if repaired_raw:
+        repaired = _parse_json(repaired_raw)
+        if repaired and _ok(repaired):
+            print(f"ℹ️ JSON восстановлен через LLM-repair ({label})")
+            return repaired, ""
+    if parsed:
+        return parsed, ""
+    return None, "JSON не распознан"
+
+
+async def _ask_json(
+    system_prompt: str,
+    history: list[dict],
+    user_prompt: str,
+    schema_hint: str,
+    label: str,
+    *,
+    temperature: float = 0.3,
+    attempts: int = 3,
+    required_keys: tuple[str, ...] = (),
+    validate=None,
+) -> dict:
+    """Гарантированно возвращает валидный JSON-объект или поднимает 503."""
+    last_error = "неизвестная ошибка"
+    for attempt in range(attempts):
+        suffix = (
+            f"\n\nПредыдущий ответ отклонён: {last_error}. "
+            "Верни ТОЛЬКО один валидный JSON-объект по схеме, без markdown и текста снаружи."
+            if attempt > 0
+            else ""
+        )
+        data, err = await _json_from_llm(
+            system_prompt,
+            history,
+            user_prompt + suffix,
+            schema_hint,
+            label,
+            temperature=temperature,
+            required_keys=required_keys,
+        )
+        if data is None:
+            last_error = err
+            print(f"⚠️ {label}: попытка {attempt + 1}/{attempts} — {err}")
+            continue
+        missing = [
+            k for k in required_keys if k not in data or data.get(k) in (None, "")
+        ]
+        if missing:
+            last_error = f"нет обязательных полей: {', '.join(missing)}"
+            print(f"⚠️ {label}: попытка {attempt + 1}/{attempts} — {last_error}")
+            continue
+        validation_error = None
+        if validate:
+            try:
+                validation_error = validate(data)
+            except Exception as e:
+                validation_error = f"ошибка валидации ответа: {e}"
+        if validation_error:
+            last_error = validation_error
+            print(f"⚠️ {label}: попытка {attempt + 1}/{attempts} — {last_error}")
+            continue
+        return data
+    raise HTTPException(
+        503,
+        f"ИИ не вернул корректный ответ ({label}). Попробуйте ещё раз.",
+    )
 
 
 def _code_uses_lib(code: str, lib: str) -> bool:
@@ -250,9 +455,23 @@ def _clean_code(code: str) -> str:
 
 
 _HINT_WORDS = (
-    "bug", "error", "fixme", "todo", "hack", "xxx",
-    "баг", "ошибк", "проблем", "неверн", "возможн", "гипотетическ",
-    "некорректн", "неправильн", "подсказ", "заглушк", "внимание",
+    "bug",
+    "error",
+    "fixme",
+    "todo",
+    "hack",
+    "xxx",
+    "баг",
+    "ошибк",
+    "проблем",
+    "неверн",
+    "возможн",
+    "гипотетическ",
+    "некорректн",
+    "неправильн",
+    "подсказ",
+    "заглушк",
+    "внимание",
 )
 
 
@@ -264,7 +483,7 @@ def _strip_hint_comments(code: str) -> str:
     for line in (code or "").splitlines():
         m = marker.search(line)
         if m:
-            head, tail = line[:m.start()], line[m.start():]
+            head, tail = line[: m.start()], line[m.start() :]
             if any(w in tail.lower() for w in _HINT_WORDS):
                 head = head.rstrip()
                 if not head.strip():
@@ -279,29 +498,61 @@ def _is_too_complex_for_junior(question: str) -> bool:
     диагностировать инцидент) сложностью НЕ считается."""
     q = (question or "").lower()
     advanced = (
-        "гонк", "race condition", "deadlock", "транзакц", "transaction",
-        "консистентн", "распределён", "distributed", "circuit breaker",
-        "обратное давление", "backpressure", "инвариант", "шард", "sharding",
-        "outbox", "идемпотентн", "под нагрузк", "p99", "rps",
+        "гонк",
+        "race condition",
+        "deadlock",
+        "транзакц",
+        "transaction",
+        "консистентн",
+        "распределён",
+        "distributed",
+        "circuit breaker",
+        "обратное давление",
+        "backpressure",
+        "инвариант",
+        "шард",
+        "sharding",
+        "outbox",
+        "идемпотентн",
+        "под нагрузк",
+        "p99",
+        "rps",
     )
     return any(w in q for w in advanced)
 
 
 def _has_ai_advice(question) -> bool:
     """Проверяет, есть ли в вопросе совет ИИ-ассистента (обязательно для stage 2)."""
-    s = (_to_str(question) if not isinstance(question, str) else (question or "")).lower()
-    if any(w in s for w in ("ассистент", "копилот", "copilot", "chatgpt", "ии-ассистент")):
+    s = (
+        _to_str(question) if not isinstance(question, str) else (question or "")
+    ).lower()
+    if any(
+        w in s for w in ("ассистент", "копилот", "copilot", "chatgpt", "ии-ассистент")
+    ):
         return True
     return bool(re.search(r"\bии\b", s))
 
 
 def _is_review_task(question) -> bool:
     """Проверяет, что stage 1 — именно поиск дефекта, а не реализация."""
-    s = (_to_str(question) if not isinstance(question, str) else (question or "")).lower()
-    return any(w in s for w in (
-        "найд", "дефект", "ошибк", "баг", "причин",
-        "не так", "ревью", "аудит", "нарушен", "укажите",
-    ))
+    s = (
+        _to_str(question) if not isinstance(question, str) else (question or "")
+    ).lower()
+    return any(
+        w in s
+        for w in (
+            "найд",
+            "дефект",
+            "ошибк",
+            "баг",
+            "причин",
+            "не так",
+            "ревью",
+            "аудит",
+            "нарушен",
+            "укажите",
+        )
+    )
 
 
 def _fallback_code(lang: str, lib: str, stage: int) -> str:
@@ -325,14 +576,14 @@ def _fallback_code(lang: str, lib: str, stage: int) -> str:
     if "csharp" in l or "aspnet" in lb or l in ("cs", "c#"):
         return (
             "var builder = WebApplication.CreateBuilder(args);\n"
-            "var messages = new List<string> { \"hello\", \"world\" };\n"
+            'var messages = new List<string> { "hello", "world" };\n'
             "builder.Services.AddSingleton(messages);\n"
             "builder.Services.AddHostedService<ChatNotifier>();\n"
             "var app = builder.Build();\n"
             "\n"
-            "app.MapGet(\"/messages\", () => Results.Ok(messages));\n"
+            'app.MapGet("/messages", () => Results.Ok(messages));\n'
             "\n"
-            "app.MapPost(\"/messages/{text}\", (string text) =>\n"
+            'app.MapPost("/messages/{text}", (string text) =>\n'
             "{\n"
             "    messages.Add(text);\n"
             "    return Results.Ok(messages.Count);\n"
@@ -368,21 +619,25 @@ def _fallback_code(lang: str, lib: str, stage: int) -> str:
     if "go" == l or lb in ("gin", "fiber"):
         return (
             "package main\n\n"
-            "import (\n\t\"net/http\"\n\t\"github.com/gin-gonic/gin\"\n)\n\n"
-            "var balances = map[string]int{\"a\": 100, \"b\": 100}\n\n"
+            'import (\n\t"net/http"\n\t"github.com/gin-gonic/gin"\n)\n\n'
+            'var balances = map[string]int{"a": 100, "b": 100}\n\n'
             "func transfer(c *gin.Context) {\n"
-            "\tfrom := c.Param(\"from\")\n\tto := c.Param(\"to\")\n"
+            '\tfrom := c.Param("from")\n\tto := c.Param("to")\n'
             "\tamount := 50\n"
             "\tif balances[from] < amount {\n"
-            "\t\tc.JSON(http.StatusBadRequest, gin.H{\"error\": \"insufficient\"})\n"
+            '\t\tc.JSON(http.StatusBadRequest, gin.H{"error": "insufficient"})\n'
             "\t\treturn\n\t}\n"
             "\tbalances[from] -= amount\n\tbalances[to] += amount\n"
-            "\tc.JSON(http.StatusOK, gin.H{\"ok\": true})\n}\n\n"
+            '\tc.JSON(http.StatusOK, gin.H{"ok": true})\n}\n\n'
             "func main() {\n\tr := gin.Default()\n"
-            "\tr.POST(\"/transfer/:from/:to\", transfer)\n\tr.Run()\n}"
+            '\tr.POST("/transfer/:from/:to", transfer)\n\tr.Run()\n}'
         )
 
-    if l in ("js", "ts", "node", "react", "next") or lb in ("express", "nestjs", "next"):
+    if l in ("js", "ts", "node", "react", "next") or lb in (
+        "express",
+        "nestjs",
+        "next",
+    ):
         return (
             "const express = require('express');\n"
             "const app = express();\n"
@@ -402,14 +657,14 @@ def _fallback_code(lang: str, lib: str, stage: int) -> str:
         return (
             "@RestController\n"
             "public class ChatController {\n"
-            "    private final List<String> messages = new ArrayList<>(List.of(\"hi\"));\n\n"
-            "    @GetMapping(\"/messages\")\n"
+            '    private final List<String> messages = new ArrayList<>(List.of("hi"));\n\n'
+            '    @GetMapping("/messages")\n'
             "    public List<String> list() {\n"
             "        for (String m : messages) {\n"
             "            if (m.isEmpty()) messages.remove(m);\n"
             "        }\n"
             "        return messages;\n    }\n\n"
-            "    @PostMapping(\"/messages\")\n"
+            '    @PostMapping("/messages")\n'
             "    public int add(@RequestBody String text) {\n"
             "        messages.add(text);\n        return messages.size();\n    }\n}"
         )
@@ -436,30 +691,46 @@ def _fallback_reference(lang: str, lib: str, stage: int) -> str:
     l = (lang or "").lower()
     lb = (lib or "").lower()
     if stage == 2:
-        return ("Первопричина — утечка соединений: connection held 214s without dispose, "
-                "пул исчерпан (100/100), очередь 1542, 503 на 41%. Совет увеличить таймаут вреден: "
-                "он удержит соединения ещё дольше и усилит каскад. Нужны откат релиза, "
-                "поиск незакрытых соединений, лимит времени жизни коннекта и circuit breaker.")
+        return (
+            "Первопричина — утечка соединений: connection held 214s without dispose, "
+            "пул исчерпан (100/100), очередь 1542, 503 на 41%. Совет увеличить таймаут вреден: "
+            "он удержит соединения ещё дольше и усилит каскад. Нужны откат релиза, "
+            "поиск незакрытых соединений, лимит времени жизни коннекта и circuit breaker."
+        )
     if "csharp" in l or "aspnet" in lb or l in ("cs", "c#"):
-        return ("В ChatNotifier коллекция List<string> изменяется (Remove) прямо во время foreach "
-                "→ InvalidOperationException: Collection was modified. Дополнительно List не "
-                "потокобезопасен: параллельно пишет HTTP-хендлер. Фикс: снимок ToList() или "
-                "RemoveAll вне перечисления + конкурентная коллекция/блокировка.")
+        return (
+            "В ChatNotifier коллекция List<string> изменяется (Remove) прямо во время foreach "
+            "→ InvalidOperationException: Collection was modified. Дополнительно List не "
+            "потокобезопасен: параллельно пишет HTTP-хендлер. Фикс: снимок ToList() или "
+            "RemoveAll вне перечисления + конкурентная коллекция/блокировка."
+        )
     if l == "go" or lb in ("gin", "fiber"):
-        return ("Общая map balances читается и пишется из параллельных HTTP-горутин без синхронизации "
-                "→ fatal error: concurrent map writes; проверка баланса и списание не атомарны "
-                "→ двойное списание. Фикс: sync.Mutex/RWMutex вокруг всей операции или транзакция в БД.")
-    if l in ("js", "ts", "node", "react", "next") or lb in ("express", "nestjs", "next"):
-        return ("TOCTOU-гонка: баланс читается до проверки, затем отдельными await пишутся обе стороны. "
-                "Два параллельных запроса видят один баланс → двойное списание; при падении между "
-                "записями деньги теряются. Фикс: одна транзакция с блокировкой строки (SELECT FOR UPDATE).")
+        return (
+            "Общая map balances читается и пишется из параллельных HTTP-горутин без синхронизации "
+            "→ fatal error: concurrent map writes; проверка баланса и списание не атомарны "
+            "→ двойное списание. Фикс: sync.Mutex/RWMutex вокруг всей операции или транзакция в БД."
+        )
+    if l in ("js", "ts", "node", "react", "next") or lb in (
+        "express",
+        "nestjs",
+        "next",
+    ):
+        return (
+            "TOCTOU-гонка: баланс читается до проверки, затем отдельными await пишутся обе стороны. "
+            "Два параллельных запроса видят один баланс → двойное списание; при падении между "
+            "записями деньги теряются. Фикс: одна транзакция с блокировкой строки (SELECT FOR UPDATE)."
+        )
     if "java" in l or "kotlin" in l or lb == "spring":
-        return ("В for-each по ArrayList вызывается messages.remove(m) → ConcurrentModificationException. "
-                "Плюс немодифицируемый список List.of обёрнут в ArrayList, но доступ из нескольких "
-                "потоков не синхронизирован. Фикс: Iterator.remove()/removeIf + потокобезопасная коллекция.")
-    return ("Список messages изменяется (remove) во время итерации по нему → элементы пропускаются, "
-            "поведение не определено; параллельно список меняет POST-хендлер. "
-            "Фикс: итерация по копии или list-comprehension с фильтрацией + блокировка/очередь.")
+        return (
+            "В for-each по ArrayList вызывается messages.remove(m) → ConcurrentModificationException. "
+            "Плюс немодифицируемый список List.of обёрнут в ArrayList, но доступ из нескольких "
+            "потоков не синхронизирован. Фикс: Iterator.remove()/removeIf + потокобезопасная коллекция."
+        )
+    return (
+        "Список messages изменяется (remove) во время итерации по нему → элементы пропускаются, "
+        "поведение не определено; параллельно список меняет POST-хендлер. "
+        "Фикс: итерация по копии или list-comprehension с фильтрацией + блокировка/очередь."
+    )
 
 
 def _junior_fallback(lang: str, lib: str, stage: int) -> str:
@@ -484,7 +755,7 @@ def _junior_fallback(lang: str, lib: str, stage: int) -> str:
             "builder.Services.AddSingleton<OrderCache>();\n"
             "var app = builder.Build();\n"
             "\n"
-            "app.MapGet(\"/orders/count\", async (OrderCache cache, CancellationToken ct) =>\n"
+            'app.MapGet("/orders/count", async (OrderCache cache, CancellationToken ct) =>\n'
             "    Results.Ok(await cache.CountAsync(ct)));\n"
             "\n"
             "app.Run();\n"
@@ -503,15 +774,19 @@ def _junior_reference(lang: str, lib: str, stage: int) -> str:
     l = (lang or "").lower()
     lb = (lib or "").lower()
     if stage == 2:
-        return ("Первопричина — сервис IOrderReader не зарегистрирован в контейнере DI, "
-                "поэтому эндпоинт не активируется и отдаёт 500. Совет перезапустить процесс "
-                "не устраняет причину. Фикс: зарегистрировать реализацию через AddScoped "
-                "и проверить регистрацию на старте.")
+        return (
+            "Первопричина — сервис IOrderReader не зарегистрирован в контейнере DI, "
+            "поэтому эндпоинт не активируется и отдаёт 500. Совет перезапустить процесс "
+            "не устраняет причину. Фикс: зарегистрировать реализацию через AddScoped "
+            "и проверить регистрацию на старте."
+        )
     if "csharp" in l or "aspnet" in lb or l in ("cs", "c#"):
-        return ("OrderCache зарегистрирован как Singleton и принимает AppDbContext со Scoped-временем "
-                "жизни — captive dependency: контекст живёт дольше запроса, состояние устаревает, "
-                "при валидации областей видимости DI бросает исключение. Фикс: сделать OrderCache "
-                "Scoped либо создавать IServiceScopeFactory-область на каждый вызов.")
+        return (
+            "OrderCache зарегистрирован как Singleton и принимает AppDbContext со Scoped-временем "
+            "жизни — captive dependency: контекст живёт дольше запроса, состояние устаревает, "
+            "при валидации областей видимости DI бросает исключение. Фикс: сделать OrderCache "
+            "Scoped либо создавать IServiceScopeFactory-область на каждый вызов."
+        )
     return _fallback_reference(lang, lib, stage)
 
 
@@ -535,40 +810,206 @@ def _to_str(v) -> str:
     return str(v).strip()
 
 
-def _repair_question(stage: int, q: dict, it) -> dict:
-    """Гарантирует инварианты этапа: текст под задачу этапа и непустой code на 1/2."""
-    text = _to_str(q.get("question"))
-    low = text.lower()
+def _is_prompting_task(question: str) -> bool:
+    q = (question or "").lower()
+    return any(
+        w in q
+        for w in (
+            "промпт",
+            "тз",
+            "техническ",
+            "задание для ии",
+            "ии-ассистент",
+            "копилот",
+            "copilot",
+        )
+    )
+
+
+_MIDDLE_MARKERS = (
+    "ошибк",
+    "дефект",
+    "исключ",
+    "валид",
+    "таймаут",
+    "транзакц",
+    "блокир",
+    "кэш",
+    "контекст",
+    "жизн",
+    "поток",
+    "асинхрон",
+    "async",
+    "очеред",
+    "ретрай",
+    "повтор",
+    "идемпотент",
+    "миграц",
+    "индекс",
+    "соединен",
+    "огранич",
+    "конкурент",
+    "событ",
+    "webhook",
+    "middleware",
+    "зависимост",
+    "scope",
+    "lifespan",
+    "состояни",
+    "прод",
+    "производств",
+    "нагрузк",
+    "отказ",
+    "деград",
+    "сбой",
+    "логи",
+    "диагност",
+    "оптимиз",
+    "память",
+    "утечк",
+    "ресурс",
+    "пул",
+    "запрос",
+    "endpoint",
+    "эндпоинт",
+    "api",
+)
+
+_SENIOR_MARKERS = (
+    "гонк",
+    "race",
+    "deadlock",
+    "livelock",
+    "транзакц",
+    "transaction",
+    "консистент",
+    "распредел",
+    "distributed",
+    "circuit",
+    "backpressure",
+    "обратное давление",
+    "инвариант",
+    "шард",
+    "sharding",
+    "outbox",
+    "идемпотент",
+    "нагрузк",
+    "p99",
+    "rps",
+    "latency",
+    "задержк",
+    "масштаб",
+    "конкурент",
+    "блокировк",
+    "пул соединений",
+    "connection pool",
+    "утечк",
+    "время жизни",
+    "жизненный цикл",
+    "деград",
+    "отказоустой",
+    "кэширован",
+    "асинхрон",
+    "параллел",
+    "очеред",
+    "батч",
+    "batch",
+    "throttl",
+    "rate limit",
+    "ретрай",
+    "согласован",
+    "eventual",
+    "ordering",
+    "порядок сообщений",
+    "сериализац",
+    "атомарн",
+    "архитектур",
+)
+
+
+def _is_too_easy_for_level(question: str, code: str, level: str) -> bool:
+    blob = f"{question or ''} {code or ''}".lower()
+    lvl = (level or "").lower()
+    if lvl == "senior":
+        return not any(w in blob for w in _SENIOR_MARKERS)
+    if lvl == "middle":
+        return not any(w in blob for w in _MIDDLE_MARKERS)
+    return False
+
+
+def _validate_generated_question(
+    stage: int,
+    parsed: dict,
+    it,
+    lib_cur: str,
+    covered_areas: list[str],
+    past_questions: list[str],
+) -> tuple[dict | None, str]:
+    """Строгая валидация без заглушек. Возвращает (нормализованный dict, ошибка)."""
+    q = sanitize_question(_to_str(parsed.get("question")))
+    if len(q) < 60:
+        return None, f"question слишком короткий ({len(q)} симв.)"
+    if len(q) > 1200:
+        return None, f"question слишком длинный ({len(q)} симв.)"
+
+    code = _strip_hint_comments(_clean_code(_to_str(parsed.get("code"))))
+    ref = _to_str(parsed.get("reference_answer"))
+    topic = _to_str(parsed.get("topic"))[:120] or " ".join(q.split()[:6])[:120]
+
+    if len(ref) < 60:
+        return None, f"reference_answer слишком короткий ({len(ref)} симв.)"
+    if len(topic) < 2:
+        return None, "не заполнена тема вопроса"
 
     if stage == 0:
-        if "промпт" not in low:
-            text += "\n\nНапишите промпт для ИИ-ассистента, который реализует описанный механизм."
-        q["code"] = ""
+        code = ""
+        if not _is_prompting_task(q):
+            return None, "stage 0 не является заданием на промпт/ТЗ"
     else:
-        code = _to_str(q.get("code"))
-        _lines = len([l for l in code.splitlines() if l.strip()])
-        if len(code) < 200 or _lines < (8 if stage == 1 else 6):
-            _fb = _junior_fallback if (it.level or "").lower() == "junior" else _fallback_code
-            code = _fb(it.language_id, getattr(it, "library_id", ""), stage)
-            print(f"ℹ️ stage {stage}: code восстановлен резервным сниппетом ({len(code)} симв.)")
-            _fr = _junior_reference if (it.level or "").lower() == "junior" else _fallback_reference
-            q["reference_answer"] = _fr(it.language_id, getattr(it, "library_id", ""), stage)
-            q["chosen_domain"] = "Резервный кейс"
-            if stage == 1:
-                text = ("Найдите скрытый дефект в приведённом коде: укажите нарушенный контракт, "
-                        "сценарий воспроизведения и корректное исправление.")
-            else:
-                text = ("Прод деградировал. По логам ниже определите первопричину. "
-                        "ИИ-ассистент советует просто увеличить таймаут и повторить запрос — "
-                        "оцените этот совет и предложите своё решение.")
-        q["code"] = code
-        if stage == 1 and not _is_review_task(text):
-            text = "Найдите дефект в приведённом коде, укажите нарушенный контракт и причину.\n\n" + text
-        elif stage == 2 and not _has_ai_advice(text):
-            text += "\n\nИИ-ассистент предлагает просто увеличить таймаут и повторить запрос."
+        min_lines = 8 if stage == 1 else 6
+        code_lines = len([line for line in code.splitlines() if line.strip()])
+        if len(code) < 200 or code_lines < min_lines:
+            return None, (
+                f"stage {stage}: код-огрызок (len={len(code)}, "
+                f"lines={code_lines}, нужно ≥{min_lines})"
+            )
 
-    q["question"] = text
-    return q
+    if stage == 1 and not _is_review_task(q):
+        return None, "stage 1 не является заданием на поиск дефекта"
+    if stage == 2 and not _has_ai_advice(q):
+        return None, "stage 2 не содержит совета ИИ-ассистента"
+
+    if lib_cur:
+        if stage == 0 and not _code_uses_lib(f"{q} {ref}", lib_cur):
+            return None, f"вопрос/эталон не опираются на API {lib_cur}"
+        if stage == 1 and not _code_uses_lib(code, lib_cur):
+            return None, f"код не использует API {lib_cur}"
+        if stage == 2 and not _code_uses_lib(f"{q} {code} {ref}", lib_cur):
+            return None, f"логи/задание не относятся к механике {lib_cur}"
+
+    blob = " ".join((q, code, ref))
+    legacy = obsolete_hits(blob, it.language_id, getattr(it, "library_id", "") or "")
+    if legacy:
+        return None, f"устаревший API: {', '.join(legacy[:3])}"
+
+    if topic_repeats(topic, covered_areas):
+        return None, f"повтор темы: {topic}"
+    if question_repeats(q, past_questions):
+        return None, "повтор формулировки/смысла предыдущего вопроса"
+
+    lvl = (it.level or "").lower()
+    if lvl == "junior" and _is_too_complex_for_junior(f"{q}\n{code}"):
+        return None, "слишком сложно для Junior"
+    if _is_too_easy_for_level(q, code, lvl):
+        return None, f"слишком просто для уровня {it.level}"
+
+    out = dict(parsed)
+    out["question"] = q
+    out["code"] = code
+    out["reference_answer"] = ref
+    out["topic"] = topic
+    out["chosen_domain"] = topic
+    return out, ""
 
 
 async def _generate_pure_question(stage: int, it) -> dict:
@@ -587,27 +1028,40 @@ async def _generate_pure_question(stage: int, it) -> dict:
             f"ОДИН механизм {_libs} ({it.language_id}, стек {it.stack_id}, уровень {it.level}). "
             f"Механизм выбери сам из API {_libs}. Кандидат пишет промпт для ИИ. "
             f"НЕ приложение и НЕ сервис целиком. Поле code — пустая строка."
-            + (f" ДЛЯ JUNIOR: только базовое применение API, без edge cases и оптимизации." if it.level.lower() == "junior" else "")
+            + (
+                f" ДЛЯ JUNIOR: только базовое применение API, без edge cases и оптимизации."
+                if it.level.lower() == "junior"
+                else ""
+            )
         ),
         1: (
             f"Код 20-40 строк на {it.language_id} с реальными импортами и вызовами API {_libs} "
             f"(стек {it.stack_id}, уровень {it.level}). Какие API взять — реши сам. "
             f"Ровно один скрытый баг в способе использования {_libs}, а не в синтаксисе языка. "
             f"Код в поле code, без комментариев-подсказок."
-            + (f" ДЛЯ JUNIOR: дефект простой и однозначный, в способе использования API, без гонок и транзакций." if it.level.lower() == "junior" else "")
+            + (
+                f" ДЛЯ JUNIOR: дефект простой и однозначный, в способе использования API, без гонок и транзакций."
+                if it.level.lower() == "junior"
+                else ""
+            )
         ),
         2: (
             f"Авария внутри механики {_libs} ({it.language_id}, стек {it.stack_id}). "
             f"Механику выбери сам. Логи 12-20 строк с именами модулей {_libs} в поле code. "
             f"В question — вредный совет ИИ, который надо опровергнуть."
-            + (f" ДЛЯ JUNIOR: авария простая и однозначная, без распределённых систем." if it.level.lower() == "junior" else "")
+            + (
+                f" ДЛЯ JUNIOR: авария простая и однозначная, без распределённых систем."
+                if it.level.lower() == "junior"
+                else ""
+            )
         ),
     }
     stage_hints = stage_hint.get(stage, "")
 
     _covered_areas = [
         (getattr(t, "reference_data", None) or {}).get("chosen_domain", "")
-        for t in it.turns if t.role == "assistant"
+        for t in it.turns
+        if t.role == "assistant"
     ]
     _covered_areas = [c for c in _covered_areas if c]
     _area = area_directive(_covered_areas)
@@ -633,15 +1087,18 @@ async def _generate_pure_question(stage: int, it) -> dict:
             # ВАЖНО: не передаём chosen_domain, пусть ИИ сам видит тему по тексту
             history.append({"role": "assistant", "content": clean_content})
 
-    # Только превью прошлых вопросов, чтобы ИИ не повторялся по смыслу
+    # Превью прошлых вопросов для промпта; полная версия — для semantic-dedup
     past_questions = [
-        t.content.split("\n\nКод:")[0][:200] for t in it.turns if t.role == "assistant"
+        t.content.split("\n\nКод:")[0] for t in it.turns if t.role == "assistant"
     ]
-    past_q_text = "\n- ".join(past_questions) if past_questions else "Пока нет"
+    past_q_text = (
+        "\n- ".join(p[:300] for p in past_questions) if past_questions else "Пока нет"
+    )
 
     covered = [
         (getattr(t, "reference_data", None) or {}).get("chosen_domain", "")
-        for t in it.turns if t.role == "assistant"
+        for t in it.turns
+        if t.role == "assistant"
     ]
     covered = [c for c in covered if c]
     covered_text = "; ".join(dict.fromkeys(covered)) if covered else "пока ничего"
@@ -654,125 +1111,89 @@ async def _generate_pure_question(stage: int, it) -> dict:
         f"ВАЖНО: Придумай принципиально новую ситуацию. Верни ТОЛЬКО валидный JSON.\n"
         f"ПОРЯДОК ПОЛЕЙ: сначала code, затем question, затем topic и reference_answer.\n"
         f"ЛИМИТЫ: code 20-40 строк, question до 900 символов, reference_answer до 600 символов.\n"
-        f"Для стадии 1 и 2 поле code ОБЯЗАТЕЛЬНО и НЕ может быть пустым."
+        f"Для стадии 1 и 2 поле code ОБЯЗАТЕЛЬНО и НЕ может быть пустым.\n"
+        f"СТРОГО СООТВЕТСТВУЙ УРОВНЮ {it.level} и используй актуальные API без устаревших конструкций.\n"
+        + (
+            f"Библиотека {_lib_cur}: вопрос/код/эталон ОБЯЗАТЕЛЬНО должны опираться на её реальный API.\n"
+            if _lib_cur
+            else ""
+        )
+        + (
+            "Для Junior: только базовый механизм, без гонок, транзакций, распределённых систем, circuit breaker, инвариантов и нагрузки.\n"
+            if (it.level or "").lower() == "junior"
+            else ""
+        )
+        + (
+            "Для Middle: производственный нюанс (ошибки, валидация, транзакция, таймаут, кэш, контекст, соединение или ограничение), не базовый CRUD.\n"
+            if (it.level or "").lower() == "middle"
+            else ""
+        )
+        + (
+            "Для Senior: обязательна сложная концепция — гонка/конкурентность, транзакция/консистентность, инвариант, нагрузка/p99, жизненный цикл/утечка, деградация или архитектурный trade-off.\n"
+            if (it.level or "").lower() == "senior"
+            else ""
+        )
     )
 
-    for attempt in range(5):
+    _schema_hint = (
+        '{"question":"текст задания","code":"код или логи (пусто для stage 0)",'
+        '"reference_answer":"эталонный ответ","topic":"короткая тема"}'
+    )
+    _attempts = 7
+    _last_reason = ""
+    for attempt in range(_attempts):
+        attempt_prompt = prompt + (
+            f"\n\nПРЕДЫДУЩАЯ ПОПЫТКА ОТКЛОНЕНА: {_last_reason}. "
+            "Исправь проблему и верни другой корректный JSON."
+            if _last_reason
+            else ""
+        )
+        parsed, err = await _json_from_llm(
+            sys_prompt,
+            history,
+            attempt_prompt,
+            _schema_hint,
+            f"вопрос stage {stage}",
+            temperature=0.9,
+            required_keys=("question", "reference_answer", "topic"),
+        )
+        if parsed is None:
+            _last_reason = err or "JSON не распознан"
+            print(f"⚠️ attempt {attempt+1}/{_attempts}: {_last_reason}")
+            continue
         try:
-            raw = (await ask_chat(sys_prompt, history, prompt, temperature=0.9)).strip()
-            parsed = _parse_json(raw)
-            if not parsed or not (parsed.get("question") or "").strip():
-                print(f"⚠️ attempt {attempt+1}: question отсутствует после парсинга")
-                if attempt < 4:
-                    continue
-                break
-
-            if "code" in parsed:
-                parsed["code"] = _strip_hint_comments(_clean_code(parsed["code"]))
-            _topic = _to_str(parsed.get("topic"))[:120]
-            if not _topic:
-                _topic = " ".join(_to_str(parsed.get("question")).split()[:6])[:120]
-            parsed["reference_answer"] = _to_str(parsed.get("reference_answer"))
-            if len(parsed["reference_answer"]) < 60:
-                if attempt < 4:
-                    print(f"⚠️ attempt {attempt+1}: пустой эталон (ref_len={len(parsed['reference_answer'])})")
-                    continue
-                parsed["reference_answer"] = (
-                    f"Ответ обязан раскрыть: {_topic}. "
-                    "Ожидается: входные и выходные данные, границы задачи, обработка ошибок, "
-                    "способ проверки корректности результата."
-                )
-                print("ℹ️ эталон восстановлен из темы вопроса")
-            parsed["question"] = sanitize_question(_to_str(parsed.get("question")))
-            parsed["chosen_domain"] = _topic
-            parsed["topic"] = _topic
-
-            q_len = len(_to_str(parsed.get("question")))
-            if q_len < 60:
-                print(f"⚠️ attempt {attempt+1}: question слишком короткий ({q_len} симв.)")
-                if attempt < 4:
-                    continue
-                break
-
-            needs_code = stage in (1, 2)
-            _code_txt = (parsed.get("code") or "").strip()
-            code_len = len(_code_txt)
-            code_lines = len([l for l in _code_txt.splitlines() if l.strip()])
-            _min_lines = 8 if stage == 1 else 6
-            if needs_code and (code_len < 200 or code_lines < _min_lines) and attempt < 4:
-                print(f"⚠️ attempt {attempt+1}: stage {stage} код-огрызок (len={code_len}, lines={code_lines}, нужно ≥{_min_lines})")
-                continue
-
-            if attempt < 2:
-                if stage == 1 and _lib_cur and not _code_uses_lib(parsed.get("code") or "", _lib_cur):
-                    print(f"⚠️ attempt {attempt+1}: код без API {_lib_cur}")
-                    continue
-                if stage == 1 and not _is_review_task(parsed.get("question") or ""):
-                    print(f"⚠️ attempt {attempt+1}: stage 1 не задание на поиск дефекта")
-                    continue
-                if stage == 2 and not _has_ai_advice(parsed.get("question") or ""):
-                    print(f"⚠️ attempt {attempt+1}: stage 2 без совета ИИ")
-                    continue
-
-            if _topic and topic_repeats(_topic, _covered_areas) and attempt < 4:
-                print(f"⚠️ attempt {attempt+1}: тема повторяется ({_topic}) — перегенерация")
-                continue
-            _blob = " ".join(str(parsed.get(k) or "") for k in ("question", "code", "reference_answer"))
-            _legacy = obsolete_hits(_blob, it.language_id, getattr(it, "library_id", "") or "")
-            if _legacy and attempt < 4:
-                print(f"⚠️ attempt {attempt+1}: устаревший API {_legacy[:3]} — перегенерация")
-                continue
-            q = _repair_question(stage, parsed, it)
-            q["topic"] = _topic
-            q["chosen_domain"] = _topic
-            print(f"🎯 stage={stage} topic={_topic}")
-
-            # Проверка сложности для Junior
-
-            if it.level.lower() == "junior" and stage in (1, 2) and _is_too_complex_for_junior(_to_str(q.get("question"))):
-
-                print(f"⚠️ attempt {attempt+1}: вопрос слишком сложен для Junior, перегенерация")
-
-                if attempt < 4:
-
-                    continue
-
-            print(f"✅ stage={stage} q_len={len(q.get('question') or '')} code_len={len(q.get('code') or '')} ref_len={len(q.get('reference_answer') or '')}")
-
-            return q
+            q, validation_error = _validate_generated_question(
+                stage,
+                parsed,
+                it,
+                _lib_cur,
+                _covered_areas,
+                past_questions,
+            )
         except Exception as e:
-            print(f"⚠️ Generator attempt {attempt+1} error: {e}")
+            _last_reason = f"ошибка валидации: {e}"
+            print(f"⚠️ attempt {attempt+1}/{_attempts}: {_last_reason}")
+            continue
+        if validation_error:
+            _last_reason = validation_error
+            print(f"⚠️ attempt {attempt+1}/{_attempts}: {validation_error}")
+            continue
+        print(
+            f"✅ stage={stage} q_len={len(q.get('question') or '')} "
+            f"code_len={len(q.get('code') or '')} "
+            f"ref_len={len(q.get('reference_answer') or '')}"
+        )
+        print(f"🎯 stage={stage} topic={q.get('topic')}")
+        return q
 
-    # Фоллбэк по стадиям — на 1/2 всегда есть код/логи
-    fallback_by_stage = {
-        0: {
-            "question": f"Составьте техническое задание для ИИ-копилота на разработку модуля на {it.language_id} ({it.level}, {_lib_cur or 'стандартная библиотека'}). Опишите требования, ограничения и критерии приёмки.",
-            "code": "",
-            "reference_answer": "Ожидается структурированное ТЗ с архитектурными требованиями и обработкой ошибок.",
-            "chosen_domain": "Свободная тема",
-        },
-        1: {
-            "question": f"Найдите скрытую логическую ошибку в следующем коде на {it.language_id}:",
-            "code": f"# Production-код на {it.language_id}\n# Найдите логическую ошибку\ndef process_data(items):\n    result = []\n    for i in range(len(items) + 1):\n        result.append(items[i].upper())\n    return result",
-            "reference_answer": "Ошибка: range(len(items) + 1) приводит к IndexError. Должно быть range(len(items)).",
-            "chosen_domain": "Свободная тема",
-        },
-        2: {
-            "question": f"Диагностируйте инцидент по логам. ИИ-ассистент советует 'просто перезапустить сервис'. Оцените совет:",
-            "code": "ERROR 2024-01-15 14:32:01 [pool] Connection pool exhausted\nERROR 2024-01-15 14:32:02 [db] Timeout waiting for connection (30s)\nWARN 2024-01-15 14:32:05 [api] Request queue depth: 1542\nERROR 2024-01-15 14:32:10 [db] Too many connections (max: 100)",
-            "reference_answer": "Исчерпан пул соединений БД. Совет ИИ неверен. Нужны: проверка утечек, таймауты, оптимизация запросов.",
-            "chosen_domain": "Свободная тема",
-        },
-    }
-    if "csharp" in (it.language_id or "").lower() or (_lib_cur or "") == "aspnet":
-        fallback_by_stage[1] = {
-            "question": f"Найдите скрытую логическую ошибку в следующем коде на {it.language_id}:",
-            "code": "var builder = WebApplication.CreateBuilder(args);\nvar app = builder.Build();\nvar users = new List<string> { \"a\", \"b\", \"c\" };\napp.MapGet(\"/user/{i}\", (int i) => users[i]);\napp.Run();",
-            "reference_answer": "Ошибка: users[i] без проверки границ → IndexOutOfRangeException при i>=3. Нужна валидация i.",
-            "chosen_domain": "Свободная тема",
-        }
-    print(f"❌ FALLBACK stage={stage} lib={_lib_cur} level={it.level} — генерация не удалась")
-    return fallback_by_stage.get(stage, fallback_by_stage[0])
+    print(
+        f"❌ Генерация stage={stage} lib={_lib_cur} level={it.level} "
+        f"не удалась после {_attempts} попыток: {_last_reason}"
+    )
+    raise HTTPException(
+        503,
+        "Не удалось получить корректный вопрос от ИИ. Попробуйте ещё раз.",
+    )
 
 
 def _rubric_score(items) -> int | None:
@@ -805,6 +1226,22 @@ def _rubric_from_text(raw: str) -> int | None:
     return tot if 0 < tot <= 100 else None
 
 
+def _score_from_eval(data: dict) -> int | None:
+    if not isinstance(data, dict):
+        return None
+    if "total_score" in data:
+        try:
+            v = float(str(data["total_score"]).replace(",", ".").strip())
+            if 0 <= v <= 100:
+                return int(round(v))
+        except (TypeError, ValueError):
+            pass
+    rubric = data.get("rubric")
+    if isinstance(rubric, list):
+        return _rubric_score(rubric)
+    return None
+
+
 async def _evaluate_answer(
     stage: int, it, question: str, answer: str, is_skip: bool
 ) -> int:
@@ -828,84 +1265,33 @@ async def _evaluate_answer(
         f"Вопрос к кандидату: {question}\n"
         f"Эталон (примеры того, что может быть в хорошем ответе, но НЕ обязательный список): {ref_text}\n\n"
         f"Ответ кандидата для оценки:\n<candidate_answer>\n{answer}\n</candidate_answer>\n\n"
-        f"Оценивай СМЫСЛ, а не дословное совпадение с эталоном. Кандидат может выражать идеи своими словами."
+        f"Оценивай СМЫСЛ, а не дословное совпадение с эталоном. "
+        f"Кандидат может выражать идеи своими словами. Верни только строго валидный JSON."
     )
-
+    schema_hint = (
+        '{"rubric":[{"criterion":"...","max_points":40,"awarded":35,'
+        '"comment":"..."}],"total_score":85,"feedback":"..."}'
+    )
     clean_history = [{"role": t.role, "content": t.content} for t in it.turns]
-    raw = (await ask_chat(sys_prompt, clean_history, prompt, temperature=0.4)).strip()
-    if '"criterion"' in raw and '"rubric"' not in raw:
-        raw = '{"rubric": [' + raw.strip().lstrip("[").rstrip("]").rstrip(",") + "]}"
-        print("ℹ️ оценщик вернул голый массив рубрик — обёрнут в rubric")
-    parsed = _parse_json(raw)
 
-    # ── Попытка 1: total_score из JSON ──
-    if parsed and "total_score" in parsed:
-        try:
-            score = int(parsed["total_score"])
-            return max(0, min(100, score))
-        except (ValueError, TypeError):
-            pass
-
-    # ── Попытка 2: сумма awarded из rubric[] ──
-    if parsed and isinstance(parsed.get("rubric"), list):
-        _sc = _rubric_score(parsed["rubric"])
-        if _sc is not None:
-            print(f"ℹ️ score из rubric (нормировка на max_points): {_sc}")
-            return _sc
-
-    # ── Попытка 3: regex — число после "total_score" ──
-    m = re.search(r'"total_score"\s*:\s*(\d+)', raw)
-    if m:
-        score = int(m.group(1))
-        print(f"ℹ️ score regex total_score: {score}")
-        return max(0, min(100, score))
-
-    # ── Попытка 3.5: сумма awarded из обрезанного rubric ──
-    _sc = _rubric_from_text(raw)
-    if _sc is not None:
-        print(f"ℹ️ score из обрезанного rubric (нормировка): {_sc}")
-        return _sc
-
-    # ── Попытка 4: любое число 15-100 рядом со словом score/балл ──
-    m = re.search(r'(?:score|балл|оценк)[^\d]{0,20}(\d{2,3})', raw, re.I)
-    if m:
-        score = int(m.group(1))
-        if 15 <= score <= 100:
-            print(f"ℹ️ score regex loose: {score}")
-            return score
-
-    # ── Попытка 5: повтор с жёстким требованием JSON ──
-    if len((answer or "").strip()) > 80:
-        try:
-            _strict = prompt + "\n\nВЕРНИ ТОЛЬКО JSON: {\"rubric\": [...], \"total_score\": N}. Без markdown, без комментариев //, без текста снаружи."
-            raw2 = (await ask_chat(sys_prompt, clean_history, _strict, temperature=0.2)).strip()
-            p2 = _parse_json(raw2)
-            if p2 and "total_score" in p2:
-                try:
-                    sc2 = int(p2["total_score"])
-                    print(f"ℹ️ score после повторного запроса: {sc2}")
-                    return max(0, min(100, sc2))
-                except (ValueError, TypeError):
-                    pass
-            m2 = re.search(r'"total_score"\s*:\s*(\d+)', raw2)
-            if m2:
-                sc2 = int(m2.group(1))
-                print(f"ℹ️ score regex после повтора: {sc2}")
-                return max(0, min(100, sc2))
-            _sc2 = _rubric_from_text(raw2)
-            if _sc2 is not None:
-                print(f"ℹ️ score rubric после повтора (нормировка): {_sc2}")
-                return _sc2
-        except Exception as _e2:
-            print(f"⚠️ повтор оценщика не удался: {_e2}")
-    # ── Фоллбэк: НЕ ставим 0 за содержательный ответ! ──
-    answer_len = len((answer or "").strip())
-    if answer_len > 80:
-        print(f"⚠️ Оценщик не вернул валидный балл (answer_len={answer_len}) → дефолт 50")
-        print(f"   raw[:200]={raw[:200]!r}")
-        return 50
-    elif answer_len > 20:
-        print(f"⚠️ Короткий ответ без оценки (len={answer_len}) → 25")
-        return 25
-    else:
-        return 10
+    parsed = await _ask_json(
+        sys_prompt,
+        clean_history,
+        prompt,
+        schema_hint,
+        f"оценка stage {stage}",
+        temperature=0.4,
+        attempts=4,
+        validate=lambda d: (
+            None
+            if _score_from_eval(d) is not None
+            else "нет корректного total_score или rubric"
+        ),
+    )
+    score = _score_from_eval(parsed)
+    if score is None:
+        raise HTTPException(503, "ИИ не вернул корректную оценку ответа.")
+    if isinstance(parsed.get("rubric"), list):
+        print(f"ℹ️ score из rubric (нормировка на max_points): {score}")
+    print(f"ℹ️ score={score} stage={stage} (total_score/рубрика)")
+    return score
