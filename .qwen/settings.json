@@ -128,7 +128,9 @@
       "Bash(cat *)",
       "Bash(tail *)",
       "Bash(grep *)",
-      "Bash(node *)"
+      "Bash(node *)",
+      "Bash(do *)",
+      "Bash(done)"
     ]
   },
   "$version": 4

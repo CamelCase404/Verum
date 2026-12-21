@@ -1,12 +1,12 @@
 import {
     motion,
     AnimatePresence,
-    useInView,
-    useScroll,
+    MotionConfig,
     useSpring,
     useTransform,
     useMotionValue,
     useReducedMotion,
+    useInView,
 } from "framer-motion";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
@@ -14,10 +14,9 @@ import { useAppStore } from "@/store/useAppStore";
 import { toast } from "@/components/layout/ToastContainer";
 import {
     ArrowRight,
-    ChevronRight,
+    Check,
     Plus,
     Minus,
-    Check,
     Building2,
     User,
     Brain,
@@ -37,33 +36,26 @@ import {
     Bot,
     Flame,
     Code2,
-    FileText,
-    Search,
-    Eye,
-    CheckCircle2,
-    MousePointerClick,
-    TrendingUp,
-    Wallet,
 } from "lucide-react";
 
-// ── Общие константы анимаций ──────────────────────────────────────────────
+// ── Анимационные константы (better-motion: ease-out, короткие выходы) ────
 
-const EASE = [0.16, 0.84, 0.44, 1] as const;
-const viewportConfig = {
-    once: true,
-    amount: 0.15,
-    margin: "0px 0px -60px 0px",
+const EASE_OUT = [0.2, 0, 0, 1] as const;
+const VIEWPORT = { once: true, amount: 0.25, margin: "0px 0px -80px 0px" };
+const enterV = {
+    hidden: { opacity: 0, y: 12 },
+    visible: {
+        opacity: 1,
+        y: 0,
+        transition: { duration: 0.35, ease: EASE_OUT },
+    },
 };
-const riseV = {
-    hidden: { opacity: 0, y: 26 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE } },
-};
-const staggerV = {
+const groupV = {
     hidden: {},
-    visible: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
+    visible: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } },
 };
 
-const PRELOAD_IMGS = [
+const PRELOAD = [
     "/3dModels/ladingPeople.png",
     "/3dModels/createVacancy.png",
     "/3dModels/AItest.png",
@@ -76,17 +68,16 @@ const PRELOAD_IMGS = [
     "/3dModels/laptop_dev.png",
     "/3dModels/Integration.png",
     "/3dModels/bdVacancy.png",
-    "/3dModels/handShakes.png",
 ];
 if (typeof window !== "undefined") {
-    PRELOAD_IMGS.forEach((src) => {
+    PRELOAD.forEach((src) => {
         const im = new Image();
         im.decoding = "async";
         im.src = src;
     });
 }
 
-// ── Контент: метрики ──────────────────────────────────────────────────────
+// ── Данные ────────────────────────────────────────────────────────────────
 
 const METRICS = [
     {
@@ -94,7 +85,7 @@ const METRICS = [
         target: 70,
         decimals: 0,
         suffix: "%",
-        label: "Кандидатов отсеивается",
+        label: "кандидатов отсеивается",
         why: "Из 100 откликов до финала доходят около 30. ИИ-тест отсеивает тех, кто не может объяснить собственный код: 10 вопросов под стек вакансии, запись видео и античит. Модератор пересматривает только помеченные тайм-коды аномалий.",
     },
     {
@@ -102,7 +93,7 @@ const METRICS = [
         target: 3,
         decimals: 0,
         suffix: " дня",
-        label: "До шортлиста",
+        label: "до шортлиста",
         why: "Вакансия создаётся за две минуты, кандидат проходит тест за 45–60 минут, ручная модерация занимает до суток. Шортлист с баллами и контактами готов на третий день — вместо двух-трёх недель переписки и скрининга.",
     },
     {
@@ -110,7 +101,7 @@ const METRICS = [
         target: 80,
         decimals: 0,
         suffix: "%",
-        label: "Экономии времени",
+        label: "экономии времени",
         why: "Тимлид тратит примерно 20 часов на первичные собеседования. Верум заменяет их готовым отчётом: балл 0–100, грейд, разбивка по пяти компетенциям и видео собеседования. Команде остаются только финальные встречи.",
     },
     {
@@ -118,71 +109,131 @@ const METRICS = [
         target: 1.5,
         decimals: 1,
         suffix: " млн ₽",
-        label: "Экономия в год",
+        label: "экономии в год",
         why: "Часы тимлида по ставке senior-инженера плюс простой незакрытой вакансии. При найме шести инженеров в год отказ от первичных собеседований и ускорение закрытия дают около 1.5 млн ₽ экономии.",
     },
 ];
 
-// ── Контент: 4 шага найма ─────────────────────────────────────────────────
+const STACK_STRIP = [
+    "TypeScript",
+    "React",
+    "Python",
+    "FastAPI",
+    "Go",
+    "PostgreSQL",
+    "ClickHouse",
+    "Docker",
+    "Kubernetes",
+    "LLM-агенты",
+    "System Design",
+    "Code Review",
+];
 
 const STEPS = [
     {
-        num: "01",
         title: "Создайте вакансию",
-        desc: "Укажите стек, грейд и вилку — заполнение за 2 минуты.",
+        desc: "Стек, грейд и вилка — заполнение занимает две минуты. Кандидаты получают короткую ссылку вида /v/abc123.",
         img: "/3dModels/createVacancy.png",
-        icon: FileText,
         details: [
-            "Короткая ссылка /v/abc123 для рассылки",
             "Вакансия сразу видна в базе кандидатов",
             "Матчинг по семи осям из коробки",
         ],
     },
     {
-        num: "02",
-        title: "ИИ-тест кандидата",
-        desc: "10 вопросов под ваш стек и грейд с видео и античитом.",
+        title: "Кандидат проходит ИИ-тест",
+        desc: "10 вопросов под ваш стек и грейд: промпты для ИИ, ревью кода и стресс-тест. Вся сессия пишется на видео.",
         img: "/3dModels/AItest.png",
-        icon: Search,
         details: [
-            "3 этапа: промпты, ревью кода, стресс-тест",
-            "Запись камеры и микрофона всей сессии",
             "Античит: фокус вкладки, DevTools, копирование",
+            "Вопросы генерируются под актуальный стек",
         ],
     },
     {
-        num: "03",
         title: "Ручная модерация",
-        desc: "Человек проверяет видео по тайм-кодам аномалий.",
+        desc: "Модератор открывает видео и смотрит только те секунды, которые античит или ИИ-судья отметили как подозрительные.",
         img: "/3dModels/Moderation.png",
-        icon: Eye,
         details: [
-            "Модератор смотрит только подозрительные секунды",
             "Тайм-коды аномалий подсвечены автоматически",
             "Решение по профилю — в течение суток",
         ],
     },
     {
-        num: "04",
-        title: "Чистый шортлист",
-        desc: "Готовые профили с баллами и контактами.",
+        title: "Вы получаете шортлист",
+        desc: "Профили с баллами 0–100, грейдами и контактными данными, отсортированные под вашу вакансию.",
         img: "/3dModels/clearShortList.png",
-        icon: CheckCircle2,
         details: [
-            "Балл 0–100 и грейд по каждому кандидату",
-            "Топ откликов на вакансию собирается сам",
+            "Топ откликов собирается автоматически",
             "Контакты открываются за токены",
         ],
     },
 ];
 
-// ── Контент: 5 компетенций ────────────────────────────────────────────────
+const DEV_STAGES = [
+    {
+        icon: Bot,
+        title: "Промпты для ИИ",
+        count: "5 вопросов",
+        desc: "Пишете техническое задание для ИИ-копилота: ставите задачу, фиксируете ограничения и критерии приёмки.",
+        img: "/3dModels/ai_logo.png",
+        details: ["Проверяем точность промпта и качество итераций"],
+    },
+    {
+        icon: Code2,
+        title: "Ревью ИИ-кода",
+        count: "3 вопроса",
+        desc: "Находите скрытый дефект в реальном коде — с живым API библиотеки, а не из вакуума.",
+        img: "/3dModels/frontend.png",
+        details: ["Обосновываете правки, как на реальном code review"],
+    },
+    {
+        icon: Flame,
+        title: "Стресс-тест",
+        count: "2 вопроса",
+        desc: "Диагностируете аварию прода по сырым логам и разбираете вредный совет, который дал ИИ.",
+        img: "/3dModels/steamLaptop.png",
+        details: ["Работа под таймером и давлением"],
+    },
+];
+
+const DEV_RESULTS = [
+    {
+        icon: Gauge,
+        title: "Балл 0–100",
+        desc: "Сводная оценка по всем трём этапам собеседования.",
+    },
+    {
+        icon: Star,
+        title: "Грейд",
+        desc: "Junior, Middle, Senior или Reject — по реальным ответам, с обоснованием в отчёте.",
+    },
+    {
+        icon: Layers,
+        title: "5 компетенций",
+        desc: "Архитектура, понимание кода, работа с ИИ, adaptability и soft skills — каждая ось отдельно.",
+    },
+    {
+        icon: MessageSquare,
+        title: "Резюме от ИИ-судьи",
+        desc: "Сильные стороны, пробелы и вердикт — готовый текст для HR.",
+    },
+    {
+        icon: Clock,
+        title: "Тайм-коды аномалий",
+        desc: "Модератор видит только подозрительные секунды записи.",
+    },
+    {
+        icon: ShieldCheck,
+        title: "Профиль в базе",
+        desc: "Компании находят вас через матчинг по семи осям — без резюме и самопрезентаций.",
+    },
+];
 
 const COMPETENCIES = [
     {
         icon: Brain,
         title: "Работа с ИИ",
         short: "Prompting",
+        score: 78,
         desc: "Умение формулировать промпты, задавать контекст и управлять ИИ-генерацией так, чтобы результат можно было принять.",
         checks: [
             "Явные ограничения и критерии приёмки",
@@ -194,6 +245,7 @@ const COMPETENCIES = [
         icon: Layers,
         title: "Архитектура",
         short: "System design",
+        score: 84,
         desc: "Проектирование систем, выбор паттернов и честное обоснование trade-offs вместо перечисления модных технологий.",
         checks: [
             "Обоснование выбора под конкретную боль",
@@ -205,6 +257,7 @@ const COMPETENCIES = [
         icon: Code,
         title: "Понимание кода",
         short: "Code audit",
+        score: 91,
         desc: "Аудит AI-кода: поиск галлюцинаций, гонок и скрытых дефектов, которые спокойно проходят линтер и тесты.",
         checks: [
             "Находит race condition, а не только стиль",
@@ -216,6 +269,7 @@ const COMPETENCIES = [
         icon: Target,
         title: "Adaptability",
         short: "Incident",
+        score: 66,
         desc: "Скорость реакции на инциденты и работа под давлением без слепого следования вредным советам ИИ.",
         checks: [
             "Сначала стабилизация, потом поиск причины",
@@ -227,6 +281,7 @@ const COMPETENCIES = [
         icon: MessageSquare,
         title: "Soft skills",
         short: "Communication",
+        score: 72,
         desc: "Ясность изложения и умение объяснять сложное простыми словами — на языке выгод и рисков собеседника.",
         checks: [
             "Язык выгод и рисков вместо технических деталей",
@@ -235,8 +290,6 @@ const COMPETENCIES = [
         ],
     },
 ];
-
-// ── Контент: тарифы ───────────────────────────────────────────────────────
 
 const PRICING = [
     {
@@ -277,23 +330,6 @@ const PRICING = [
     },
 ];
 
-// ── Контент: способы найма ────────────────────────────────────────────────
-
-const METHODS = [
-    {
-        badge: "Способ 1",
-        title: "Интеграция для своих кандидатов",
-        desc: "Уже нашли человека сами — отправьте ему ссылку на тест: он пройдёт его заново под вашу вакансию. Без резюме, созвонов и лишних кругов.",
-        img: "/3dModels/Integration.png",
-    },
-    {
-        badge: "Способ 2",
-        title: "Найм из базы Верум",
-        desc: "Алгоритм подбирает инженеров по семи осям матчинга, вы открываете контакты только тех, кто подошёл.",
-        img: "/3dModels/bdVacancy.png",
-    },
-];
-
 const MATCHING_AXES = [
     {
         title: "Стек",
@@ -313,227 +349,65 @@ const MATCHING_AXES = [
     },
 ];
 
-// ── Контент: почему Верум ─────────────────────────────────────────────────
-
 const WHY_US = [
     {
         icon: Brain,
         title: "ИИ-судья",
-        desc: "Оценивает архитектурное мышление и работу с кодом.",
-        details: [
-            "Оценивает ход мыслей, а не совпадение с эталонным ответом",
-            "Фиксирует уточняющие вопросы и итерации работы с моделью",
-        ],
+        desc: "Оценивает ход мыслей, а не совпадение с эталонным ответом. Фиксирует уточняющие вопросы и итерации работы с моделью.",
     },
     {
         icon: ShieldCheck,
         title: "4 уровня античита",
-        desc: "Камера, микрофон, фокус, блокировка DevTools.",
-        details: [
-            "Камера и микрофон пишутся всю сессию",
-            "DevTools, копирование и переключение вкладок блокируются",
-        ],
+        desc: "Камера и микрофон пишутся всю сессию; DevTools, копирование и переключение вкладок блокируются.",
     },
     {
         icon: Database,
         title: "Матчинг по 7 осям",
-        desc: "Стек, грейд, зарплата, GitHub, soft skills.",
-        details: [
-            "Стек, грейд, языки, вилка, GitHub, балл и soft skills",
-            "Компания видит только подходящих кандидатов",
-        ],
+        desc: "Стек, грейд, языки, вилка, GitHub, балл и soft skills. Компания видит только подходящих кандидатов.",
     },
     {
         icon: Lock,
         title: "Ручная модерация",
-        desc: "Каждый профиль проверяется человеком.",
-        details: [
-            "Человек пересматривает только помеченные тайм-коды",
-            "Решение по профилю — до 24 часов",
-        ],
+        desc: "Человек пересматривает только помеченные тайм-коды и принимает решение по профилю за сутки.",
     },
     {
         icon: Zap,
         title: "Результат за 3 дня",
-        desc: "Вместо 2–3 недель скрининга.",
-        details: [
-            "Тест 45–60 минут, модерация до суток",
-            "Шортлист с баллами и контактами — на третий день",
-        ],
+        desc: "Тест занимает 45–60 минут, модерация — до суток. Шортлист готов на третий день.",
     },
     {
         icon: Users,
         title: "Реальные инженеры",
-        desc: "Вайбкодеры отсеиваются на этапе теста.",
-        details: [
-            "Вайбкодеры не проходят ревью AI-кода",
-            "В базе только верифицированные профили",
-        ],
+        desc: "Вайбкодеры не проходят ревью AI-кода. В базе только верифицированные профили.",
     },
 ];
 
-// ── Контент: этапы теста для разработчика ─────────────────────────────────
+// ── Примитивы ─────────────────────────────────────────────────────────────
 
-const DEV_STAGES = [
-    {
-        num: "01",
-        icon: Bot,
-        title: "AI-Driven Prompting",
-        count: "5 вопросов",
-        desc: "Пишете ТЗ для ИИ-копилота: как ставите задачу, фиксируете ограничения и критерии приёмки.",
-        img: "/3dModels/ai_logo.png",
-        details: [
-            "Формулируешь ТЗ с ограничениями и критериями приёмки",
-            "Проверяем точность промпта и качество итераций",
-        ],
-    },
-    {
-        num: "02",
-        icon: Code2,
-        title: "Ревью ИИ-кода",
-        count: "3 вопроса",
-        desc: "Находите скрытый дефект в реальном коде — с живым API библиотеки, а не из вакуума.",
-        img: "/3dModels/frontend.png",
-        details: [
-            "Ищешь скрытый баг и галлюцинации нейросети",
-            "Обосновываешь правки, как на реальном code review",
-        ],
-    },
-    {
-        num: "03",
-        icon: Flame,
-        title: "Стресс-тест",
-        count: "2 вопроса",
-        desc: "Диагностируете аварию по логам и разберёте вредный совет, который дал ИИ.",
-        img: "/3dModels/steamLaptop.png",
-        details: [
-            "Диагностика аварии по сырым логам под таймером",
-            "Отказ от вредного совета ИИ с объяснением",
-        ],
-    },
-];
-
-const DEV_RESULTS = [
-    {
-        icon: Gauge,
-        title: "Итоговый балл 0–100",
-        desc: "Сводная оценка по всем трём этапам собеседования.",
-        details: ["Сравнение с базой по грейдам", "Динамика по каждому этапу"],
-    },
-    {
-        icon: Star,
-        title: "Грейд кандидата",
-        desc: "Junior, Middle, Senior или Reject — по реальным ответам.",
-        details: [
-            "Обоснование грейда в отчёте",
-            "Нижняя граница: Junior не получает Middle",
-        ],
-    },
-    {
-        icon: Layers,
-        title: "5 компетенций",
-        desc: "Архитектура, код, работа с ИИ, adaptability, soft skills.",
-        details: ["Каждая ось — отдельный балл", "Пробелы подсвечены отдельно"],
-    },
-    {
-        icon: MessageSquare,
-        title: "Резюме и рекомендация",
-        desc: "Текст от ИИ-судьи: сильные стороны, пробелы, вердикт.",
-        details: ["Готовый текст для HR", "Ссылки на ответы-доказательства"],
-    },
-    {
-        icon: Clock,
-        title: "Тайм-коды аномалий",
-        desc: "Модератор видит только подозрительные секунды.",
-        details: [
-            "Метки подозрительных секунд",
-            "Решение по профилю — до 24 часов",
-        ],
-    },
-];
-
-// ── Тикер актуальных компетенций ──────────────────────────────────────────
-
-const TICKER_ITEMS = [
-    "AI-Driven Prompting",
-    "System Design",
-    "Code Review",
-    "Adaptability",
-    "Soft Skills",
-    "TypeScript 5.6",
-    "React 18",
-    "Python 3.12",
-    "FastAPI",
-    "Go 1.23",
-    "PostgreSQL 16",
-    "ClickHouse",
-    "Docker",
-    "Kubernetes",
-    "LLM-агенты",
-    "Highload",
-];
-
-function Ticker() {
-    const reduce = useReducedMotion();
-    const row = [...TICKER_ITEMS, ...TICKER_ITEMS];
-    return (
-        <div
-            className="relative overflow-hidden border-y border-line bg-surface-2"
-            aria-label="Актуальные компетенции и стек"
-        >
-            <motion.div
-                className="flex w-max items-center gap-2.5 py-3 pr-2.5"
-                animate={reduce ? undefined : { x: ["0%", "-50%"] }}
-                transition={
-                    reduce
-                        ? undefined
-                        : { duration: 45, repeat: Infinity, ease: "linear" }
-                }
-            >
-                {row.map((t, i) => (
-                    <span
-                        key={i}
-                        className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-[13px] font-semibold text-ink-2"
-                    >
-                        <span
-                            className="h-1.5 w-1.5 rounded-full bg-accent"
-                            aria-hidden
-                        />
-                        {t}
-                    </span>
-                ))}
-            </motion.div>
-        </div>
-    );
-}
-
-// ── 3D-сцена: перспектива + наклон от курсора ─────────────────────────────
-
+// Сцена с мягким наклоном от курсора (максимум 4°, пружина без отскока).
 function TiltScene({
     children,
     className = "",
-    max = 10,
 }: {
     children: ReactNode;
     className?: string;
-    max?: number;
 }) {
     const reduce = useReducedMotion();
     const mx = useMotionValue(0);
     const my = useMotionValue(0);
-    const rx = useSpring(useTransform(my, [-0.5, 0.5], [max, -max]), {
-        stiffness: 140,
-        damping: 20,
+    const rx = useSpring(useTransform(my, [-0.5, 0.5], [4, -4]), {
+        stiffness: 110,
+        damping: 30,
     });
-    const ry = useSpring(useTransform(mx, [-0.5, 0.5], [-max, max]), {
-        stiffness: 140,
-        damping: 20,
+    const ry = useSpring(useTransform(mx, [-0.5, 0.5], [-4, 4]), {
+        stiffness: 110,
+        damping: 30,
     });
 
     return (
         <div
             className={className}
-            style={{ perspective: 1100 }}
+            style={{ perspective: 1200 }}
             onPointerMove={(e) => {
                 if (reduce) return;
                 const r = e.currentTarget.getBoundingClientRect();
@@ -563,116 +437,20 @@ function TiltScene({
     );
 }
 
-// Плавающий chip поверх 3D-сцены: translateZ даёт настоящий Z-слой.
-function FloatChip({
-    delay,
-    z,
-    className,
-    children,
-}: {
-    delay: number;
-    z: number;
-    className: string;
-    children: ReactNode;
-}) {
-    const reduce = useReducedMotion();
-    return (
-        <div
-            className={`absolute ${className}`}
-            style={{ transform: `translateZ(${z}px)` }}
-        >
-            <motion.div
-                animate={reduce ? undefined : { y: [0, -7, 0] }}
-                transition={{
-                    duration: 5.5,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                    delay,
-                }}
-                className="flex items-center gap-2 rounded-[12px] border border-line bg-surface px-3 py-2 text-[13px] font-semibold text-ink shadow-[0_18px_44px_-18px_rgba(0,0,0,0.45)]"
-            >
-                {children}
-            </motion.div>
-        </div>
-    );
-}
-
-// Медленно вращающееся пунктирное кольцо — декор 3D-сцены.
-function SpinRing({
-    className = "",
-    duration = 70,
-}: {
-    className?: string;
-    duration?: number;
-}) {
-    const reduce = useReducedMotion();
-    return (
-        <motion.svg
-            viewBox="0 0 400 400"
-            className={`pointer-events-none absolute ${className}`}
-            aria-hidden
-            animate={reduce ? undefined : { rotate: 360 }}
-            transition={
-                reduce
-                    ? undefined
-                    : { duration, repeat: Infinity, ease: "linear" }
-            }
-        >
-            <circle
-                cx="200"
-                cy="200"
-                r="196"
-                fill="none"
-                stroke="var(--line-2)"
-                strokeWidth="1.5"
-                strokeDasharray="3 14"
-            />
-            <circle
-                cx="200"
-                cy="200"
-                r="160"
-                fill="none"
-                stroke="var(--line)"
-                strokeWidth="1"
-                strokeDasharray="2 10"
-            />
-        </motion.svg>
-    );
-}
-
-// ── Заголовки секций ──────────────────────────────────────────────────────
-
-function SectionHead({
-    kicker,
-    title,
-    sub,
-}: {
-    kicker: string;
-    title: string;
-    sub?: string;
-}) {
+function SectionHead({ title, sub }: { title: string; sub?: string }) {
     return (
         <motion.div
             initial="hidden"
             whileInView="visible"
-            viewport={viewportConfig}
-            variants={riseV}
-            className="mb-8 md:mb-10"
+            viewport={VIEWPORT}
+            variants={enterV}
+            className="mb-10 md:mb-14"
         >
-            <div className="mb-3 flex items-center gap-2.5">
-                <span
-                    className="h-[3px] w-8 rounded-full bg-accent"
-                    aria-hidden
-                />
-                <span className="text-[12.5px] font-bold uppercase tracking-[0.18em] text-accent">
-                    {kicker}
-                </span>
-            </div>
-            <h2 className="font-heading text-[clamp(28px,4.2vw,52px)] font-extrabold leading-[1.05] tracking-tight text-ink">
+            <h2 className="max-w-[720px] font-heading text-[clamp(28px,3.8vw,46px)] font-extrabold leading-[1.08] tracking-[-0.02em] text-ink [text-wrap:balance]">
                 {title}
             </h2>
             {sub && (
-                <p className="mt-3 max-w-[640px] text-[15px] md:text-[16.5px] leading-relaxed text-ink-2">
+                <p className="mt-4 max-w-[62ch] text-[15.5px] md:text-[17px] leading-[1.6] text-ink-2">
                     {sub}
                 </p>
             )}
@@ -680,35 +458,45 @@ function SectionHead({
     );
 }
 
-// Пословное появление строк заголовка при монтировании.
-function AnimatedWords({
-    segments,
-    delayBase = 0.1,
+function PrimaryButton({
+    children,
+    onClick,
+    className = "",
 }: {
-    segments: { t: string; accent?: boolean }[];
-    delayBase?: number;
+    children: ReactNode;
+    onClick?: () => void;
+    className?: string;
 }) {
-    const reduce = useReducedMotion();
-    let wi = 0;
     return (
-        <>
-            {segments.map((seg, si) =>
-                seg.t.split(" ").map((w, i) => {
-                    const delay = delayBase + wi++ * 0.07;
-                    return (
-                        <motion.span
-                            key={`${si}-${i}`}
-                            className={`inline-block ${w ? "mr-[0.26em]" : ""} ${seg.accent ? "text-accent" : ""}`}
-                            initial={reduce ? undefined : { opacity: 0, y: 30 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.6, delay, ease: EASE }}
-                        >
-                            {w}
-                        </motion.span>
-                    );
-                }),
-            )}
-        </>
+        <motion.button
+            onClick={onClick}
+            whileTap={{ scale: 0.96 }}
+            transition={{ duration: 0.15, ease: EASE_OUT }}
+            className={`inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-accent px-8 font-heading text-[14.5px] font-semibold text-white transition-colors hover:bg-accent-2 ${className}`}
+        >
+            {children}
+        </motion.button>
+    );
+}
+
+function SecondaryButton({
+    children,
+    onClick,
+    className = "",
+}: {
+    children: ReactNode;
+    onClick?: () => void;
+    className?: string;
+}) {
+    return (
+        <motion.button
+            onClick={onClick}
+            whileTap={{ scale: 0.96 }}
+            transition={{ duration: 0.15, ease: EASE_OUT }}
+            className={`inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-line bg-surface px-6 text-[14.5px] font-medium text-ink transition-colors hover:border-ink-4 ${className}`}
+        >
+            {children}
+        </motion.button>
     );
 }
 
@@ -722,94 +510,60 @@ function Hero({
     goDev: () => void;
 }) {
     const reduce = useReducedMotion();
-    const { scrollY } = useScroll();
-    const sceneY = useTransform(scrollY, [0, 700], [0, 90]);
-    const ringY = useTransform(scrollY, [0, 700], [0, 40]);
+    // Одна оркестрированная входная сцена: заголовок → текст → кнопки → статистика.
+    const chunk = (delay: number) => ({
+        initial: reduce ? undefined : { opacity: 0, y: 16 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.5, delay, ease: EASE_OUT },
+    });
 
     return (
-        <section className="relative overflow-hidden pt-24 pb-12 md:pt-32 md:pb-16">
-            <div className="mx-auto max-w-[1360px] px-3 md:px-5 lg:px-8">
-                <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12">
+        <section className="relative overflow-hidden pb-14 pt-10 md:pb-20 md:pt-16">
+            <div className="mx-auto max-w-[1240px] px-4 md:px-8">
+                <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-14">
                     <div>
-                        <motion.div
-                            initial={{ opacity: 0, y: 14 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.5, ease: EASE }}
-                            className="mb-6 inline-flex items-center gap-2 rounded-full border border-accent-line bg-accent-soft px-4 py-1.5 text-[13px] font-bold text-accent"
+                        <motion.h1
+                            {...chunk(0)}
+                            className="font-heading text-[clamp(40px,5.8vw,78px)] font-extrabold leading-[1.03] tracking-[-0.025em] text-ink [text-wrap:balance]"
                         >
-                            <span className="relative flex h-2 w-2" aria-hidden>
-                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
-                                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-                            </span>
-                            ИИ-интервью · античит · верифицированная база
-                        </motion.div>
-
-                        <h1 className="font-heading text-[clamp(38px,6vw,80px)] font-extrabold leading-[1.02] tracking-tight text-ink">
-                            <AnimatedWords
-                                segments={[
-                                    { t: "Нанимайте только" },
-                                    { t: "проверенных", accent: true },
-                                    { t: "разработчиков" },
-                                ]}
-                            />
-                        </h1>
-
+                            Нанимайте только проверенных разработчиков
+                        </motion.h1>
                         <motion.p
-                            initial={{ opacity: 0, y: 18 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{
-                                duration: 0.6,
-                                delay: 0.45,
-                                ease: EASE,
-                            }}
-                            className="mt-5 max-w-[520px] text-[15.5px] md:text-[17.5px] font-medium leading-relaxed text-ink-2"
+                            {...chunk(0.1)}
+                            className="mt-6 max-w-[54ch] text-[16px] md:text-[18px] leading-[1.6] text-ink-2"
                         >
-                            Скрининг через ИИ-интервью с античитом и записью
-                            видео: 10 вопросов под ваш стек, отчёт с грейдом и
-                            пятью компетенциями. Отсеиваем 70% кандидатов и
-                            экономим до 1.5 млн ₽ в год.
+                            ИИ-интервью с античитом и записью видео: 10 вопросов
+                            под ваш стек, отчёт с грейдом и пятью компетенциями.
+                            Шортлист — на третий день после старта вакансии.
                         </motion.p>
-
                         <motion.div
-                            initial={{ opacity: 0, y: 18 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{
-                                duration: 0.6,
-                                delay: 0.55,
-                                ease: EASE,
-                            }}
-                            className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center"
+                            {...chunk(0.2)}
+                            className="mt-8 flex flex-col items-start gap-3 sm:flex-row"
                         >
-                            <button
-                                onClick={goCompany}
-                                className="inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-md bg-accent px-8 font-heading text-[14px] font-semibold text-white transition-colors hover:bg-accent-2"
-                            >
+                            <PrimaryButton onClick={goCompany}>
                                 Нанять <ArrowRight size={16} />
-                            </button>
-                            <button
-                                onClick={goDev}
-                                className="inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-surface px-6 text-[14px] font-medium text-ink-2 transition-colors hover:border-ink-3 hover:text-ink"
-                            >
+                            </PrimaryButton>
+                            <SecondaryButton onClick={goDev}>
                                 Я разработчик
-                            </button>
+                            </SecondaryButton>
                         </motion.div>
-
                         <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ duration: 0.6, delay: 0.7 }}
-                            className="mt-9 grid max-w-[560px] grid-cols-3 divide-x divide-line border-y border-line"
+                            {...chunk(0.3)}
+                            className="mt-10 flex max-w-[520px] items-stretch divide-x divide-line border-y border-line"
                         >
                             {[
                                 { v: "70%", l: "кандидатов отсеивается" },
                                 { v: "3 дня", l: "до шортлиста" },
                                 { v: "45 мин", l: "средний тест" },
                             ].map((s) => (
-                                <div key={s.l} className="px-4 py-3 first:pl-0">
-                                    <div className="font-heading text-[22px] md:text-[26px] font-extrabold leading-none text-ink tabular-nums">
+                                <div
+                                    key={s.l}
+                                    className="flex-1 py-3.5 pl-4 first:pl-0"
+                                >
+                                    <div className="font-heading text-[24px] md:text-[28px] font-extrabold leading-none tracking-[-0.02em] text-ink tabular-nums">
                                         {s.v}
                                     </div>
-                                    <div className="mt-1 text-[12.5px] leading-snug text-ink-3">
+                                    <div className="mt-1.5 text-[13px] leading-snug text-ink-3">
                                         {s.l}
                                     </div>
                                 </div>
@@ -817,83 +571,56 @@ function Hero({
                         </motion.div>
                     </div>
 
-                    {/* 3D-сцена hero */}
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.92 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.8, delay: 0.2, ease: EASE }}
-                        style={reduce ? undefined : { y: sceneY }}
+                        initial={
+                            reduce
+                                ? undefined
+                                : { opacity: 0, y: 20, scale: 0.985 }
+                        }
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{
+                            duration: 0.6,
+                            delay: 0.15,
+                            ease: EASE_OUT,
+                        }}
                     >
-                        <TiltScene
-                            className="relative mx-auto w-full max-w-[560px]"
-                            max={9}
-                        >
-                            <motion.div
-                                aria-hidden
-                                style={reduce ? undefined : { y: ringY }}
-                                className="absolute inset-0 flex items-center justify-center"
-                            >
-                                <SpinRing
-                                    className="h-[105%] w-[105%]"
-                                    duration={80}
-                                />
-                            </motion.div>
-                            <div
-                                className="relative flex items-center justify-center py-6"
-                                style={{ transform: "translateZ(30px)" }}
-                            >
-                                <img
-                                    src="/3dModels/ladingPeople.png"
-                                    alt="Команда верифицированных разработчиков"
-                                    loading="eager"
-                                    decoding="async"
-                                    className="w-full max-w-[520px] object-contain drop-shadow-2xl"
-                                />
-                            </div>
-                            <FloatChip
-                                delay={0.4}
-                                z={60}
-                                className="left-0 top-6 sm:-left-4"
-                            >
-                                <CheckCircle2
-                                    size={15}
-                                    className="shrink-0 text-accent"
-                                />
-                                <span className="whitespace-nowrap">
-                                    Грейд: Senior · 91
-                                </span>
-                            </FloatChip>
-                            <FloatChip
-                                delay={1.4}
-                                z={85}
-                                className="-right-1 top-1/3 sm:-right-6"
-                            >
-                                <ShieldCheck
-                                    size={15}
-                                    className="shrink-0 text-accent"
-                                />
-                                <span className="whitespace-nowrap">
-                                    Античит: чисто
-                                </span>
-                            </FloatChip>
-                            <FloatChip
-                                delay={2.2}
-                                z={45}
-                                className="bottom-4 left-8"
-                            >
-                                <Gauge
-                                    size={15}
-                                    className="shrink-0 text-accent"
-                                />
-                                <span className="whitespace-nowrap">
-                                    5 компетенций · отчёт готов
-                                </span>
-                            </FloatChip>
+                        <TiltScene className="relative mx-auto w-full max-w-[600px]">
+                            <img
+                                src="/3dModels/ladingPeople.png"
+                                alt="Команда верифицированных разработчиков"
+                                loading="eager"
+                                decoding="async"
+                                className="w-full object-contain"
+                            />
                         </TiltScene>
                     </motion.div>
                 </div>
             </div>
         </section>
+    );
+}
+
+// ── Полоса актуального стека ──────────────────────────────────────────────
+
+function StackStrip() {
+    return (
+        <div className="border-y border-line bg-surface-2/50 py-4">
+            <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-6 gap-y-2.5 px-4 md:px-8">
+                <span className="text-[13.5px] font-medium text-ink-3">
+                    Вопросы генерируются под актуальный стек:
+                </span>
+                <span className="flex flex-wrap items-center gap-2">
+                    {STACK_STRIP.map((t) => (
+                        <span
+                            key={t}
+                            className="rounded-[8px] border border-line bg-surface px-3 py-1 text-[13px] font-medium text-ink-2"
+                        >
+                            {t}
+                        </span>
+                    ))}
+                </span>
+            </div>
+        </div>
     );
 }
 
@@ -911,51 +638,50 @@ function RolePicker({
             key: "company" as const,
             icon: Building2,
             title: "Ищу разработчика",
-            desc: "Хочу быстро находить проверенных инженеров и экономить время на скрининге.",
+            desc: "Быстро находить проверенных инженеров и не тратить 20 часов тимлида на первичные собеседования.",
             img: "/3dModels/economist.png",
         },
         {
             key: "developer" as const,
             icon: User,
             title: "Ищу работу",
-            desc: "Хочу попасть в базу проверенных инженеров и получать предложения напрямую.",
+            desc: "Попасть в базу верифицированных инженеров и получать предложения напрямую — без резюме и самопрезентаций.",
             img: "/3dModels/laptop_dev.png",
         },
     ];
     return (
-        <section className="py-10 md:py-12">
-            <div className="mx-auto max-w-[1360px] px-3 md:px-5 lg:px-8">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <section className="py-14 md:py-20">
+            <div className="mx-auto max-w-[1240px] px-4 md:px-8">
+                <SectionHead title="Кому это нужно" />
+                <motion.div
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={VIEWPORT}
+                    variants={groupV}
+                    className="grid grid-cols-1 gap-4 md:grid-cols-2"
+                >
                     {roles.map((role) => {
                         const active = audience === role.key;
                         return (
                             <motion.button
                                 key={role.key}
+                                variants={enterV}
                                 onClick={() => setAudience(role.key)}
-                                initial="hidden"
-                                whileInView="visible"
-                                viewport={viewportConfig}
-                                variants={riseV}
-                                className={`group flex cursor-pointer items-center gap-5 rounded-[14px] border-2 p-5 text-left transition-colors duration-200 md:p-6 ${
+                                aria-pressed={active}
+                                className={`flex cursor-pointer items-center gap-5 rounded-[14px] border p-5 text-left transition-colors duration-200 md:p-6 ${
                                     active
                                         ? "border-accent bg-surface"
-                                        : "border-line bg-surface hover:border-accent/50"
+                                        : "border-line bg-surface hover:border-ink-4"
                                 }`}
                             >
-                                <TiltScene
-                                    className="hidden h-[86px] w-[86px] shrink-0 sm:block"
-                                    max={12}
-                                >
-                                    <img
-                                        src={role.img}
-                                        alt=""
-                                        aria-hidden
-                                        className="h-full w-full object-contain drop-shadow-lg"
-                                        style={{
-                                            transform: "translateZ(20px)",
-                                        }}
-                                    />
-                                </TiltScene>
+                                <img
+                                    src={role.img}
+                                    alt=""
+                                    aria-hidden
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="hidden h-[110px] w-[110px] shrink-0 object-contain sm:block"
+                                />
                                 <span className="min-w-0">
                                     <span className="mb-1.5 flex items-center gap-2">
                                         <role.icon
@@ -970,32 +696,31 @@ function RolePicker({
                                             {role.title}
                                         </span>
                                     </span>
-                                    <span className="block text-[13.5px] leading-snug text-ink-3">
+                                    <span className="block text-[14px] leading-[1.55] text-ink-3">
                                         {role.desc}
                                     </span>
                                     <span
-                                        className={`mt-2.5 inline-flex items-center gap-1.5 text-[13px] font-semibold ${active ? "text-accent" : "text-ink-3 group-hover:text-accent"}`}
+                                        className={`mt-3 inline-flex items-center gap-1.5 text-[13.5px] font-semibold ${active ? "text-accent" : "text-ink-3"}`}
                                     >
-                                        {active ? "Выбрано" : "Выбрать"}{" "}
-                                        <ArrowRight size={12} />
+                                        {active ? "Выбрано" : "Выбрать"}
                                     </span>
                                 </span>
                             </motion.button>
                         );
                     })}
-                </div>
+                </motion.div>
             </div>
         </section>
     );
 }
 
-// ── Метрики с count-up ────────────────────────────────────────────────────
+// ── Метрики ───────────────────────────────────────────────────────────────
 
 function useCountUp(
     target: number,
     decimals: number,
     start: boolean,
-    duration = 1500,
+    duration = 1400,
     delay = 0,
 ) {
     const [val, setVal] = useState(0);
@@ -1021,6 +746,81 @@ function useCountUp(
     return val;
 }
 
+function MetricsBand() {
+    const ref = useRef<HTMLDivElement | null>(null);
+    const inView = useInView(ref, { once: true, amount: 0.3 });
+    const [sel, setSel] = useState<string | null>(null);
+    const cur = METRICS.find((x) => x.key === sel) || null;
+
+    return (
+        <section className="border-t border-line py-14 md:py-20">
+            <div className="mx-auto max-w-[1240px] px-4 md:px-8">
+                <SectionHead
+                    title="Сколько экономит Верум"
+                    sub="Нажмите на метрику — покажем, откуда берётся цифра."
+                />
+                <div ref={ref}>
+                    <div className="grid grid-cols-1 divide-y divide-line border-t border-line sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
+                        {METRICS.map((d, i) => (
+                            <MetricCell
+                                key={d.key}
+                                def={d}
+                                start={inView}
+                                delay={i * 100}
+                                active={sel === d.key}
+                                onSelect={() =>
+                                    setSel((p) => (p === d.key ? null : d.key))
+                                }
+                            />
+                        ))}
+                    </div>
+                    <div className="mt-5 min-h-[64px]">
+                        <AnimatePresence mode="wait" initial={false}>
+                            {cur ? (
+                                <motion.div
+                                    key={cur.key}
+                                    initial={{ opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -8 }}
+                                    transition={{
+                                        duration: 0.2,
+                                        ease: EASE_OUT,
+                                    }}
+                                    className="rounded-[12px] border border-line bg-surface-2 px-5 py-4 md:px-6"
+                                >
+                                    <span className="font-heading text-[20px] md:text-[24px] font-extrabold leading-none text-ink tabular-nums">
+                                        {cur.decimals
+                                            ? cur.target.toFixed(cur.decimals)
+                                            : cur.target}
+                                        {cur.suffix}
+                                    </span>
+                                    <span className="ml-3 text-[13.5px] font-semibold text-ink-3">
+                                        {cur.label}
+                                    </span>
+                                    <p className="mt-2 max-w-[80ch] text-[14px] md:text-[15px] leading-[1.6] text-ink-2">
+                                        {cur.why}
+                                    </p>
+                                </motion.div>
+                            ) : (
+                                <motion.div
+                                    key="hint"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: 0.15 }}
+                                    className="flex h-full items-center px-1 text-[14px] text-ink-3"
+                                >
+                                    Выберите метрику, чтобы увидеть расчёт
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
 function MetricCell({
     def,
     start,
@@ -1034,196 +834,229 @@ function MetricCell({
     active: boolean;
     onSelect: () => void;
 }) {
-    const val = useCountUp(def.target, def.decimals, start, 1500, delay);
+    const val = useCountUp(def.target, def.decimals, start, 1400, delay);
     const text = def.decimals
-        ? (val ?? 0).toFixed(def.decimals)
-        : String(Math.round(val ?? 0));
+        ? val.toFixed(def.decimals)
+        : String(Math.round(val));
     return (
-        <motion.button
+        <button
             type="button"
             onClick={onSelect}
             aria-pressed={active}
-            initial={{ opacity: 0, y: 16 }}
-            animate={start ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.5, delay: delay / 1000, ease: EASE }}
-            className="group flex w-full cursor-pointer flex-col items-start gap-1.5 bg-transparent px-5 py-4 text-left outline-none"
+            className="group flex w-full cursor-pointer flex-col items-start gap-1 bg-transparent py-5 pr-5 text-left outline-none lg:pl-5 lg:first:pl-0"
         >
-            <div
-                className={`font-heading text-[clamp(28px,3.2vw,44px)] font-extrabold leading-none tabular-nums transition-colors duration-200 ${active ? "text-accent" : "text-ink group-hover:text-accent"}`}
+            <span
+                className={`font-heading text-[clamp(32px,3.4vw,46px)] font-extrabold leading-none tracking-[-0.02em] tabular-nums transition-colors duration-200 ${
+                    active ? "text-accent" : "text-ink group-hover:text-accent"
+                }`}
             >
                 {text}
                 {def.suffix}
-            </div>
-            <div className="text-[13.5px] font-medium leading-snug text-ink-2">
+            </span>
+            <span className="text-[14px] font-medium leading-snug text-ink-2">
                 {def.label}
-            </div>
+            </span>
             <span
-                className={`mt-1 flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.12em] transition-colors ${active ? "text-accent" : "text-ink-4 group-hover:text-accent"}`}
+                className={`mt-1.5 flex items-center gap-1.5 text-[12.5px] font-medium transition-colors ${active ? "text-accent" : "text-ink-4 group-hover:text-ink-3"}`}
             >
-                {active ? <Minus size={12} /> : <Plus size={12} />}
+                {active ? <Minus size={13} /> : <Plus size={13} />}
                 {active ? "Свернуть" : "Откуда цифра"}
             </span>
-        </motion.button>
+        </button>
     );
 }
 
-function MetricsBand() {
-    const ref = useRef<HTMLDivElement | null>(null);
-    const inView = useInView(ref, { once: true, amount: 0.3 });
-    const [sel, setSel] = useState<string | null>(null);
-    const cur = METRICS.find((x) => x.key === sel) || null;
+// ── Sticky-шоукейс: текст слева, крупная картинка справа ─────────────────
+
+interface ShowcaseItem {
+    title: string;
+    desc: string;
+    img: string;
+    details: string[];
+    meta?: string;
+    icon?: typeof Bot;
+}
+
+function StickyShowcase({
+    items,
+    numbered = false,
+}: {
+    items: ShowcaseItem[];
+    numbered?: boolean;
+}) {
+    const [active, setActive] = useState(0);
+    const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+    useEffect(() => {
+        const io = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((e) => {
+                    if (e.isIntersecting) {
+                        const idx = rowRefs.current.indexOf(
+                            e.target as HTMLDivElement,
+                        );
+                        if (idx >= 0) setActive(idx);
+                    }
+                });
+            },
+            { rootMargin: "-45% 0px -45% 0px" },
+        );
+        rowRefs.current.forEach((el) => el && io.observe(el));
+        return () => io.disconnect();
+    }, [items]);
+
+    const cur = items[active];
 
     return (
-        <section className="border-t border-line py-12 md:py-16">
-            <div className="mx-auto max-w-[1360px] px-3 md:px-5 lg:px-8">
-                <SectionHead
-                    kicker="Цифры"
-                    title="Сколько экономит Верум"
-                    sub="Нажмите на метрику — покажем, откуда берётся цифра."
-                />
-                <div ref={ref}>
-                    <div className="grid grid-cols-1 divide-y divide-line rounded-[14px] border border-line bg-surface sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-                        {METRICS.map((d, i) => (
-                            <MetricCell
-                                key={d.key}
-                                def={d}
-                                start={inView}
-                                delay={i * 110}
-                                active={sel === d.key}
-                                onSelect={() =>
-                                    setSel((p) => (p === d.key ? null : d.key))
-                                }
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
+            <div>
+                {items.map((it, i) => (
+                    <div
+                        key={it.title}
+                        ref={(el) => {
+                            rowRefs.current[i] = el;
+                        }}
+                        className={`border-t border-line py-7 transition-opacity duration-300 md:py-9 ${
+                            active === i ? "opacity-100" : "opacity-45"
+                        }`}
+                    >
+                        <div className="mb-2 flex items-center gap-3">
+                            {numbered && (
+                                <span className="font-heading text-[15px] font-extrabold text-ink-4 tabular-nums">
+                                    {String(i + 1).padStart(2, "0")}
+                                </span>
+                            )}
+                            {it.icon && (
+                                <it.icon
+                                    size={18}
+                                    className={
+                                        active === i
+                                            ? "text-accent"
+                                            : "text-ink-3"
+                                    }
+                                />
+                            )}
+                            <h3 className="font-heading text-[19px] md:text-[22px] font-bold leading-tight tracking-[-0.01em] text-ink">
+                                {it.title}
+                            </h3>
+                            {it.meta && (
+                                <span className="ml-auto shrink-0 text-[13px] font-semibold text-accent">
+                                    {it.meta}
+                                </span>
+                            )}
+                        </div>
+                        {/* На мобильных картинка показывается прямо в строке */}
+                        <img
+                            src={it.img}
+                            alt={it.title}
+                            loading="lazy"
+                            decoding="async"
+                            className="mb-4 h-[180px] w-auto object-contain lg:hidden"
+                        />
+                        <p className="max-w-[58ch] text-[14.5px] md:text-[15.5px] leading-[1.6] text-ink-2">
+                            {it.desc}
+                        </p>
+                        <ul className="mt-3 space-y-1.5">
+                            {it.details.map((d) => (
+                                <li
+                                    key={d}
+                                    className="flex items-start gap-2.5 text-[13.5px] leading-snug text-ink-3"
+                                >
+                                    <Check
+                                        size={14}
+                                        className="mt-[3px] shrink-0 text-accent"
+                                    />
+                                    {d}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ))}
+                <div className="border-t border-line" />
+            </div>
+
+            <div className="hidden lg:block">
+                <div className="sticky top-24">
+                    <TiltScene className="relative mx-auto h-[420px] w-full max-w-[460px]">
+                        <AnimatePresence mode="wait" initial={false}>
+                            <motion.img
+                                key={cur.img}
+                                src={cur.img}
+                                alt={cur.title}
+                                loading="eager"
+                                decoding="async"
+                                initial={{ opacity: 0, y: 10, scale: 0.99 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, y: -10 }}
+                                transition={{ duration: 0.25, ease: EASE_OUT }}
+                                className="absolute inset-0 m-auto h-full w-auto max-w-full object-contain"
+                            />
+                        </AnimatePresence>
+                    </TiltScene>
+                    <div className="mt-4 flex items-center justify-center gap-1.5">
+                        {items.map((it, i) => (
+                            <button
+                                key={it.title}
+                                type="button"
+                                aria-label={it.title}
+                                onClick={() => setActive(i)}
+                                className={`h-1.5 cursor-pointer rounded-full transition-all duration-200 ${
+                                    i === active
+                                        ? "w-7 bg-accent"
+                                        : "w-2.5 bg-line hover:bg-ink-4"
+                                }`}
                             />
                         ))}
                     </div>
-                    <div className="mt-4 overflow-hidden rounded-[14px] border border-line bg-surface-2">
-                        <AnimatePresence mode="wait">
-                            {cur ? (
-                                <motion.div
-                                    key={cur.key}
-                                    initial={{ opacity: 0, height: 0 }}
-                                    animate={{ opacity: 1, height: "auto" }}
-                                    exit={{ opacity: 0, height: 0 }}
-                                    transition={{ duration: 0.3, ease: EASE }}
-                                >
-                                    <div className="flex items-start gap-4 px-5 py-4 md:px-6">
-                                        <span className="font-heading text-[24px] md:text-[30px] font-extrabold leading-none text-accent tabular-nums shrink-0">
-                                            {cur.decimals
-                                                ? cur.target.toFixed(
-                                                      cur.decimals,
-                                                  )
-                                                : cur.target}
-                                            {cur.suffix}
-                                        </span>
-                                        <div className="min-w-0">
-                                            <div className="mb-1 text-[13px] font-bold uppercase tracking-[0.12em] text-ink-3">
-                                                {cur.label}
-                                            </div>
-                                            <p className="text-[14px] md:text-[15.5px] leading-relaxed text-ink-2">
-                                                {cur.why}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            ) : (
-                                <motion.div
-                                    key="hint"
-                                    initial={{ opacity: 0, height: 0 }}
-                                    animate={{ opacity: 1, height: "auto" }}
-                                    exit={{ opacity: 0, height: 0 }}
-                                    transition={{ duration: 0.25 }}
-                                >
-                                    <div className="flex items-center gap-3 px-5 py-4 text-[14px] font-medium text-ink-3 md:px-6">
-                                        <MousePointerClick
-                                            size={17}
-                                            className="shrink-0 text-accent"
-                                        />
-                                        Выберите метрику, чтобы увидеть расчёт
-                                    </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </div>
                 </div>
             </div>
-        </section>
+        </div>
     );
 }
 
-// ── 4 шага: плотная сетка вместо карусели ─────────────────────────────────
-
-function StepsGrid() {
+function StepsSection() {
+    const items: ShowcaseItem[] = STEPS.map((s) => ({
+        title: s.title,
+        desc: s.desc,
+        img: s.img,
+        details: s.details,
+    }));
     return (
-        <section className="border-t border-line py-12 md:py-16">
-            <div className="mx-auto max-w-[1360px] px-3 md:px-5 lg:px-8">
+        <section className="border-t border-line py-14 md:py-20">
+            <div className="mx-auto max-w-[1240px] px-4 md:px-8">
                 <SectionHead
-                    kicker="Процесс"
-                    title="От вакансии до финалиста — 4 шага"
-                    sub="Каждый шаг с 3D-иллюстрацией: наведите курсор, чтобы повернуть модель."
+                    title="От вакансии до финалиста — четыре шага"
+                    sub="Проведите курсором по шагам или прокрутите страницу — картинка справа меняется вместе с текстом."
                 />
-                <motion.div
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={viewportConfig}
-                    variants={staggerV}
-                    className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-                >
-                    {STEPS.map((st) => (
-                        <motion.div
-                            key={st.num}
-                            variants={riseV}
-                            className="flex flex-col rounded-[14px] border border-line bg-surface p-5 transition-colors hover:border-accent/50"
-                        >
-                            <div className="mb-3 flex items-center justify-between">
-                                <span className="font-heading text-[30px] font-extrabold leading-none text-accent/25 tabular-nums">
-                                    {st.num}
-                                </span>
-                                <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
-                                    <st.icon size={17} />
-                                </span>
-                            </div>
-                            <TiltScene
-                                className="mx-auto mb-4 h-[130px] w-full"
-                                max={14}
-                            >
-                                <img
-                                    src={st.img}
-                                    alt={st.title}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="mx-auto h-full w-auto max-w-full object-contain drop-shadow-xl"
-                                    style={{ transform: "translateZ(24px)" }}
-                                />
-                            </TiltScene>
-                            <h3 className="font-heading text-[17px] font-bold text-ink">
-                                {st.title}
-                            </h3>
-                            <p className="mt-1.5 text-[13.5px] leading-snug text-ink-3">
-                                {st.desc}
-                            </p>
-                            <ul className="mt-3 space-y-1.5 border-t border-line pt-3">
-                                {st.details.map((d) => (
-                                    <li
-                                        key={d}
-                                        className="flex items-start gap-2 text-[13px] leading-snug text-ink-2"
-                                    >
-                                        <span
-                                            className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
-                                            aria-hidden
-                                        />
-                                        {d}
-                                    </li>
-                                ))}
-                            </ul>
-                        </motion.div>
-                    ))}
-                </motion.div>
+                <StickyShowcase items={items} numbered />
             </div>
         </section>
     );
 }
 
-// ── Компетенции: интерактивная паутина ────────────────────────────────────
+function StagesSection() {
+    const items: ShowcaseItem[] = DEV_STAGES.map((s) => ({
+        title: s.title,
+        desc: s.desc,
+        img: s.img,
+        details: s.details,
+        meta: s.count,
+        icon: s.icon,
+    }));
+    return (
+        <section className="border-t border-line py-14 md:py-20">
+            <div className="mx-auto max-w-[1240px] px-4 md:px-8">
+                <SectionHead
+                    title="10 вопросов, три этапа, 45–60 минут"
+                    sub="Тест под ваш стек и грейд. Вопросы генерирует ИИ под актуальный стек, с записью видео и античитом."
+                />
+                <StickyShowcase items={items} />
+            </div>
+        </section>
+    );
+}
+
+// ── Компетенции ───────────────────────────────────────────────────────────
 
 const COMP_POS = [
     { x: 50, y: 8 },
@@ -1233,41 +1066,11 @@ const COMP_POS = [
     { x: 10, y: 38 },
 ];
 
-function useDriftValues(n: number, min = 42, max = 94, stepMs = 2200) {
-    const [targets, setTargets] = useState<number[]>(() =>
-        Array.from({ length: n }, () => min + Math.random() * (max - min)),
-    );
-    const [disp, setDisp] = useState<number[]>(targets);
-    useEffect(() => {
-        const iv = window.setInterval(() => {
-            setTargets((t) =>
-                t.map((v) =>
-                    Math.min(
-                        max,
-                        Math.max(min, v + (Math.random() * 2 - 1) * 20),
-                    ),
-                ),
-            );
-        }, stepMs);
-        return () => window.clearInterval(iv);
-    }, [n, min, max, stepMs]);
-    useEffect(() => {
-        let raf = 0;
-        const tick = () => {
-            setDisp((d) => d.map((v, i) => v + (targets[i] - v) * 0.055));
-            raf = requestAnimationFrame(tick);
-        };
-        raf = requestAnimationFrame(tick);
-        return () => cancelAnimationFrame(raf);
-    }, [targets]);
-    return disp;
-}
-
-function CompetencyExplorer() {
+function CompetenciesSection() {
     const [hover, setHover] = useState<number | null>(null);
-    const vals = useDriftValues(COMPETENCIES.length);
+    const reduce = useReducedMotion();
     const pt = (i: number) => {
-        const v = vals[i] / 100;
+        const v = COMPETENCIES[i].score / 100;
         return {
             x: 50 + (COMP_POS[i].x - 50) * v,
             y: 50 + (COMP_POS[i].y - 50) * v,
@@ -1284,15 +1087,14 @@ function CompetencyExplorer() {
     const cur = hover === null ? null : COMPETENCIES[hover];
 
     return (
-        <section className="border-t border-line py-12 md:py-16">
-            <div className="mx-auto max-w-[1360px] px-3 md:px-5 lg:px-8">
+        <section className="border-t border-line py-14 md:py-20">
+            <div className="mx-auto max-w-[1240px] px-4 md:px-8">
                 <SectionHead
-                    kicker="Оценка"
-                    title="5 компетенций в 100-балльной шкале"
-                    sub="Наведите на узел паутины — описание оси и что именно проверяет ИИ-судья."
+                    title="Пять компетенций в 100-балльной шкале"
+                    sub="Наведите на узел — описание оси и то, что именно проверяет ИИ-судья. На графике — пример профиля кандидата."
                 />
-                <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
-                    <div className="relative mx-auto aspect-square w-full max-w-[460px]">
+                <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+                    <div className="relative mx-auto aspect-square w-full max-w-[440px]">
                         <svg
                             viewBox="0 0 100 100"
                             className="absolute inset-0 h-full w-full"
@@ -1330,14 +1132,23 @@ function CompetencyExplorer() {
                                 strokeDasharray="2 3"
                                 opacity={0.6}
                             />
-                            <polygon
+                            <motion.polygon
                                 points={poly}
                                 fill="currentColor"
-                                fillOpacity={0.16}
+                                fillOpacity={0.14}
                                 stroke="currentColor"
                                 className="text-accent"
                                 strokeWidth={1}
                                 vectorEffect="non-scaling-stroke"
+                                initial={
+                                    reduce
+                                        ? undefined
+                                        : { opacity: 0, scale: 0.7 }
+                                }
+                                whileInView={{ opacity: 1, scale: 1 }}
+                                viewport={VIEWPORT}
+                                transition={{ duration: 0.7, ease: EASE_OUT }}
+                                style={{ transformOrigin: "50px 50px" }}
                             />
                             {COMPETENCIES.map((_, i) => {
                                 const p = pt(i);
@@ -1357,65 +1168,72 @@ function CompetencyExplorer() {
                             <button
                                 key={c.title}
                                 type="button"
-                                aria-label={c.title}
+                                aria-label={`${c.title}: ${c.score} из 100`}
                                 onMouseEnter={() => setHover(i)}
                                 onMouseLeave={() => setHover(null)}
                                 onFocus={() => setHover(i)}
                                 onBlur={() => setHover(null)}
-                                className="group absolute flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center gap-1.5"
+                                className="absolute flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center gap-1.5"
                                 style={{
                                     left: `${COMP_POS[i].x}%`,
                                     top: `${COMP_POS[i].y}%`,
                                 }}
                             >
                                 <span
-                                    className={`flex h-11 w-11 items-center justify-center rounded-full border transition-all duration-300 group-hover:scale-110 ${hover === i ? "border-accent bg-accent text-white" : "border-line bg-surface text-accent"}`}
+                                    className={`flex h-11 w-11 items-center justify-center rounded-full border transition-colors duration-200 ${
+                                        hover === i
+                                            ? "border-accent bg-accent text-white"
+                                            : "border-line bg-surface text-ink-2"
+                                    }`}
                                 >
                                     <c.icon size={18} />
                                 </span>
                                 <span
-                                    className={`whitespace-nowrap text-[13.5px] font-semibold ${hover === i ? "text-ink" : "text-ink-3"}`}
+                                    className={`whitespace-nowrap text-[13.5px] font-semibold tabular-nums ${hover === i ? "text-ink" : "text-ink-3"}`}
                                 >
-                                    {c.title}
+                                    {c.title} · {c.score}
                                 </span>
                             </button>
                         ))}
                     </div>
-                    <div className="flex min-h-[240px] items-center">
+                    <div className="flex min-h-[260px] items-center">
                         <AnimatePresence mode="wait" initial={false}>
                             {cur && hover !== null ? (
                                 <motion.div
                                     key={cur.title}
-                                    initial={{ opacity: 0, y: 12 }}
+                                    initial={{ opacity: 0, y: 8 }}
                                     animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -12 }}
-                                    transition={{ duration: 0.22 }}
+                                    exit={{ opacity: 0, y: -8 }}
+                                    transition={{
+                                        duration: 0.2,
+                                        ease: EASE_OUT,
+                                    }}
                                     className="w-full"
                                 >
                                     <div className="mb-3 flex items-center gap-3">
-                                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-accent-soft text-accent">
+                                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-line bg-surface-2 text-ink-2">
                                             <cur.icon size={20} />
                                         </span>
                                         <div className="min-w-0 flex-1">
-                                            <h3 className="font-heading text-[20px] font-bold leading-tight text-ink md:text-[24px]">
+                                            <h3 className="font-heading text-[20px] md:text-[23px] font-bold leading-tight tracking-[-0.01em] text-ink">
                                                 {cur.title}
                                             </h3>
-                                            <div className="text-[13px] font-semibold uppercase tracking-[0.18em] text-ink-4">
+                                            <div className="text-[13px] text-ink-4">
                                                 {cur.short}
                                             </div>
                                         </div>
-                                        <span className="font-heading text-[32px] font-extrabold tabular-nums text-accent">
-                                            {Math.round(vals[hover])}
+                                        <span className="font-heading text-[30px] font-extrabold tabular-nums text-accent">
+                                            {cur.score}
                                         </span>
                                     </div>
-                                    <p className="mb-4 text-[15px] leading-relaxed text-ink-2 md:text-[16.5px]">
+                                    <p className="mb-4 max-w-[60ch] text-[15px] md:text-[16px] leading-[1.6] text-ink-2">
                                         {cur.desc}
                                     </p>
                                     <ul className="space-y-1.5">
-                                        {cur.checks.map((ch: string) => (
+                                        {cur.checks.map((ch) => (
                                             <li
                                                 key={ch}
-                                                className="flex items-start gap-2.5 text-[13.5px] text-ink-3"
+                                                className="flex items-start gap-2.5 text-[13.5px] leading-snug text-ink-3"
                                             >
                                                 <Check
                                                     size={14}
@@ -1432,28 +1250,11 @@ function CompetencyExplorer() {
                                     initial={{ opacity: 0 }}
                                     animate={{ opacity: 1 }}
                                     exit={{ opacity: 0 }}
-                                    transition={{ duration: 0.2 }}
-                                    className="flex w-full flex-col items-center justify-center gap-3 text-center"
+                                    transition={{ duration: 0.15 }}
+                                    className="w-full text-[15px] leading-[1.6] text-ink-3"
                                 >
-                                    <motion.span
-                                        animate={{ y: [0, -6, 0] }}
-                                        transition={{
-                                            duration: 2.2,
-                                            repeat: Infinity,
-                                            ease: "easeInOut",
-                                        }}
-                                        className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-accent"
-                                    >
-                                        <MousePointerClick size={19} />
-                                    </motion.span>
-                                    <p className="text-[15px] md:text-[16px] font-medium text-ink-2">
-                                        Наведите на узел паутины, чтобы увидеть
-                                        описание компетенции
-                                    </p>
-                                    <p className="text-[13px] uppercase tracking-[0.14em] text-ink-4">
-                                        Показатели осей обновляются в реальном
-                                        времени
-                                    </p>
+                                    Наведите на узел паутины, чтобы увидеть
+                                    описание компетенции и критерии оценки.
                                 </motion.div>
                             )}
                         </AnimatePresence>
@@ -1466,40 +1267,45 @@ function CompetencyExplorer() {
 
 // ── Тарифы ────────────────────────────────────────────────────────────────
 
-function PricingGrid({ goCompany }: { goCompany: () => void }) {
+function PricingSection({ goCompany }: { goCompany: () => void }) {
     return (
-        <section className="border-t border-line py-12 md:py-16">
-            <div className="mx-auto max-w-[1360px] px-3 md:px-5 lg:px-8">
+        <section className="border-t border-line py-14 md:py-20">
+            <div className="mx-auto max-w-[1240px] px-4 md:px-8">
                 <SectionHead
-                    kicker="Тарифы"
-                    title="Прозрачные цены без скрытых платежей"
-                    sub="Оплата за тесты и токены доступа к базе. Enterprise — безлимит."
+                    title="Тарифы"
+                    sub="Оплата за тесты и токены доступа к базе. Enterprise — безлимит и выделенный менеджер."
                 />
                 <motion.div
                     initial="hidden"
                     whileInView="visible"
-                    viewport={viewportConfig}
-                    variants={staggerV}
+                    viewport={VIEWPORT}
+                    variants={groupV}
                     className="grid grid-cols-1 gap-4 md:grid-cols-3"
                 >
                     {PRICING.map((plan) => (
                         <motion.div
                             key={plan.name}
-                            variants={riseV}
-                            className={`relative flex flex-col rounded-[14px] p-6 md:p-7 ${plan.featured ? "border-2 border-accent bg-surface" : "border border-line bg-surface"}`}
+                            variants={enterV}
+                            className={`flex flex-col rounded-[14px] p-6 md:p-7 ${
+                                plan.featured
+                                    ? "border-2 border-accent bg-surface"
+                                    : "border border-line bg-surface"
+                            }`}
                         >
-                            {plan.featured && (
-                                <div className="absolute -top-3 left-6 rounded-sm bg-accent px-2.5 py-0.5 text-[12px] font-bold uppercase tracking-wider text-white">
-                                    Популярный
-                                </div>
-                            )}
-                            <h3 className="font-heading text-[19px] font-bold text-ink">
-                                {plan.name}
-                            </h3>
-                            <p className="mt-1 text-[13px] text-ink-3">
+                            <div className="mb-1 flex items-baseline justify-between gap-2">
+                                <h3 className="font-heading text-[19px] font-bold text-ink">
+                                    {plan.name}
+                                </h3>
+                                {plan.featured && (
+                                    <span className="text-[12.5px] font-semibold text-accent">
+                                        Популярный
+                                    </span>
+                                )}
+                            </div>
+                            <p className="text-[13.5px] text-ink-3">
                                 {plan.desc}
                             </p>
-                            <div className="mt-4 mb-5 font-heading text-[32px] font-extrabold text-ink">
+                            <div className="mb-5 mt-4 font-heading text-[32px] font-extrabold tracking-[-0.02em] text-ink tabular-nums">
                                 {plan.price}
                                 <span className="text-[14px] font-medium text-ink-3">
                                     /мес
@@ -1515,7 +1321,7 @@ function PricingGrid({ goCompany }: { goCompany: () => void }) {
                                             size={14}
                                             className="mt-0.5 shrink-0 text-accent"
                                         />
-                                        <span className="text-[14px] text-ink-2">
+                                        <span className="text-[14px] leading-snug text-ink-2">
                                             {f}
                                         </span>
                                     </li>
@@ -1523,10 +1329,10 @@ function PricingGrid({ goCompany }: { goCompany: () => void }) {
                             </ul>
                             <button
                                 onClick={goCompany}
-                                className={`inline-flex h-[44px] cursor-pointer items-center justify-center rounded-md font-heading text-[13px] font-semibold transition-colors ${
+                                className={`inline-flex h-[44px] cursor-pointer items-center justify-center rounded-[10px] font-heading text-[13.5px] font-semibold transition-colors ${
                                     plan.featured
                                         ? "bg-accent text-white hover:bg-accent-2"
-                                        : "border border-line bg-surface-2 text-ink hover:bg-surface-3"
+                                        : "border border-line bg-surface-2 text-ink hover:border-ink-4"
                                 }`}
                             >
                                 Подключить
@@ -1539,7 +1345,7 @@ function PricingGrid({ goCompany }: { goCompany: () => void }) {
     );
 }
 
-// ── Калькулятор стоимости найма ───────────────────────────────────────────
+// ── Калькулятор найма ─────────────────────────────────────────────────────
 
 function HireCalc() {
     const [grade, setGrade] = useState<"Junior" | "Middle" | "Senior">(
@@ -1561,10 +1367,10 @@ function HireCalc() {
     const usual = 20 * rate;
     const save = Math.max(0, usual - verum);
     return (
-        <div>
+        <div className="rounded-[12px] border border-line bg-surface-2 p-4 md:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-[12.5px] font-bold uppercase tracking-[0.14em] text-ink-3">
-                    <Banknote size={15} className="text-accent" /> Стоимость
+                <span className="flex items-center gap-2 text-[13px] font-semibold text-ink-2">
+                    <Banknote size={15} className="text-ink-3" /> Стоимость
                     найма
                 </span>
                 <div className="flex gap-1.5">
@@ -1572,10 +1378,11 @@ function HireCalc() {
                         <button
                             key={g}
                             onClick={() => setGrade(g)}
-                            className={`cursor-pointer rounded-[10px] px-3 py-1.5 text-[13px] font-semibold transition-colors ${
+                            aria-pressed={grade === g}
+                            className={`cursor-pointer rounded-[8px] px-3 py-1.5 text-[13px] font-semibold transition-colors ${
                                 grade === g
                                     ? "bg-accent text-white"
-                                    : "border border-line bg-surface-2 text-ink-3 hover:text-ink"
+                                    : "border border-line bg-surface text-ink-3 hover:text-ink"
                             }`}
                         >
                             {g}
@@ -1584,32 +1391,32 @@ function HireCalc() {
                 </div>
             </div>
             <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-[10px] border border-line bg-surface-2 px-3.5 py-2.5">
+                <div className="rounded-[10px] border border-line bg-surface px-3.5 py-2.5">
                     <div className="mb-1 text-[12.5px] text-ink-4">
                         Через Верум
                     </div>
-                    <div className="font-heading text-[17px] font-extrabold leading-none">
+                    <div className="font-heading text-[17px] font-extrabold leading-none tabular-nums">
                         {verum.toLocaleString("ru-RU")} ₽
                     </div>
                 </div>
-                <div className="rounded-[10px] border border-line bg-surface-2 px-3.5 py-2.5">
+                <div className="rounded-[10px] border border-line bg-surface px-3.5 py-2.5">
                     <div className="mb-1 text-[12.5px] text-ink-4">
                         Обычный скрининг
                     </div>
-                    <div className="font-heading text-[17px] font-extrabold leading-none text-ink-3">
+                    <div className="font-heading text-[17px] font-extrabold leading-none text-ink-3 tabular-nums">
                         {usual.toLocaleString("ru-RU")} ₽
                     </div>
                 </div>
-                <div className="rounded-[10px] border border-accent bg-accent-soft px-3.5 py-2.5">
+                <div className="rounded-[10px] border border-accent bg-surface px-3.5 py-2.5">
                     <div className="mb-1 text-[12.5px] text-accent">
                         Экономия
                     </div>
-                    <div className="font-heading text-[17px] font-extrabold leading-none text-accent">
+                    <div className="font-heading text-[17px] font-extrabold leading-none text-accent tabular-nums">
                         ≈{save.toLocaleString("ru-RU")} ₽
                     </div>
                 </div>
             </div>
-            <p className="mt-2.5 text-[12.5px] leading-relaxed text-ink-3">
+            <p className="mt-2.5 max-w-[80ch] text-[12.5px] leading-[1.55] text-ink-3">
                 Час тимлида = зарплата грейда / 160; токен ≈ 3 ₽; Верум ≈ 2 часа
                 + контакт, обычный скрининг ≈ 20 часов и 12–17 дней.
             </p>
@@ -1617,82 +1424,105 @@ function HireCalc() {
     );
 }
 
-// ── Способы найма: две плотные карточки ───────────────────────────────────
+// ── Способы найма ─────────────────────────────────────────────────────────
 
-function MethodsGrid() {
+function MethodsSection() {
+    const methods = [
+        {
+            badge: "Свой кандидат",
+            title: "Интеграция для уже найденных людей",
+            desc: "Нашли человека сами — отправьте ссылку на тест: он пройдёт его заново под вашу вакансию. Без резюме, созвонов и лишних кругов.",
+            img: "/3dModels/Integration.png",
+        },
+        {
+            badge: "Из базы Верум",
+            title: "Подбор по семи осям матчинга",
+            desc: "Алгоритм подбирает инженеров под вашу вакансию, вы открываете контакты только тех, кто подошёл.",
+            img: "/3dModels/bdVacancy.png",
+        },
+    ];
     return (
-        <section className="border-t border-line py-12 md:py-16">
-            <div className="mx-auto max-w-[1360px] px-3 md:px-5 lg:px-8">
-                <SectionHead
-                    kicker="Как нанимать"
-                    title="Два способа закрыть вакансию"
-                    sub="Свой кандидат или подбор из базы — оба с ИИ-тестом и модерацией."
-                />
+        <section className="border-t border-line py-14 md:py-20">
+            <div className="mx-auto max-w-[1240px] px-4 md:px-8">
+                <SectionHead title="Два способа закрыть вакансию" />
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    {METHODS.map((m, i) => (
+                    {methods.map((m, i) => (
                         <motion.div
                             key={m.badge}
                             initial="hidden"
                             whileInView="visible"
-                            viewport={viewportConfig}
-                            variants={riseV}
-                            transition={{ delay: i * 0.08 }}
+                            viewport={VIEWPORT}
+                            variants={enterV}
                             className="flex flex-col rounded-[14px] border border-line bg-surface p-5 md:p-6"
                         >
-                            <div className="mb-3 flex items-center gap-3">
-                                <span className="rounded-sm bg-accent-soft px-2.5 py-1 text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
-                                    {m.badge}
-                                </span>
-                            </div>
-                            <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[150px_minmax(0,1fr)]">
-                                <TiltScene
-                                    className="mx-auto h-[150px] w-full"
-                                    max={13}
-                                >
-                                    <img
-                                        src={m.img}
-                                        alt={m.title}
-                                        loading="lazy"
-                                        decoding="async"
-                                        className="mx-auto h-full w-auto max-w-full object-contain drop-shadow-xl"
-                                        style={{
-                                            transform: "translateZ(22px)",
-                                        }}
-                                    />
-                                </TiltScene>
+                            <div className="mb-4 flex items-center gap-4">
+                                <img
+                                    src={m.img}
+                                    alt=""
+                                    aria-hidden
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="h-[92px] w-[92px] shrink-0 object-contain"
+                                />
                                 <div>
-                                    <h3 className="font-heading text-[19px] md:text-[21px] font-bold text-ink">
+                                    <div className="mb-1 text-[12.5px] font-semibold text-ink-4">
+                                        {m.badge}
+                                    </div>
+                                    <h3 className="font-heading text-[18px] md:text-[20px] font-bold leading-tight tracking-[-0.01em] text-ink">
                                         {m.title}
                                     </h3>
-                                    <p className="mt-2 text-[14px] md:text-[15px] leading-relaxed text-ink-2">
-                                        {m.desc}
-                                    </p>
                                 </div>
                             </div>
-                            {i === 1 && (
-                                <div className="mt-5 border-t border-line pt-4">
+                            <p className="mb-5 max-w-[62ch] text-[14.5px] leading-[1.6] text-ink-2">
+                                {m.desc}
+                            </p>
+                            {i === 1 ? (
+                                <div className="mt-auto space-y-4">
                                     <HireCalc />
-                                    <div className="mt-4 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                    <div className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
                                         {MATCHING_AXES.map((a) => (
                                             <div
                                                 key={a.title}
-                                                className="flex items-start gap-2 rounded-[10px] border border-line bg-surface-2 px-3 py-2"
+                                                className="flex items-start gap-2 border-t border-line pt-2"
                                             >
                                                 <Check
                                                     size={13}
                                                     className="mt-[3px] shrink-0 text-accent"
                                                 />
-                                                <span className="min-w-0">
-                                                    <span className="block text-[13px] font-bold text-ink">
+                                                <span className="min-w-0 text-[13px] leading-snug">
+                                                    <span className="font-semibold text-ink">
                                                         {a.title}
                                                     </span>
-                                                    <span className="block text-[12px] leading-snug text-ink-3">
-                                                        {a.desc}
+                                                    <span className="text-ink-3">
+                                                        {" "}
+                                                        — {a.desc}
                                                     </span>
                                                 </span>
                                             </div>
                                         ))}
                                     </div>
+                                </div>
+                            ) : (
+                                <div className="mt-auto grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+                                    {[
+                                        "Ссылка на тест под вашу вакансию",
+                                        "Кандидат проходит его заново",
+                                        "Отчёт и грейд так же, как для базы",
+                                        "Модерация и античит включены",
+                                    ].map((d) => (
+                                        <div
+                                            key={d}
+                                            className="flex items-start gap-2 border-t border-line pt-2"
+                                        >
+                                            <Check
+                                                size={13}
+                                                className="mt-[3px] shrink-0 text-accent"
+                                            />
+                                            <span className="text-[13px] leading-snug text-ink-2">
+                                                {d}
+                                            </span>
+                                        </div>
+                                    ))}
                                 </div>
                             )}
                         </motion.div>
@@ -1703,131 +1533,37 @@ function MethodsGrid() {
     );
 }
 
-// ── Почему Верум: bento-сетка 6 карточек ──────────────────────────────────
+// ── Почему Верум: списочный блок с тонкими разделителями ─────────────────
 
-function WhyGrid() {
+function WhySection() {
     return (
-        <section className="border-t border-line py-12 md:py-16">
-            <div className="mx-auto max-w-[1360px] px-3 md:px-5 lg:px-8">
-                <SectionHead
-                    kicker="Технология"
-                    title="Заменяем 20 часов собеседований"
-                    sub="Каждая карточка — отдельный механизм отбора, который работает на всех кандидатах."
-                />
+        <section className="border-t border-line py-14 md:py-20">
+            <div className="mx-auto max-w-[1240px] px-4 md:px-8">
+                <SectionHead title="Технология, которая заменяет 20 часов собеседований" />
                 <motion.div
                     initial="hidden"
                     whileInView="visible"
-                    viewport={viewportConfig}
-                    variants={staggerV}
-                    className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    viewport={VIEWPORT}
+                    variants={groupV}
+                    className="grid grid-cols-1 gap-x-12 sm:grid-cols-2"
                 >
                     {WHY_US.map((f) => (
                         <motion.div
                             key={f.title}
-                            variants={riseV}
-                            className="group rounded-[14px] border border-line bg-surface p-5 transition-colors hover:border-accent/50"
+                            variants={enterV}
+                            className="flex items-start gap-4 border-t border-line py-5"
                         >
-                            <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-[12px] bg-accent-soft text-accent transition-transform duration-300 group-hover:scale-110">
-                                <f.icon size={20} />
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-line bg-surface-2 text-ink-2">
+                                <f.icon size={18} />
                             </span>
-                            <h3 className="font-heading text-[16.5px] font-bold text-ink">
-                                {f.title}
-                            </h3>
-                            <p className="mt-1 text-[13.5px] leading-snug text-ink-3">
-                                {f.desc}
-                            </p>
-                            <ul className="mt-3 space-y-1.5 border-t border-line pt-3">
-                                {f.details.map((d) => (
-                                    <li
-                                        key={d}
-                                        className="flex items-start gap-2 text-[13px] leading-snug text-ink-2"
-                                    >
-                                        <Check
-                                            size={13}
-                                            className="mt-[3px] shrink-0 text-accent"
-                                        />
-                                        {d}
-                                    </li>
-                                ))}
-                            </ul>
-                        </motion.div>
-                    ))}
-                </motion.div>
-            </div>
-        </section>
-    );
-}
-
-// ── Разработчик: этапы теста ──────────────────────────────────────────────
-
-function DevStagesGrid() {
-    return (
-        <section className="border-t border-line py-12 md:py-16">
-            <div className="mx-auto max-w-[1360px] px-3 md:px-5 lg:px-8">
-                <SectionHead
-                    kicker="Формат теста"
-                    title="10 вопросов, три этапа, 45–60 минут"
-                    sub="Тест под ваш стек и грейд: вопросы генерирует ИИ под актуальный стек 2026 года, с записью видео и античитом."
-                />
-                <motion.div
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={viewportConfig}
-                    variants={staggerV}
-                    className="grid grid-cols-1 gap-4 md:grid-cols-3"
-                >
-                    {DEV_STAGES.map((st) => (
-                        <motion.div
-                            key={st.num}
-                            variants={riseV}
-                            className="flex flex-col rounded-[14px] border border-line bg-surface p-5 transition-colors hover:border-accent/50"
-                        >
-                            <div className="mb-3 flex items-center justify-between gap-2">
-                                <span className="flex items-center gap-2.5">
-                                    <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-accent-soft text-accent">
-                                        <st.icon size={19} />
-                                    </span>
-                                    <span className="font-heading text-[26px] font-extrabold leading-none text-accent/25 tabular-nums">
-                                        {st.num}
-                                    </span>
-                                </span>
-                                <span className="rounded-full border border-accent-line bg-accent-soft px-3 py-1 text-[12.5px] font-bold text-accent">
-                                    {st.count}
-                                </span>
+                            <div className="min-w-0">
+                                <h3 className="font-heading text-[16.5px] font-bold text-ink">
+                                    {f.title}
+                                </h3>
+                                <p className="mt-1 max-w-[56ch] text-[14px] leading-[1.55] text-ink-3">
+                                    {f.desc}
+                                </p>
                             </div>
-                            <h3 className="font-heading text-[18px] font-bold text-ink">
-                                {st.title}
-                            </h3>
-                            <p className="mt-1.5 text-[13.5px] leading-snug text-ink-3">
-                                {st.desc}
-                            </p>
-                            <TiltScene
-                                className="mx-auto my-4 h-[140px] w-full"
-                                max={13}
-                            >
-                                <img
-                                    src={st.img}
-                                    alt={st.title}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="mx-auto h-full w-auto max-w-full object-contain drop-shadow-xl"
-                                    style={{ transform: "translateZ(24px)" }}
-                                />
-                            </TiltScene>
-                            <ul className="mt-auto space-y-1.5 border-t border-line pt-3">
-                                {st.details.map((d) => (
-                                    <li
-                                        key={d}
-                                        className="flex items-start gap-2 text-[13px] leading-snug text-ink-2"
-                                    >
-                                        <span
-                                            className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
-                                            aria-hidden
-                                        />
-                                        {d}
-                                    </li>
-                                ))}
-                            </ul>
                         </motion.div>
                     ))}
                 </motion.div>
@@ -1836,83 +1572,99 @@ function DevStagesGrid() {
     );
 }
 
-// ── Разработчик: результаты ───────────────────────────────────────────────
+// ── Результаты для разработчика ───────────────────────────────────────────
 
-function DevResultsGrid() {
+function DevResultsSection() {
     return (
-        <section className="border-t border-line py-12 md:py-16">
-            <div className="mx-auto max-w-[1360px] px-3 md:px-5 lg:px-8">
+        <section className="border-t border-line py-14 md:py-20">
+            <div className="mx-auto max-w-[1240px] px-4 md:px-8">
                 <SectionHead
-                    kicker="Результат"
                     title="Что вы получаете после теста"
                     sub="Профиль с баллами остаётся в базе: компании находят вас сами."
                 />
                 <motion.div
                     initial="hidden"
                     whileInView="visible"
-                    viewport={viewportConfig}
-                    variants={staggerV}
-                    className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
+                    viewport={VIEWPORT}
+                    variants={groupV}
+                    className="grid grid-cols-1 gap-x-12 sm:grid-cols-2 lg:grid-cols-3"
                 >
                     {DEV_RESULTS.map((r) => (
                         <motion.div
                             key={r.title}
-                            variants={riseV}
-                            className="flex items-start gap-3.5 rounded-[14px] border border-line bg-surface p-4 transition-colors hover:border-accent/50 md:p-5"
+                            variants={enterV}
+                            className="flex items-start gap-3.5 border-t border-line py-5"
                         >
-                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-accent-soft text-accent">
-                                <r.icon size={20} />
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-line bg-surface-2 text-ink-2">
+                                <r.icon size={18} />
                             </span>
                             <div className="min-w-0">
-                                <h3 className="font-heading text-[15.5px] font-bold text-ink">
+                                <h3 className="font-heading text-[16px] font-bold text-ink">
                                     {r.title}
                                 </h3>
-                                <p className="mt-0.5 text-[13px] leading-snug text-ink-3">
+                                <p className="mt-1 text-[13.5px] leading-[1.55] text-ink-3">
                                     {r.desc}
                                 </p>
-                                <ul className="mt-2 space-y-1">
-                                    {r.details.map((d) => (
-                                        <li
-                                            key={d}
-                                            className="flex items-start gap-1.5 text-[12.5px] leading-snug text-ink-2"
-                                        >
-                                            <Check
-                                                size={12}
-                                                className="mt-[3px] shrink-0 text-accent"
-                                            />
-                                            {d}
-                                        </li>
-                                    ))}
-                                </ul>
                             </div>
                         </motion.div>
                     ))}
-                    <motion.div
-                        variants={riseV}
-                        className="flex flex-col justify-center rounded-[14px] border-2 border-accent bg-accent-soft p-5"
-                    >
-                        <div className="mb-1.5 flex items-center gap-2">
-                            <TrendingUp size={18} className="text-accent" />
-                            <span className="font-heading text-[16px] font-bold text-ink">
-                                Профиль виден компаниям
-                            </span>
-                        </div>
-                        <p className="text-[13.5px] leading-snug text-ink-2">
-                            Чем выше балл, тем чаще вас находят: матчинг по семи
-                            осям открывает компании прямой доступ к вашему
-                            профилю.
-                        </p>
-                        <span className="mt-3 flex items-center gap-2 text-[13px] font-semibold text-accent">
-                            <Wallet size={14} /> Бесплатное прохождение теста
-                        </span>
-                    </motion.div>
                 </motion.div>
             </div>
         </section>
     );
 }
 
-// ── Финальный CTA ─────────────────────────────────────────────────────────
+// ── Dev-CTA и финальный CTA ───────────────────────────────────────────────
+
+function DevCtaSection({ goDev }: { goDev: () => void }) {
+    return (
+        <section className="border-t border-line py-14 md:py-20">
+            <div className="mx-auto max-w-[1240px] px-4 md:px-8">
+                <motion.div
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={VIEWPORT}
+                    variants={enterV}
+                    className="rounded-[16px] border border-line bg-surface p-6 md:p-10"
+                >
+                    <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2">
+                        <div>
+                            <h2 className="max-w-[20ch] font-heading text-[clamp(26px,3.2vw,40px)] font-extrabold leading-[1.08] tracking-[-0.02em] text-ink [text-wrap:balance]">
+                                Хотите в базу проверенных инженеров?
+                            </h2>
+                            <div className="mt-6">
+                                <PrimaryButton onClick={goDev}>
+                                    Пройти тест <ArrowRight size={16} />
+                                </PrimaryButton>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+                            {[
+                                "Бесплатное прохождение теста",
+                                "Верифицированный профиль в базе",
+                                "Прямые контакты с компаниями",
+                                "Никаких резюме и самопрезентаций",
+                            ].map((item) => (
+                                <div
+                                    key={item}
+                                    className="flex items-start gap-2.5 border-t border-line py-3"
+                                >
+                                    <Check
+                                        size={14}
+                                        className="mt-[3px] shrink-0 text-accent"
+                                    />
+                                    <span className="text-[14px] leading-snug text-ink-2">
+                                        {item}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </motion.div>
+            </div>
+        </section>
+    );
+}
 
 function FinalCta({
     audience,
@@ -1928,65 +1680,48 @@ function FinalCta({
     const ref = useRef<HTMLDivElement | null>(null);
     const inView = useInView(ref, { once: true, amount: 0.4 });
     return (
-        <section ref={ref} className="border-t border-line py-14 md:py-20">
-            <div className="mx-auto max-w-[1080px] px-3 md:px-5 lg:px-8 text-center">
+        <section ref={ref} className="border-t border-line py-16 md:py-24">
+            <div className="mx-auto max-w-[900px] px-4 text-center md:px-8">
                 <motion.h2
-                    initial={{ opacity: 0, y: 26 }}
+                    initial={{ opacity: 0, y: 14 }}
                     animate={inView ? { opacity: 1, y: 0 } : {}}
-                    transition={{ duration: 0.6, ease: EASE }}
-                    className="font-heading text-[clamp(30px,5vw,64px)] font-extrabold leading-[1.04] tracking-tight text-ink"
+                    transition={{ duration: 0.45, ease: EASE_OUT }}
+                    className="font-heading text-[clamp(30px,4.6vw,58px)] font-extrabold leading-[1.05] tracking-[-0.025em] text-ink [text-wrap:balance]"
                 >
                     {audience === "company"
                         ? "Перестаньте тратить часы на собеседования"
                         : "Получите верифицированный профиль за 45 минут"}
                 </motion.h2>
                 <motion.div
-                    initial={{ opacity: 0, y: 18 }}
+                    initial={{ opacity: 0, y: 12 }}
                     animate={inView ? { opacity: 1, y: 0 } : {}}
-                    transition={{ duration: 0.6, delay: 0.15, ease: EASE }}
+                    transition={{ duration: 0.4, delay: 0.1, ease: EASE_OUT }}
                     className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row"
                 >
                     {audience === "company" ? (
                         <>
-                            <button
-                                onClick={goCompany}
-                                className="inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-md bg-accent px-8 font-heading text-[14px] font-semibold text-white transition-colors hover:bg-accent-2"
-                            >
+                            <PrimaryButton onClick={goCompany}>
                                 Подключить компанию <ArrowRight size={16} />
-                            </button>
-                            <button
+                            </PrimaryButton>
+                            <SecondaryButton
                                 onClick={() => setAudience("developer")}
-                                className="inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-surface px-7 font-heading text-[14px] font-semibold text-ink transition-colors hover:bg-surface-2"
                             >
-                                Я разработчик <ChevronRight size={16} />
-                            </button>
+                                Я разработчик
+                            </SecondaryButton>
                         </>
                     ) : (
                         <>
-                            <button
-                                onClick={goDev}
-                                className="inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-md bg-accent px-8 font-heading text-[14px] font-semibold text-white transition-colors hover:bg-accent-2"
-                            >
+                            <PrimaryButton onClick={goDev}>
                                 Пройти тест <ArrowRight size={16} />
-                            </button>
-                            <button
+                            </PrimaryButton>
+                            <SecondaryButton
                                 onClick={() => setAudience("company")}
-                                className="inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-surface px-7 font-heading text-[14px] font-semibold text-ink transition-colors hover:bg-surface-2"
                             >
-                                Я компания <ChevronRight size={16} />
-                            </button>
+                                Я компания
+                            </SecondaryButton>
                         </>
                     )}
                 </motion.div>
-                <motion.p
-                    initial={{ opacity: 0 }}
-                    animate={inView ? { opacity: 1 } : {}}
-                    transition={{ duration: 0.6, delay: 0.3 }}
-                    className="mt-6 text-[13.5px] text-ink-3"
-                >
-                    Шортлист с баллами и контактами — на третий день после
-                    старта вакансии.
-                </motion.p>
             </div>
         </section>
     );
@@ -2000,11 +1735,6 @@ export function Landing() {
     const [audience, setAudience] = useState<"company" | "developer">(
         "company",
     );
-    const { scrollYProgress } = useScroll();
-    const progress = useSpring(scrollYProgress, {
-        stiffness: 120,
-        damping: 26,
-    });
 
     const goCompany = () => {
         if (!user) navigate("/register?role=company");
@@ -2018,100 +1748,47 @@ export function Landing() {
     };
 
     return (
-        <div className="w-full bg-bg text-ink font-sans">
-            {/* Индикатор прогресса скролла */}
-            <motion.div
-                aria-hidden
-                style={{ scaleX: progress }}
-                className="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-accent"
-            />
+        <MotionConfig reducedMotion="user">
+            <div className="w-full bg-bg text-ink font-sans">
+                <Hero goCompany={goCompany} goDev={goDev} />
+                <StackStrip />
+                <RolePicker audience={audience} setAudience={setAudience} />
 
-            <Hero goCompany={goCompany} goDev={goDev} />
-            <Ticker />
-            <RolePicker audience={audience} setAudience={setAudience} />
+                <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                        key={audience}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2, ease: EASE_OUT }}
+                    >
+                        {audience === "company" ? (
+                            <>
+                                <MetricsBand />
+                                <StepsSection />
+                                <CompetenciesSection />
+                                <PricingSection goCompany={goCompany} />
+                                <MethodsSection />
+                                <WhySection />
+                            </>
+                        ) : (
+                            <>
+                                <StagesSection />
+                                <CompetenciesSection />
+                                <DevResultsSection />
+                                <DevCtaSection goDev={goDev} />
+                            </>
+                        )}
+                    </motion.div>
+                </AnimatePresence>
 
-            <AnimatePresence mode="wait">
-                <motion.div
-                    key={audience}
-                    initial={{ opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -14 }}
-                    transition={{ duration: 0.3, ease: EASE }}
-                >
-                    {audience === "company" ? (
-                        <>
-                            <MetricsBand />
-                            <StepsGrid />
-                            <CompetencyExplorer />
-                            <PricingGrid goCompany={goCompany} />
-                            <MethodsGrid />
-                            <WhyGrid />
-                        </>
-                    ) : (
-                        <>
-                            <DevStagesGrid />
-                            <DevResultsGrid />
-                            <CompetencyExplorer />
-                            <section className="border-t border-line py-12 md:py-16">
-                                <div className="mx-auto max-w-[1160px] px-3 md:px-5 lg:px-8">
-                                    <motion.div
-                                        initial="hidden"
-                                        whileInView="visible"
-                                        viewport={viewportConfig}
-                                        variants={riseV}
-                                        className="rounded-[14px] border-2 border-accent bg-surface p-6 md:p-9"
-                                    >
-                                        <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-2">
-                                            <div>
-                                                <h2 className="font-heading text-[clamp(24px,3vw,38px)] font-extrabold leading-tight text-ink">
-                                                    Хотите в базу проверенных
-                                                    инженеров?
-                                                </h2>
-                                                <button
-                                                    onClick={goDev}
-                                                    className="mt-5 inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-md bg-accent px-7 font-heading text-[14px] font-semibold text-white transition-colors hover:bg-accent-2"
-                                                >
-                                                    Пройти тест{" "}
-                                                    <ArrowRight size={16} />
-                                                </button>
-                                            </div>
-                                            <div className="space-y-2">
-                                                {[
-                                                    "Бесплатное прохождение теста",
-                                                    "Верифицированный профиль в базе",
-                                                    "Прямые контакты с компаниями",
-                                                    "Никаких резюме и самопрезентаций",
-                                                    "Тест всего за 45–60 минут",
-                                                ].map((item) => (
-                                                    <div
-                                                        key={item}
-                                                        className="flex items-start gap-2.5 rounded-lg border border-line bg-surface-2 p-3"
-                                                    >
-                                                        <Check
-                                                            size={13}
-                                                            className="mt-0.5 shrink-0 text-accent"
-                                                        />
-                                                        <span className="text-[14px] font-semibold text-ink-2">
-                                                            {item}
-                                                        </span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </motion.div>
-                                </div>
-                            </section>
-                        </>
-                    )}
-                </motion.div>
-            </AnimatePresence>
-
-            <FinalCta
-                audience={audience}
-                setAudience={setAudience}
-                goCompany={goCompany}
-                goDev={goDev}
-            />
-        </div>
+                <FinalCta
+                    audience={audience}
+                    setAudience={setAudience}
+                    goCompany={goCompany}
+                    goDev={goDev}
+                />
+            </div>
+        </MotionConfig>
     );
 }
