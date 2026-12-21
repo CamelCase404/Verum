@@ -130,7 +130,9 @@
       "Bash(grep *)",
       "Bash(node *)",
       "Bash(do *)",
-      "Bash(done)"
+      "Bash(done)",
+      "Bash(meshy *)",
+      "Bash(npm install *)"
     ]
   },
   "$version": 4
