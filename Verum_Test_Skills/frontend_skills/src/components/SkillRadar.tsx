@@ -6,7 +6,7 @@ export interface SkillData {
     verdict: "strong" | "ok" | "weak";
 }
 
-const SKILL_LABELS: Record<string, string> = {
+export const SKILL_LABELS: Record<string, string> = {
     architecture: "Архитектура",
     code_understanding: "Понимание кода",
     prompting: "Работа с ИИ",
@@ -21,6 +21,24 @@ export function SkillRadar({ skills }: { skills: SkillData[] }) {
     const center = size / 2;
     const radius = size / 2 - 40; // отступ для подписей
     const count = skills.length;
+
+    // Переносим длинную метку на две строки, балансируя длину линий
+    const wrapLabel = (label: string): string[] => {
+        const words = label.split(" ");
+        if (words.length < 2) return [label];
+        let best = 1; // индекс разрыва с минимальной максимальной длиной строки
+        let bestMax = Infinity;
+        for (let cut = 1; cut < words.length; cut++) {
+            const line1 = words.slice(0, cut).join(" ").length;
+            const line2 = words.slice(cut).join(" ").length;
+            const maxLen = Math.max(line1, line2);
+            if (maxLen < bestMax) {
+                bestMax = maxLen;
+                best = cut;
+            }
+        }
+        return [words.slice(0, best).join(" "), words.slice(best).join(" ")];
+    };
 
     // Вычисляем координаты для точки на оси
     const getPoint = (index: number, value: number) => {
@@ -48,7 +66,13 @@ export function SkillRadar({ skills }: { skills: SkillData[] }) {
 
     return (
         <div className="flex flex-col items-center">
-            <svg width={size} height={size} className="overflow-visible">
+            {/* viewBox с запасом под подписи осей — на 360px ничего не обрезается */}
+            <svg
+                viewBox="-70 -30 440 365"
+                className="h-auto w-full max-w-[360px]"
+                role="img"
+                aria-label="Диаграмма навыков"
+            >
                 {/* 1. Сетка */}
                 {gridLevels.map((level) => (
                     <polygon
@@ -109,19 +133,24 @@ export function SkillRadar({ skills }: { skills: SkillData[] }) {
                     );
                 })}
 
-                {/* 5. Подписи осей */}
+                {/* 5. Подписи осей (длинные переносятся на две строки) */}
                 {skills.map((s, i) => {
                     const { x, y } = getPoint(i, 118); // Чуть дальше 100%
+                    const lines = wrapLabel(SKILL_LABELS[s.skill] || s.skill);
                     return (
                         <text
                             key={i}
                             x={x}
-                            y={y}
+                            y={lines.length > 1 ? y - 7 : y}
                             textAnchor="middle"
                             dominantBaseline="middle"
                             className="text-[13px] font-semibold fill-ink-2"
                         >
-                            {SKILL_LABELS[s.skill] || s.skill}
+                            {lines.map((line, li) => (
+                                <tspan key={li} x={x} dy={li === 0 ? 0 : 14}>
+                                    {line}
+                                </tspan>
+                            ))}
                         </text>
                     );
                 })}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import Landing from "./pages/Landing";
 import Consent from "./pages/Consent";
@@ -16,6 +16,10 @@ export interface StartPayload {
     firstQuestion: string;
     stage: number;
     stageName: string;
+    /** Человекочитаемые названия для экрана согласия (опционально). */
+    levelName?: string;
+    stackName?: string;
+    languageNames?: string;
 }
 
 export interface Msg {
@@ -40,10 +44,6 @@ const pageVariants = {
 };
 
 export default function App() {
-    useEffect(() => {
-        const savedTheme = localStorage.getItem("theme") || "dark";
-        document.documentElement.setAttribute("data-theme", savedTheme);
-    }, []);
     const { session, save, clear } = useSession();
     const [view, setView] = useState<View>({ kind: "landing" });
 
@@ -74,20 +74,27 @@ export default function App() {
         });
     };
 
-    const handleFinished = (interviewId: string, level: LevelId) =>
-        setView({ kind: "processing", interviewId, level });
+    const handleFinished = useCallback(
+        (interviewId: string, level: LevelId) =>
+            setView({ kind: "processing", interviewId, level }),
+        [],
+    );
 
-    const handleReportReady = (report: ReportResponse) => {
+    const handleReportReady = useCallback(
+        (report: ReportResponse) => {
+            clear();
+            localStorage.removeItem("verum_test_job_id");
+            setView({ kind: "report", report });
+        },
+        [clear],
+    );
+
+    const handleRestart = useCallback(() => {
         clear();
         localStorage.removeItem("verum_test_job_id");
-        setView({ kind: "report", report });
-    };
-
-    const handleRestart = () => {
-        clear();
-        localStorage.removeItem("verum_test_job_id");
+        localStorage.removeItem("verum_video_status");
         setView({ kind: "landing" });
-    };
+    }, [clear]);
 
     return (
         <main className="min-h-screen bg-page flex flex-col relative overflow-hidden">
@@ -143,9 +150,7 @@ export default function App() {
                     >
                         <Processing
                             interviewId={view.interviewId}
-                            level={view.level}
                             onReady={handleReportReady}
-                            onAbort={handleRestart}
                         />
                     </motion.div>
                 )}

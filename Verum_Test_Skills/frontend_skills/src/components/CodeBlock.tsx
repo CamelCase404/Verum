@@ -1,13 +1,15 @@
 export function CodeBlock({ code }: { code: string }) {
     const lines = code.split("\n");
     return (
-        <div className="bg-[#1e1e1e] text-[#d4d4d4] rounded-[10px] overflow-hidden border border-line mt-3 flex">
+        <div className="mt-3 flex overflow-hidden rounded-[10px] border border-line bg-[var(--code-bg)] text-[var(--code-ink)]">
             {/* Нумерация */}
-            <div className="bg-[#181818] text-[#858585] py-3 px-2 text-right font-mono text-[13.5px] select-none border-r border-[#333]">
-                {lines.map((_, i) => <div key={i}>{i + 1}</div>)}
+            <div className="select-none border-r border-[var(--code-border)] bg-[var(--code-gutter-bg)] px-2 py-3 text-right font-mono text-[14px] text-[var(--code-gutter-ink)]">
+                {lines.map((_, i) => (
+                    <div key={i}>{i + 1}</div>
+                ))}
             </div>
             {/* Код */}
-            <pre className="p-3 overflow-x-auto text-[13.5px] font-mono whitespace-pre flex-1">
+            <pre className="verum-scroll min-w-0 flex-1 overflow-x-auto whitespace-pre p-3 font-mono text-[14px]">
                 <code>{code}</code>
             </pre>
         </div>

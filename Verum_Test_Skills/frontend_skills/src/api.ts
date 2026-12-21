@@ -43,7 +43,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     if (!res.ok) {
         let body: unknown = undefined;
-        try { body = await res.json(); } catch {}
+        try {
+            body = await res.json();
+        } catch {}
         const message =
             typeof body === "object" && body && "detail" in body
                 ? String((body as { detail: unknown }).detail)
@@ -57,14 +59,26 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
     catalog: () => request<CatalogResponse>("/api/catalog"),
 
-    startInterview: (level: LevelApi, stack_id: string, language_ids: string[], library_id?: string, job_id?: string | null) => {
-         // Подхватываем ID вакансии: явный параметр > localStorage
-         const jobId = job_id ?? localStorage.getItem("verum_test_job_id");
-         return request<StartInterviewResponse>("/api/interview/start", {
-             method: "POST",
-             body: JSON.stringify({ level, stack_id, language_ids, library_id, job_id: jobId || null }),
-         });
-     },
+    startInterview: (
+        level: LevelApi,
+        stack_id: string,
+        language_ids: string[],
+        library_id?: string,
+        job_id?: string | null,
+    ) => {
+        // Подхватываем ID вакансии: явный параметр > localStorage
+        const jobId = job_id ?? localStorage.getItem("verum_test_job_id");
+        return request<StartInterviewResponse>("/api/interview/start", {
+            method: "POST",
+            body: JSON.stringify({
+                level,
+                stack_id,
+                language_ids,
+                library_id,
+                job_id: jobId || null,
+            }),
+        });
+    },
 
     answer: (interview_id: string, answer: string, seconds_spent: number) =>
         request<AnswerResponse>("/api/interview/answer", {
@@ -77,32 +91,12 @@ export const api = {
             `/api/interview/${encodeURIComponent(interview_id)}/report`,
         ),
 
-    saveSkills: (report: ReportResponse & { interview_id?: string; rejected?: boolean; job_id?: string | null }) => {
+    saveSkills: (interview_id: string) => {
+        // Бэкенд пересобирает профиль из самого интервью (build_final_report),
+        // из клиентского payload нужен только interview_id.
         return request<{ status: string }>("/api/auth/skills", {
             method: "POST",
-            body: JSON.stringify({
-                interview_id: report.interview_id,
-                final_grade: report.final_grade ?? "Reject",
-                total_score_100: report.total_score_100 ?? 0,
-                stack_id: report.stack_id,
-                language_id: report.language_id,
-                summary: report.summary,
-                stages: report.stages,
-                strengths: report.strengths,
-                gaps: report.gaps,
-                recommendation: report.recommendation,
-                competency_architecture: report.competency_architecture,
-                competency_code_understanding: report.competency_code_understanding,
-                competency_prompting: report.competency_prompting,
-                competency_adaptability: report.competency_adaptability,
-                competency_soft_skills: report.competency_soft_skills,
-                skill_comments: report.skill_comments,
-             top_strengths: report.top_strengths,
-             top_gaps: report.top_gaps,
-             ai_resume: report.ai_resume,
-             rejected: !!report.rejected,
-                job_id: report.job_id || localStorage.getItem("verum_test_job_id") || null,
-            }),
+            body: JSON.stringify({ interview_id }),
         });
     },
 };

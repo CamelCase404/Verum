@@ -117,7 +117,17 @@
       "Bash(orig *)",
       "Bash(seq *)",
       "Bash(data *)",
-      "Bash(\"total_score\",)"
+      "Bash(\"total_score\",)",
+      "Skill(ui-ux-pro-max)",
+      "Skill(frontend-design)",
+      "Bash(npm run *)",
+      "Bash(git *)",
+      "Bash(command *)",
+      "Bash(pnpm run *)",
+      "Bash(npx *)",
+      "Bash(cat *)",
+      "Bash(tail *)",
+      "Bash(grep *)"
     ]
   },
   "$version": 4

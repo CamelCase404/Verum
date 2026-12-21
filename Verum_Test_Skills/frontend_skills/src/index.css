@@ -17,8 +17,12 @@
     --accent: #1e4d3a;
     --accent-2: #2a6a4f;
     --accent-3: #3d8a68;
+    --accent-hover: #2a6a4f;
     --accent-soft: #e6efe9;
     --accent-line: #c3d8cb;
+    --focus-ring: #2a6a4f;
+    --danger: #b3261e;
+    --danger-soft: #f9e8e4;
     --warn: #b8451f;
     --warn-soft: #fbeee8;
     --amber: #8a6516;
@@ -40,12 +44,25 @@
     --accent: #3d8a68;
     --accent-2: #4fa47f;
     --accent-3: #62b891;
+    --accent-hover: #4fa47f;
     --accent-soft: #1a2f25;
     --accent-line: #2a5442;
-    --warn: #e07a52;
+    --focus-ring: #62b891;
+    --danger: #f4837a;
+    --danger-soft: #3a211c;
+    --warn: #eb8b5e;
     --warn-soft: #2f1d16;
     --amber: #d9a93b;
     --amber-soft: #2d2410;
+}
+
+/* Код-блоки всегда тёмные (как в редакторах), независимо от темы страницы. */
+:root {
+    --code-bg: #1e1e1e;
+    --code-ink: #d4d4d4;
+    --code-gutter-bg: #181818;
+    --code-gutter-ink: #858585;
+    --code-border: #333333;
 }
 
 html,
@@ -54,47 +71,193 @@ body {
     padding: 0;
     background-color: var(--bg);
     color: var(--ink);
-    font-family: "Inter", -apple-system, sans-serif;
-    transition: background-color 0.3s ease, color 0.3s ease;
-    overflow-x: hidden;
+    font-family:
+        "Helvetica",
+        -apple-system,
+        sans-serif;
+    transition:
+        background-color 0.3s ease,
+        color 0.3s ease;
+}
+
+/* ── Единые токены: типографика · отступы · скругления ───────── */
+:root {
+    /* Шкала кеглей: 13 / 14 / 15 / 17 / 20 / 24 / 30 */
+    --text-xs: 13px;
+    --text-sm: 14px;
+    --text-base: 15px;
+    --text-lg: 17px;
+    --text-xl: 20px;
+    --text-2xl: 24px;
+    --text-3xl: 30px;
+    --leading-tight: 1.25;
+    --leading-normal: 1.5;
+    --leading-relaxed: 1.6;
+    /* Сетка отступов: 4 / 8 / 12 / 16 / 24 */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    /* Скругления: 8 / 10 / 12 */
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
+    /* Длительности переходов: 150–250 мс */
+    --dur-fast: 150ms;
+    --dur-base: 200ms;
+    --dur-slow: 250ms;
 }
 
 /* ── Helvetica · self-hosted (public/fonts) ─────────────────────────────── */
-@font-face{
-  font-family:"Helvetica";
-  src:url("/fonts/Helvetica.woff2") format("woff2");
-  font-weight:100 500;
-  font-style:normal;
-  font-display:swap;
+@font-face {
+    font-family: "Helvetica";
+    src: url("/fonts/Helvetica.woff2") format("woff2");
+    font-weight: 100 500;
+    font-style: normal;
+    font-display: swap;
 }
-@font-face{
-  font-family:"Helvetica";
-  src:url("/fonts/Helvetica-Bold.woff2") format("woff2");
-  font-weight:600 900;
-  font-style:normal;
-  font-display:swap;
+@font-face {
+    font-family: "Helvetica";
+    src: url("/fonts/Helvetica-Bold.woff2") format("woff2");
+    font-weight: 600 900;
+    font-style: normal;
+    font-display: swap;
 }
-:root{--font-sans:"Helvetica","Helvetica Neue",Arial,system-ui,sans-serif;}
-html,body{
-  font-family:var(--font-sans);
-  font-synthesis-weight:none;
-  -webkit-font-smoothing:antialiased;
-  -moz-osx-font-smoothing:grayscale;
-  text-rendering:optimizeLegibility;
+:root {
+    --font-sans: "Helvetica", "Helvetica Neue", Arial, system-ui, sans-serif;
 }
-h1,h2,h3,h4,h5,h6,button,input,textarea,select,optgroup{font-family:inherit;}
-.font-sans,.font-heading,.font-body,.font-display{font-family:var(--font-sans)!important;}
+html,
+body {
+    font-family: var(--font-sans);
+    font-synthesis-weight: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+button,
+input,
+textarea,
+select,
+optgroup {
+    font-family: inherit;
+}
+.font-sans,
+.font-heading,
+.font-body,
+.font-display {
+    font-family: var(--font-sans) !important;
+}
 
 /* ── Мобильная адаптация ─────────────────────────────────────── */
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { overflow-x: hidden; }
-img, video, canvas, svg { max-width: 100%; }
-input, textarea, select { font-size: 16px; }
-@media (min-width: 640px) { input, textarea, select { font-size: inherit; } }
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+}
+input,
+textarea,
+select {
+    font-size: 16px;
+}
+@media (min-width: 640px) {
+    input,
+    textarea,
+    select {
+        font-size: inherit;
+    }
+}
 
 /* ── Скроллбар в палитре проекта ─────────────────────────────── */
-.verum-scroll { scrollbar-width: thin; scrollbar-color: var(--line-2, #3a4149) transparent; }
-.verum-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
-.verum-scroll::-webkit-scrollbar-track { background: transparent; }
-.verum-scroll::-webkit-scrollbar-thumb { background: var(--line-2, #3a4149); border-radius: 8px; }
-.verum-scroll::-webkit-scrollbar-thumb:hover { background: var(--accent, #1e7a55); }
+.verum-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2, #3a4149) transparent;
+}
+.verum-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+.verum-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+.verum-scroll::-webkit-scrollbar-thumb {
+    background: var(--line-2, #3a4149);
+    border-radius: 8px;
+}
+.verum-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--accent, #1e7a55);
+}
+
+/* ── Табличные цифры для ID/кода и счётчиков ─────────────────── */
+pre,
+code,
+kbd,
+samp,
+.font-mono {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Плавные переходы интерактивных элементов (150–250 мс) ───── */
+@layer base {
+    button,
+    a,
+    input,
+    textarea,
+    select {
+        transition-property:
+            color, background-color, border-color, box-shadow, opacity;
+        transition-duration: var(--dur-base);
+        transition-timing-function: ease;
+    }
+}
+
+/* ── Фокус с клавиатуры: единый стиль через --focus-ring ─────── */
+:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+textarea:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+/* ── Уважение к prefers-reduced-motion ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ── Safe-area (iPhone: home indicator, вырез) ───────────────── */
+@layer utilities {
+    .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .pt-safe {
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+    .mb-safe {
+        margin-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .pb-safe-combo {
+        padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    }
+}
