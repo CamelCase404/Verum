@@ -132,7 +132,9 @@
       "Bash(do *)",
       "Bash(done)",
       "Bash(meshy *)",
-      "Bash(npm install *)"
+      "Bash(npm install *)",
+      "Bash(sleep *)",
+      "Bash(curl *)"
     ]
   },
   "$version": 4
