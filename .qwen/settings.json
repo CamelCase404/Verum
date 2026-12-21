@@ -134,7 +134,10 @@
       "Bash(meshy *)",
       "Bash(npm install *)",
       "Bash(sleep *)",
-      "Bash(curl *)"
+      "Bash(curl *)",
+      "Bash(rm *)",
+      "Bash(wc *)",
+      "Bash(npm uninstall *)"
     ]
   },
   "$version": 4

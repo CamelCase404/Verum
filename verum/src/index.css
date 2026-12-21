@@ -3,273 +3,167 @@
 @tailwind utilities;
 
 :root {
-    --bg: #f4f2ee;
-    --bg-2: #edeae4;
-    --surface: #fbfaf7;
-    --surface-2: #f6f4f0;
-    --surface-3: #eeece5;
-    --ink: #17171a;
-    --ink-2: #56575d;
-    --ink-3: #8e8f95;
-    --ink-4: #b6b5b1;
-    --line: #e4e1db;
-    --line-2: #d5d1c9;
-    --accent: #1e4d3a;
-    --accent-2: #2a6a4f;
-    --accent-3: #3d8a68;
-    --accent-soft: #e6efe9;
-    --accent-line: #c3d8cb;
-    --warn: #b8451f;
-    --warn-soft: #fbeee8;
-    --amber: #8a6516;
-    --amber-soft: #f7f0dd;
-    --blue: #2a4f7a;
-    --blue-soft: #e8eef6;
-    --violet: #4a3a8a;
-    --violet-soft: #ede9f7;
+  --bg: #f4f2ee; 
+  --bg-2: #edeae4;
+  --surface: #fbfaf7; 
+  --surface-2: #f6f4f0; 
+  --surface-3: #eeece5;
+  --ink: #17171a; --ink-2: #56575d; --ink-3: #8e8f95; --ink-4: #b6b5b1;
+  --line: #e4e1db; --line-2: #d5d1c9;
+  --accent: #1e4d3a; --accent-2: #2a6a4f; --accent-3: #3d8a68;
+  --accent-soft: #e6efe9; --accent-line: #c3d8cb;
+  --warn: #b8451f; --warn-soft: #fbeee8;
+  --amber: #8a6516; --amber-soft: #f7f0dd;
+  --blue: #2a4f7a; --blue-soft: #e8eef6;
+  --violet: #4a3a8a; --violet-soft: #ede9f7;
 }
 
 [data-theme="dark"] {
-    --bg: #15181c;
-    --bg-2: #191d22;
-    --surface: #1e2329;
-    --surface-2: #242a31;
-    --surface-3: #2b323a;
-    --ink: #f3f6f8;
-    --ink-2: #d8dee4;
-    --ink-3: #a9b2bb;
-    --ink-4: #828b95;
-    --line: #343c45;
-    --line-2: #414a54;
-    --accent: #3d8a68;
-    --accent-2: #4fa47f;
-    --accent-3: #62b891;
-    --accent-soft: #1a2f25;
-    --accent-line: #2a5442;
-    --warn: #e07a52;
-    --warn-soft: #2f1d16;
-    --amber: #d9a93b;
-    --amber-soft: #2d2410;
-    --blue: #6b9ec9;
-    --blue-soft: #1a2533;
-    --violet: #9b8dd6;
-    --violet-soft: #251f38;
+  --bg: #15181c; --bg-2: #191d22;
+  --surface: #1e2329; --surface-2: #242a31; --surface-3: #2b323a;
+  --ink: #f3f6f8; --ink-2: #d8dee4; --ink-3: #a9b2bb; --ink-4: #828b95;
+  --line: #343c45; --line-2: #414a54;
+  --accent: #3d8a68; --accent-2: #4fa47f; --accent-3: #62b891;
+  --accent-soft: #1a2f25; --accent-line: #2a5442;
+  --warn: #e07a52; --warn-soft: #2f1d16;
+  --amber: #d9a93b; --amber-soft: #2d2410;
+  --blue: #6b9ec9; --blue-soft: #1a2533;
+  --violet: #9b8dd6; --violet-soft: #251f38;
 }
 
 @layer base {
-    html,
-    body {
-        margin: 0;
-        padding: 0;
-        background-color: var(--bg);
-        color: var(--ink);
-        font-family:
-            "Montserrat",
-            -apple-system,
-            sans-serif;
-        overflow-x: hidden;
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-        letter-spacing: -0.01em;
-        font-size: 16px;
-        line-height: 1.6;
-    }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: "Montserrat", -apple-system, sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.01em;
+    font-size: 16px;
+    line-height: 1.6;
+  }
 
-    *:focus,
-    *:focus-visible,
-    *:active {
-        outline: none !important;
-        box-shadow: none !important;
-    }
+  *:focus, *:focus-visible, *:active {
+    outline: none !important;
+    box-shadow: none !important;
+  }
 
-    /* Клавиатурная фокус-видимость для лендинга (глобальный сброс outline выше) */
-    .landing :focus-visible {
-        outline: 1px solid var(--accent) !important;
-        outline-offset: 2px;
-        box-shadow: none !important;
-    }
+  i, em, .italic, .font-italic {
+    font-style: normal !important;
+  }
 
-    i,
-    em,
-    .italic,
-    .font-italic {
-        font-style: normal !important;
-    }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: "Montserrat", sans-serif;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+  }
 
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6 {
-        font-family: "Montserrat", sans-serif;
-        letter-spacing: -0.02em;
-        font-weight: 800;
-    }
-
-    button,
-    .btn,
-    label,
-    .badge {
-        font-family: "Montserrat", sans-serif;
-        font-weight: 600;
-    }
+  button, .btn, label, .badge {
+    font-family: "Montserrat", sans-serif;
+    font-weight: 600;
+  }
 }
 
 .bg-grid-pattern {
-    background-size: 40px 40px;
-    background-image: radial-gradient(circle, var(--line) 1px, transparent 1px);
-    mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
-    -webkit-mask-image: radial-gradient(
-        ellipse at center,
-        black 30%,
-        transparent 70%
-    );
+  background-size: 40px 40px;
+  background-image: radial-gradient(circle, var(--line) 1px, transparent 1px);
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
 }
 
-.no-scrollbar::-webkit-scrollbar {
-    display: none;
-}
-.no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-}
-.hide-scrollbar::-webkit-scrollbar {
-    display: none;
-}
-.hide-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
 ::selection {
-    background-color: var(--accent);
-    color: #ffffff;
+  background-color: var(--accent);
+  color: #ffffff;
 }
 ::-moz-selection {
-    background-color: var(--accent);
-    color: #ffffff;
+  background-color: var(--accent);
+  color: #ffffff;
 }
 
 /* Отключаем все CSS-переходы во время анимации смены темы */
 html.theme-transitioning *,
 html.theme-transitioning *::before,
 html.theme-transitioning *::after {
-    transition: none !important;
+  transition: none !important;
 }
 
 /* Плавная анимация смены темы (волна) */
 ::view-transition-group(root) {
-    animation-duration: 0.6s;
+  animation-duration: 0.6s;
 }
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
-    display: block;
+  animation: none;
+  mix-blend-mode: normal;
+  display: block;
 }
 
 ::view-transition-old(root) {
-    z-index: 1;
+  z-index: 1;
 }
 
 ::view-transition-new(root) {
-    z-index: 9999;
+  z-index: 9999;
 }
 
+
 /* Плавная смена темы */
-html,
-body {
-    transition:
-        background-color 0.3s ease,
-        color 0.3s ease,
-        border-color 0.3s ease;
+html, body {
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
 }
 
 /* Убираем transition для производительности во время скролла */
 @media (prefers-reduced-motion: reduce) {
-    html,
-    body {
+    html, body {
         transition: none;
     }
 }
 
+
 /* ── Roboto global ── */
-html,
-body,
-#root,
-.font-sans,
-.font-heading,
-.font-mono {
-    font-family:
-        "Roboto",
-        ui-sans-serif,
-        system-ui,
-        -apple-system,
-        "Segoe UI",
-        sans-serif !important;
+html, body, #root,
+.font-sans, .font-heading, .font-mono {
+  font-family: 'Roboto', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
 }
+
 
 /* ── Premium fonts: Sora / Manrope ── */
-html,
-body,
-#root {
-    font-family: "Manrope", ui-sans-serif, system-ui, sans-serif !important;
-}
-.font-sans {
-    font-family: "Manrope", ui-sans-serif, system-ui, sans-serif !important;
-}
-.font-heading {
-    font-family: "Sora", "Manrope", ui-sans-serif, sans-serif !important;
-    letter-spacing: -0.01em;
-}
-.font-mono {
-    font-family: "JetBrains Mono", ui-monospace, monospace !important;
-}
+html, body, #root { font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif !important; }
+.font-sans   { font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif !important; }
+.font-heading{ font-family: 'Sora', 'Manrope', ui-sans-serif, sans-serif !important; letter-spacing: -0.01em; }
+.font-mono   { font-family: 'JetBrains Mono', ui-monospace, monospace !important; }
 
 /* ── Helvetica · self-hosted (public/fonts) ─────────────────────────────── */
-@font-face {
-    font-family: "Helvetica";
-    src: url("/fonts/Helvetica.woff2") format("woff2");
-    font-weight: 100 500;
-    font-style: normal;
-    font-display: swap;
+@font-face{
+  font-family:"Helvetica";
+  src:url("/fonts/Helvetica.woff2") format("woff2");
+  font-weight:100 500;
+  font-style:normal;
+  font-display:swap;
 }
-@font-face {
-    font-family: "Helvetica";
-    src: url("/fonts/Helvetica-Bold.woff2") format("woff2");
-    font-weight: 600 900;
-    font-style: normal;
-    font-display: swap;
+@font-face{
+  font-family:"Helvetica";
+  src:url("/fonts/Helvetica-Bold.woff2") format("woff2");
+  font-weight:600 900;
+  font-style:normal;
+  font-display:swap;
 }
-:root {
-    --font-sans: "Helvetica", "Helvetica Neue", Arial, system-ui, sans-serif;
+:root{--font-sans:"Helvetica","Helvetica Neue",Arial,system-ui,sans-serif;}
+html,body{
+  font-family:var(--font-sans);
+  font-synthesis-weight:none;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
 }
-html,
-body {
-    font-family: var(--font-sans);
-    font-synthesis-weight: none;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
-}
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-button,
-input,
-textarea,
-select,
-optgroup {
-    font-family: inherit;
-}
-.font-sans,
-.font-heading,
-.font-body,
-.font-display {
-    font-family: var(--font-sans) !important;
-}
+h1,h2,h3,h4,h5,h6,button,input,textarea,select,optgroup{font-family:inherit;}
+.font-sans,.font-heading,.font-body,.font-display{font-family:var(--font-sans)!important;}
