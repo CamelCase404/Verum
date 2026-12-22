@@ -666,8 +666,9 @@ export default function Interview({
                             Интервью
                         </h1>
                         <p className="mt-0.5 truncate text-[13px] text-muted sm:text-[15px]">
-                            {payload.level} · {payload.stackId} ·{" "}
-                            {payload.languageId}
+                            {payload.levelName || payload.level} ·{" "}
+                            {payload.stackName || payload.stackId} ·{" "}
+                            {payload.languageNames || payload.languageId}
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 sm:gap-3">

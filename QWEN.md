@@ -70,6 +70,7 @@ PostgreSQL в контейнере `verum_db`. Модели описаны в д
 - `001_add_user_columns.sql`
 - `002_saas_models.sql`
 - `003_sync_models.sql` — поля, отсутствовавшие в 001/002; также меняет default `verification_requests.reserved_credit` на `FALSE`.
+- `004_sync_models_2.sql` — колонки, которых нет ни в одной предыдущей миграции: `users.profile_views/project_rate/expected_salary`, `interviews.user_id`, `turns.score`. Без них SELECT `users` падает с `UndefinedColumnError` (500 на всех эндпоинтах, трогающих пользователей, включая `/api/jobs/*`).
 
 ## Ключевые модули
 
@@ -246,7 +247,10 @@ ssh root@130.49.149.109 "cd /root/Verum && git pull --ff-only && docker compose 
 ### Миграции на существующей БД
 
 ```bash
+docker exec -i verum_db psql -U verum_user -d verum_db < backend/migrations/001_add_user_columns.sql
+docker exec -i verum_db psql -U verum_user -d verum_db < backend/migrations/002_saas_models.sql
 docker exec -i verum_db psql -U verum_user -d verum_db < backend/migrations/003_sync_models.sql
+docker exec -i verum_db psql -U verum_user -d verum_db < backend/migrations/004_sync_models_2.sql
 ```
 
 ### Администратор
