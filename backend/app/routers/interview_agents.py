@@ -13,6 +13,7 @@ from app.prompts import (
 from app.routers.interview_constants import STAGE_NAMES
 from app.routers.interview_topics import (
     area_directive,
+    code_repeats,
     modern_block,
     obsolete_hits,
     question_repeats,
@@ -289,6 +290,16 @@ def _parse_json(content: str) -> dict:
     except Exception:
         pass
 
+    # Попытка 4.5: python-литерал (словарь/список в одинарных кавычках)
+    try:
+        import ast as _ast
+
+        obj = _ast.literal_eval(text)
+        if isinstance(obj, dict) and obj:
+            return obj
+    except Exception:
+        pass
+
     # Попытка 5: ручное извлечение ВСЕХ полей (question + code + reference_answer)
     try:
         fields = _extract_json_fields(text)
@@ -551,6 +562,14 @@ def _is_review_task(question) -> bool:
             "аудит",
             "нарушен",
             "укажите",
+            "исправ",
+            "не работает",
+            "падает",
+            "авария",
+            "сбой",
+            "find the",
+            "what is wrong",
+            "fix the",
         )
     )
 
@@ -873,6 +892,70 @@ _MIDDLE_MARKERS = (
     "endpoint",
     "эндпоинт",
     "api",
+    "агрег",
+    "групп",
+    "окн",
+    "rolling",
+    "window",
+    "join",
+    "merge",
+    "concat",
+    "reshap",
+    "pivot",
+    "null",
+    "nan",
+    "дубл",
+    "фильтрац",
+    "выборк",
+    "типизац",
+    "приведен",
+    "каст",
+    "cast",
+    "дат",
+    "времён",
+    "времен",
+    "таймзон",
+    "tz",
+    "производит",
+    "перформанс",
+    "performance",
+    "векториз",
+    "индексац",
+    "индексирован",
+    "плон запроса",
+    "explain",
+    "оконн",
+    "cte",
+    "подзапрос",
+    "представлен",
+    "view",
+    "материализ",
+    "-etl",
+    "конвейер",
+    "пайплайн",
+    "pipeline",
+    "качеств данн",
+    "чистк данн",
+    "очистк",
+    "пропуск",
+    "выброс",
+    "аномал",
+    "статистик",
+    "дисперс",
+    "корреляц",
+    "распределен",
+    "выборочн",
+    "метик",
+    "a/b",
+    "сплит",
+    "когорт",
+    "сегмент",
+    "отчёт",
+    "отчет",
+    "дашборд",
+    "dashboard",
+    "визуализ",
+    "отчетн",
 )
 
 _SENIOR_MARKERS = (
@@ -944,6 +1027,7 @@ def _validate_generated_question(
     lib_cur: str,
     covered_areas: list[str],
     past_questions: list[str],
+    past_codes: list[str] | None = None,
 ) -> tuple[dict | None, str]:
     """Строгая валидация без заглушек. Возвращает (нормализованный dict, ошибка)."""
     q = sanitize_question(_to_str(parsed.get("question")))
@@ -974,7 +1058,7 @@ def _validate_generated_question(
                 f"lines={code_lines}, нужно ≥{min_lines})"
             )
 
-    if stage == 1 and not _is_review_task(q):
+    if stage == 1 and not (_is_review_task(q) or _is_review_task(ref)):
         return None, "stage 1 не является заданием на поиск дефекта"
     if stage == 2 and not _has_ai_advice(q):
         return None, "stage 2 не содержит совета ИИ-ассистента"
@@ -996,11 +1080,13 @@ def _validate_generated_question(
         return None, f"повтор темы: {topic}"
     if question_repeats(q, past_questions):
         return None, "повтор формулировки/смысла предыдущего вопроса"
+    if code and code_repeats(code, past_codes or []):
+        return None, "повтор кода: сниппет слишком похож на один из предыдущих"
 
     lvl = (it.level or "").lower()
     if lvl == "junior" and _is_too_complex_for_junior(f"{q}\n{code}"):
         return None, "слишком сложно для Junior"
-    if _is_too_easy_for_level(q, code, lvl):
+    if _is_too_easy_for_level(f"{q}\n{code}\n{ref}", code, lvl):
         return None, f"слишком просто для уровня {it.level}"
 
     out = dict(parsed)
@@ -1038,7 +1124,9 @@ async def _generate_pure_question(stage: int, it) -> dict:
             f"Код 20-40 строк на {it.language_id} с реальными импортами и вызовами API {_libs} "
             f"(стек {it.stack_id}, уровень {it.level}). Какие API взять — реши сам. "
             f"Ровно один скрытый баг в способе использования {_libs}, а не в синтаксисе языка. "
-            f"Код в поле code, без комментариев-подсказок."
+            f"Код в поле code, без комментариев-подсказок. "
+            f"В question ОБЯЗАТЕЛЬНО формулировка «Найдите дефект/ошибку в коде» или близкая по смыслу "
+            f"(иначе задание не пройдёт валидацию)."
             + (
                 f" ДЛЯ JUNIOR: дефект простой и однозначный, в способе использования API, без гонок и транзакций."
                 if it.level.lower() == "junior"
@@ -1094,6 +1182,12 @@ async def _generate_pure_question(stage: int, it) -> dict:
     past_q_text = (
         "\n- ".join(p[:300] for p in past_questions) if past_questions else "Пока нет"
     )
+    # Прошлые коды/логи — для дедупликации сниппетов
+    past_codes = [
+        t.content.split("\n\nКод:\n", 1)[1]
+        for t in it.turns
+        if t.role == "assistant" and "\n\nКод:\n" in t.content
+    ]
 
     covered = [
         (getattr(t, "reference_data", None) or {}).get("chosen_domain", "")
@@ -1109,9 +1203,12 @@ async def _generate_pure_question(stage: int, it) -> dict:
         f"УЖЕ ПРОВЕРЕНО, повторять запрещено: {covered_text}\n\n"
         f"ПРЕДЫДУЩИЕ ВОПРОСЫ (не повторяй темы!):\n- {past_q_text}\n\n"
         f"ВАЖНО: Придумай принципиально новую ситуацию. Верни ТОЛЬКО валидный JSON.\n"
+        f"ЛЮБАЯ перекрёстная формулировка уже заданной темы или того же механизма "
+        f"под другой предметной областью ЗАПРЕЩЕНА — нужна новая ситуация и новый механизм.\n"
         f"ПОРЯДОК ПОЛЕЙ: сначала code, затем question, затем topic и reference_answer.\n"
-        f"ЛИМИТЫ: code 20-40 строк, question до 900 символов, reference_answer до 600 символов.\n"
-        f"Для стадии 1 и 2 поле code ОБЯЗАТЕЛЬНО и НЕ может быть пустым.\n"
+        f"ЛИМИТЫ: code 20-40 строк, question до 1200 символов, reference_answer до 600 символов.\n"
+        f"Для стадии 1 и 2 поле code ОБЯЗАТЕЛЬНО и НЕ может быть пустым. "
+        f"Переносы строк внутри строк JSON экранируй как \\n, не вставляй реальные переносы в значения.\n"
         f"СТРОГО СООТВЕТСТВУЙ УРОВНЮ {it.level} и используй актуальные API без устаревших конструкций.\n"
         + (
             f"Библиотека {_lib_cur}: вопрос/код/эталон ОБЯЗАТЕЛЬНО должны опираться на её реальный API.\n"
@@ -1169,6 +1266,7 @@ async def _generate_pure_question(stage: int, it) -> dict:
                 _lib_cur,
                 _covered_areas,
                 past_questions,
+                past_codes,
             )
         except Exception as e:
             _last_reason = f"ошибка валидации: {e}"

@@ -296,18 +296,105 @@ def _norm(topic: str) -> set[str]:
 
 def topic_repeats(topic: str, covered: list[str]) -> bool:
     """Повтор по смыслу: вхождение одной зоны в другую либо общие ключевые слова.
-    Порог — половина ключевых слов меньшей темы (округление вверх)."""
+    Порог — половина ключевых слов меньшей темы (округление вверх).
+    Дополнительно: нечёткое совпадение формулировки тем (SequenceMatcher)."""
+    from difflib import SequenceMatcher
+
     a = _norm(topic)
     if not a:
         return False
+    ta = re.sub(r"\s+", " ", (topic or "").lower()).strip()
     for c in covered or []:
         b = _norm(c)
+        tc = re.sub(r"\s+", " ", (c or "").lower()).strip()
         if not b:
             continue
         if a <= b or b <= a:
             return True
         need = 2 if min(len(a), len(b)) >= 3 else min(len(a), len(b))
         if len(a & b) >= need:
+            return True
+        if ta and tc and SequenceMatcher(None, ta, tc).ratio() >= 0.75:
+            return True
+    return False
+
+
+_CODE_STOP = {
+    "import",
+    "from",
+    "return",
+    "print",
+    "lambda",
+    "none",
+    "true",
+    "false",
+    "def",
+    "class",
+    "self",
+    "this",
+    "else",
+    "elif",
+    "while",
+    "for",
+    "try",
+    "except",
+    "finally",
+    "with",
+    "raise",
+    "assert",
+    "pass",
+    "break",
+    "continue",
+    "const",
+    "let",
+    "var",
+    "function",
+    "async",
+    "await",
+    "select",
+    "where",
+    "group",
+    "order",
+    "limit",
+    "join",
+    "using",
+    "values",
+    "index",
+    "string",
+    "int",
+    "float",
+    "list",
+    "dict",
+    "bool",
+    "object",
+    "varchar",
+    "public",
+    "private",
+    "static",
+    "void",
+    "new",
+}
+
+
+def _code_fingerprint(code: str) -> set[str]:
+    """Нормализованный набор идентификаторов/API-вызовов кода без имён переменных."""
+    text = re.sub(r"#[^\n]*|//[^\n]*|--[^\n]*", " ", code or "")
+    words = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", text))
+    return {w.lower() for w in words if len(w) >= 4 and w.lower() not in _CODE_STOP}
+
+
+def code_repeats(code: str, past_codes: list[str]) -> bool:
+    """Повтор кода: пересечение ключевых API-вызовов с любым прошлым сниппетом."""
+    a = _code_fingerprint(code)
+    if len(a) < 5:
+        return False
+    for p in past_codes or []:
+        b = _code_fingerprint(p)
+        if len(b) < 5:
+            continue
+        inter = len(a & b)
+        smaller = min(len(a), len(b))
+        if inter >= 5 and inter / smaller >= 0.6:
             return True
     return False
 

@@ -361,90 +361,60 @@ async def answer(
     if is_skip:
         req.answer = "Кандидат пропустил вопрос."
 
-    past_questions = [t.content for t in it.turns if t.role == "assistant"]
-    last_question = past_questions[-1] if past_questions else ""
+    # Идемпотентность: если последний turn — ответ кандидата, значит ответ уже
+    # оценён и сохранён, но следующий вопрос не был сгенерирован (например, 503).
+    # В этом случае НЕ переоцениваем ответ, а сразу генерируем следующий вопрос.
+    already_saved = bool(it.turns) and it.turns[-1].role == "user"
+    if not already_saved:
+        past_questions = [t.content for t in it.turns if t.role == "assistant"]
+        last_question = past_questions[-1] if past_questions else ""
 
-    score = await _evaluate_answer(it.stage, it, last_question, req.answer, is_skip)
-    print(
-        f"📊 score={score} stage={it.stage} is_skip={is_skip} answer_len={len(req.answer)}"
-    )
-    it.turns.append(
-        TurnData(
-            role="user",
-            content=req.answer,
-            seconds_spent=req.seconds_spent,
-            score=score,
+        score = await _evaluate_answer(it.stage, it, last_question, req.answer, is_skip)
+        print(
+            f"📊 score={score} stage={it.stage} is_skip={is_skip} answer_len={len(req.answer)}"
         )
-    )
-
-    if not is_skip and score <= 15:
-        it.finished, it.rejected, it.reject_reason = True, True, "Ответ не по теме."
+        it.turns.append(
+            TurnData(
+                role="user",
+                content=req.answer,
+                seconds_spent=req.seconds_spent,
+                score=score,
+            )
+        )
+        # Сохраняем ответ ДО генерации следующего вопроса: при 503 ответ
+        # не теряется и не переоценивается при повторной отправке.
         await save(it)
-        await _register_rejected_attempt(user.id, it.id)
-        return AnswerResponse(
-            stage=it.stage,
-            stage_name=STAGE_NAMES.get(it.stage, "—"),
-            finished=True,
-            rejected=True,
-            reject_reason=it.reject_reason,
-        )
+
+        if not is_skip and score <= 15:
+            it.finished, it.rejected, it.reject_reason = True, True, "Ответ не по теме."
+            await save(it)
+            await _register_rejected_attempt(user.id, it.id)
+            return AnswerResponse(
+                stage=it.stage,
+                stage_name=STAGE_NAMES.get(it.stage, "—"),
+                finished=True,
+                rejected=True,
+                reject_reason=it.reject_reason,
+            )
+    else:
+        print("♻️ retry: ответ уже сохранён, генерирую следующий вопрос")
 
     answers_on_stage = sum(1 for t in it.turns if t.role == "user")
 
+    # Переход стадии сохраняем в БД ДО генерации вопроса: если генерация
+    # упадёт с 503, ответ и новая стадия уже зафиксированы.
     if it.stage == 0 and answers_on_stage >= STAGE0_QUESTIONS:
         it.stage = 1
-        q_data = await _generate_pure_question(1, it)
-        content_str = q_data["question"]
-        if q_data.get("code"):
-            content_str += "\n\nКод:\n" + q_data["code"]
-        it.turns.append(
-            TurnData(
-                role="assistant",
-                content=content_str,
-                seconds_spent=0,
-                reference_data={
-                    "reference_answer": q_data.get("reference_answer", ""),
-                    "chosen_domain": q_data.get("topic", ""),  # ФИКС: Сохраняем домен
-                },
-            )
-        )
         await save(it)
-        return AnswerResponse(
-            stage=1,
-            stage_name=STAGE_NAMES[1],
-            question=q_data["question"],
-            code_snippet=q_data.get("code"),
-        )
-
     elif it.stage == 1 and answers_on_stage >= STAGE0_QUESTIONS + STAGE1_QUESTIONS:
         it.stage = 2
-        q_data = await _generate_pure_question(2, it)
-        content_str = q_data["question"]
-        if q_data.get("code"):
-            content_str += "\n\nКод:\n" + q_data["code"]
-        it.turns.append(
-            TurnData(
-                role="assistant",
-                content=content_str,
-                seconds_spent=0,
-                reference_data={
-                    "reference_answer": q_data.get("reference_answer", ""),
-                    "chosen_domain": q_data.get("topic", ""),  # ФИКС: Сохраняем домен
-                },
-            )
-        )
         await save(it)
-        return AnswerResponse(
-            stage=2,
-            stage_name=STAGE_NAMES[2],
-            question=q_data["question"],
-            code_snippet=q_data.get("code"),
-        )
-
     elif it.stage == 2 and answers_on_stage >= TOTAL_QUESTIONS:
         it.finished = True
         await save(it)
-        return AnswerResponse(stage=2, stage_name=STAGE_NAMES[2], finished=True)
+        return AnswerResponse(
+            stage=it.stage, stage_name=STAGE_NAMES[it.stage], finished=True
+        )
 
     q_data = _ensure_prompt_task(await _generate_pure_question(it.stage, it), it.stage)
     content_str = q_data["question"]

@@ -379,12 +379,34 @@ export default function Interview({
             (Date.now() - questionStartTime.current) / 1000,
         );
         const prevStage = currentStage;
+        // При 503 «не удалось сгенерировать следующий вопрос» ответ уже сохранён
+        // на сервере — бэкенд не переоценивает его, а только генерирует вопрос.
+        // Поэтому безопасно автоматически повторить отправку того же текста.
+        const doAnswer = async () => {
+            const maxAttempts = isSkip ? 1 : 3;
+            for (let attempt = 1; ; attempt++) {
+                try {
+                    return await api.answer(
+                        payload.interviewId,
+                        text,
+                        isSkip ? 0 : spent,
+                    );
+                } catch (e) {
+                    const retryable =
+                        e instanceof ApiError &&
+                        e.status === 503 &&
+                        attempt < maxAttempts;
+                    if (!retryable) throw e;
+                    setError(
+                        "Ответ сохранён. Не удалось загрузить следующий вопрос — повторяю попытку…",
+                    );
+                    await new Promise((r) => setTimeout(r, 2500));
+                }
+            }
+        };
         try {
-            const res = await api.answer(
-                payload.interviewId,
-                text,
-                isSkip ? 0 : spent,
-            );
+            const res = await doAnswer();
+            setError(null);
             setCurrentStage(res.stage);
             setCurrentStageName(res.stage_name);
             setAnsweredCount((c) => c + 1);
@@ -544,7 +566,15 @@ export default function Interview({
             // Откатываем оптимистичное сообщение и при пропуске, и при обычном ответе.
             setMsgs((m) => m.slice(0, -1));
             if (!isSkip) setAnswer(text);
-            setError(e instanceof ApiError ? e.message : String(e));
+            const savedOnServer =
+                !isSkip && e instanceof ApiError && e.status === 503;
+            setError(
+                savedOnServer
+                    ? "Ответ сохранён на сервере. Не удалось загрузить следующий вопрос — нажмите «Отправить» ещё раз, чтобы продолжить."
+                    : e instanceof ApiError
+                      ? e.message
+                      : String(e),
+            );
         } finally {
             setBusy(false);
         }
