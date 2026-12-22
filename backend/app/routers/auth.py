@@ -441,7 +441,6 @@ async def save_skills(
 ):
     if user.role != "developer":
         raise HTTPException(403, "Only developers")
-    current_id = (user.pending_skills_data or {}).get("interview_id")
     new_id = report.model_dump().get("interview_id")
     if not new_id:
         raise HTTPException(400, "interview_id обязателен")
@@ -451,6 +450,16 @@ async def save_skills(
         raise HTTPException(403, "Интервью не принадлежит вам")
     if not _it_sec.finished:
         raise HTTPException(409, "Интервью не завершено")
+
+    # Учёт попытки — до генерации отчёта и отдельным коммитом: если
+    # build_final_report упадёт (503 от GigaChat), попытка уже списана
+    # и не будет списана повторно при ретрае (флаг attempt_registered).
+    if not _it_sec.attempt_registered:
+        user.attempts_used = (user.attempts_used or 0) + 1
+        _it_sec.attempt_registered = True
+        await save_interview(_it_sec)
+    user.last_test_at = utcnow_naive()
+    await db.commit()
 
     from .interview_analytics import build_final_report
 
@@ -462,9 +471,6 @@ async def save_skills(
     profile["stack_id"] = _it_sec.stack_id
     profile["language_id"] = _it_sec.language_id
 
-    if current_id != new_id:
-        user.attempts_used = (user.attempts_used or 0) + 1
-    user.last_test_at = utcnow_naive()
     chat_history = [{"role": t.role, "content": t.content} for t in _it_sec.turns]
 
     if final_report.rejected:

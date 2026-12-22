@@ -16,8 +16,43 @@ from .interview_agents import _evaluate_answer, _generate_pure_question
 router_flow = APIRouter()
 
 
-async def _register_rejected_attempt(user_id: int, interview_id: str):
+async def _register_rejected_attempt(user_id: int, it):
     """Фиксирует отвергнутую попытку сразу, не дожидаясь /auth/skills."""
+    from datetime import timedelta
+
+    from sqlalchemy import select as _sel
+
+    from ..auth import SessionLocal
+    from ..auth import UserDB as _UD
+
+    it.finished, it.rejected = True, True
+    it.attempt_registered = True
+    await save(it)
+
+    async with SessionLocal() as db:
+        _u_res = await db.execute(_sel(_UD).where(_UD.id == user_id))
+        _u = _u_res.scalars().first()
+        if not _u:
+            return
+        _u.attempts_used = (_u.attempts_used or 0) + 1
+        _u.last_test_at = utcnow_naive()
+        _u.test_status = "rejected"
+        # Маркер, чтобы save_skills не инкрементировал попытку повторно
+        _u.pending_skills_data = {"interview_id": it.id}
+        _u.interview_video_url = None
+        if _u.attempts_used >= 3:
+            _u.blocked_until = utcnow_naive() + timedelta(days=180)
+        await db.commit()
+        print(
+            f"  🚫 Отказ: attempts_used={_u.attempts_used}, "
+            f"blocked={'да' if _u.attempts_used >= 3 else 'нет'}"
+        )
+
+
+async def _register_completed_attempt(user_id: int, interview_id: str):
+    """Списывает попытку при успешном завершении интервью — на сервере,
+    не дожидаясь клиентского вызова /auth/skills (его могли не вызвать:
+    закрытие вкладки, 503 при генерации отчёта)."""
     from datetime import timedelta
 
     from sqlalchemy import select as _sel
@@ -32,15 +67,13 @@ async def _register_rejected_attempt(user_id: int, interview_id: str):
             return
         _u.attempts_used = (_u.attempts_used or 0) + 1
         _u.last_test_at = utcnow_naive()
-        _u.test_status = "rejected"
-        # Маркер, чтобы save_skills не инкрементировал попытку повторно
+        # Маркер: save_skills не инкрементирует попытку повторно
         _u.pending_skills_data = {"interview_id": interview_id}
-        _u.interview_video_url = None
         if _u.attempts_used >= 3:
             _u.blocked_until = utcnow_naive() + timedelta(days=180)
         await db.commit()
         print(
-            f"  🚫 Отказ: attempts_used={_u.attempts_used}, "
+            f"  ✅ Завершено: attempts_used={_u.attempts_used}, "
             f"blocked={'да' if _u.attempts_used >= 3 else 'нет'}"
         )
 
@@ -346,9 +379,8 @@ async def answer(
             if req.answer == "___TAB_SWITCH_FAIL___"
             else "Кандидат прервал собеседование."
         )
-        it.finished, it.rejected, it.reject_reason = True, True, reason
-        await save(it)
-        await _register_rejected_attempt(user.id, it.id)
+        it.reject_reason = reason
+        await _register_rejected_attempt(user.id, it)
         return AnswerResponse(
             stage=it.stage,
             stage_name=STAGE_NAMES.get(it.stage, "—"),
@@ -386,9 +418,8 @@ async def answer(
         await save(it)
 
         if not is_skip and score <= 15:
-            it.finished, it.rejected, it.reject_reason = True, True, "Ответ не по теме."
-            await save(it)
-            await _register_rejected_attempt(user.id, it.id)
+            it.reject_reason = "Ответ не по теме."
+            await _register_rejected_attempt(user.id, it)
             return AnswerResponse(
                 stage=it.stage,
                 stage_name=STAGE_NAMES.get(it.stage, "—"),
@@ -411,7 +442,9 @@ async def answer(
         await save(it)
     elif it.stage == 2 and answers_on_stage >= TOTAL_QUESTIONS:
         it.finished = True
+        it.attempt_registered = True
         await save(it)
+        await _register_completed_attempt(user.id, it.id)
         return AnswerResponse(
             stage=it.stage, stage_name=STAGE_NAMES[it.stage], finished=True
         )

@@ -51,24 +51,43 @@ export default function Processing({ interviewId, onReady }: Props) {
                 if (cancelled) return;
                 const token = localStorage.getItem("verum_token");
                 if (token) {
-                    try {
-                        await api.saveSkills(
-                            report.interview_id || interviewId,
-                        );
+                    // Авто-ретраи: попытка списывается на сервере при
+                    // завершении интервью, но профиль кандидата сохраняется
+                    // только через saveSkills — не теряем его при сбое.
+                    let saved = false;
+                    let lastErr: unknown = null;
+                    for (let attempt = 0; attempt < 3; attempt++) {
+                        try {
+                            await api.saveSkills(
+                                report.interview_id || interviewId,
+                            );
+                            saved = true;
+                            break;
+                        } catch (e) {
+                            lastErr = e;
+                            if (attempt < 2)
+                                await new Promise((r) =>
+                                    window.setTimeout(r, 2000 * (attempt + 1)),
+                                );
+                        }
+                    }
+                    if (cancelled) return;
+                    if (saved) {
                         localStorage.removeItem("verum_skills_failed");
                         onReadyRef.current(report);
                         return;
-                    } catch (e) {
-                        console.warn("Не удалось сохранить навыки:", e);
-                        // Не уходим на Report сразу — показываем предупреждение
-                        // с кнопкой повтора прямо здесь.
-                        localStorage.setItem("verum_skills_failed", "1");
-                        readyReportRef.current = report;
-                        setSaveError(
-                            e instanceof ApiError ? e.message : String(e),
-                        );
-                        return;
                     }
+                    console.warn("Не удалось сохранить навыки:", lastErr);
+                    // Не уходим на Report сразу — показываем предупреждение
+                    // с кнопкой повтора прямо здесь.
+                    localStorage.setItem("verum_skills_failed", "1");
+                    readyReportRef.current = report;
+                    setSaveError(
+                        lastErr instanceof ApiError
+                            ? lastErr.message
+                            : String(lastErr),
+                    );
+                    return;
                 }
                 onReadyRef.current(report);
             } catch (e) {

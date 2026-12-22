@@ -38,6 +38,7 @@ class DBInterview(Base):
     finished = Column(Boolean, default=False)
     rejected = Column(Boolean, default=False)
     reject_reason = Column(String, nullable=True)
+    attempt_registered = Column(Boolean, default=False, nullable=False)
     timecode_markers = Column(JSON, nullable=True)
     job_id = Column(String(50), nullable=True)
     library_id = Column(String(100), nullable=True)
@@ -83,6 +84,7 @@ class Interview:
     finished: bool = False
     rejected: bool = False
     reject_reason: Optional[str] = None
+    attempt_registered: bool = False
     turns: list[TurnData] = field(default_factory=list)
 
 
@@ -151,6 +153,7 @@ async def get(interview_id: str) -> Optional[Interview]:
             finished=db_it.finished,
             rejected=db_it.rejected,
             reject_reason=db_it.reject_reason,
+            attempt_registered=bool(getattr(db_it, "attempt_registered", False)),
             turns=turns,
         )
 
@@ -168,6 +171,7 @@ async def save(interview: Interview):
             db_it.finished = interview.finished
             db_it.rejected = interview.rejected
             db_it.reject_reason = interview.reject_reason
+            db_it.attempt_registered = interview.attempt_registered
             db_it.job_id = interview.job_id
             db_it.library_id = interview.library_id
 

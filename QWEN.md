@@ -71,6 +71,7 @@ PostgreSQL в контейнере `verum_db`. Модели описаны в д
 - `002_saas_models.sql`
 - `003_sync_models.sql` — поля, отсутствовавшие в 001/002; также меняет default `verification_requests.reserved_credit` на `FALSE`.
 - `004_sync_models_2.sql` — колонки, которых нет ни в одной предыдущей миграции: `users.profile_views/project_rate/expected_salary`, `interviews.user_id`, `turns.score`. Без них SELECT `users` падает с `UndefinedColumnError` (500 на всех эндпоинтах, трогающих пользователей, включая `/api/jobs/*`).
+- `005_attempt_registered.sql` — `interviews.attempt_registered BOOLEAN NOT NULL DEFAULT FALSE`: флаг учёта попытки. Без него `/answer` и `/auth/skills` падают на `UndefinedColumnError`.
 
 ## Ключевые модули
 
@@ -104,6 +105,7 @@ PostgreSQL в контейнере `verum_db`. Модели описаны в д
 - Оценщик вызывается через `_ask_json()` с повторами/repair; при невалидном ответе ИИ возвращается `503`, дефолтные баллы-заглушки не используются.
 - Пропуск (`___SKIP___`) = 0 баллов, не считается отказом; при пропуске >50% вопросов отчёт — Reject.
 - Служебные маркеры: `___ABORT___`, `___TAB_SWITCH_FAIL___` завершают интервью как rejected и учитывают попытку.
+- **Учёт попыток серверный и однократный** (флаг `interviews.attempt_registered`, миграция 005): отказ/abort — `_register_rejected_attempt()` в `/answer`; успешное завершение — `_register_completed_attempt()` в `/answer` при `finished=True` (инкремент `attempts_used`, `last_test_at`, маркер в `pending_skills_data`, при 3 попытках `blocked_until +180 дней`). `POST /api/auth/skills` инкрементирует попытку только если флаг не выставлен (ловит legacy-интервью и кейс «пропущено >50% вопросов») и делает это **до** `build_final_report()` отдельным коммитом, чтобы 503 от GigaChat не откатывал списание.
 
 ### 3. Отчёт и компетенции (`interview_analytics.py`)
 
@@ -195,6 +197,12 @@ PostgreSQL в контейнере `verum_db`. Модели описаны в д
 - `ℹ️ score из rubric (нормировка): …` — балл из нормированной рубрики
 - `❌ Генерация stage=… не удалась после 7 попыток: …` — исчерпаны попытки, возвращается `503`
 
+## Актуальные исправления backend (22.12.2026)
+
+- **Попытки за собеседование**: попытка списывается на сервере при завершении интервью (`_register_completed_attempt` в `/answer`), а не только при клиентском вызове `/auth/skills` — закрытие вкладки/503 при генерации отчёта больше не «теряют» попытку. Флаг `interviews.attempt_registered` гарантирует однократность; `save_skills` списывает только неучтённые интервью и коммитит учёт до `build_final_report()`.
+- **Отклики «на проверке»**: `GET /api/company/vacancy/{job_id}/top` больше не отсеивает pending-кандидатов без `skills_data` — грейд/балл/summary берутся из `pending_skills_data`; счётчик «На проверке» на странице откликов работает.
+- **Processing.tsx**: до 3 автоматических повторов `saveSkills` с backoff перед показом кнопки «Повторить сохранение».
+
 ## Актуальные исправления backend (21.12.2026)
 
 - **Регистрация**: запрещена роль `admin` через публичный `/api/auth/register`.
@@ -251,6 +259,7 @@ docker exec -i verum_db psql -U verum_user -d verum_db < backend/migrations/001_
 docker exec -i verum_db psql -U verum_user -d verum_db < backend/migrations/002_saas_models.sql
 docker exec -i verum_db psql -U verum_user -d verum_db < backend/migrations/003_sync_models.sql
 docker exec -i verum_db psql -U verum_user -d verum_db < backend/migrations/004_sync_models_2.sql
+docker exec -i verum_db psql -U verum_user -d verum_db < backend/migrations/005_attempt_registered.sql
 ```
 
 ### Администратор

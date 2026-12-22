@@ -580,24 +580,29 @@ async def get_vacancy_top(
 
     dev_ids = [a.developer_id for a in apps]
     dev_res = await db.execute(select(UserDB).where(UserDB.id.in_(dev_ids)))
-    devs = dev_res.scalars().all()
+    devs_by_id = {d.id: d for d in dev_res.scalars().all()}
 
     items = []
-    for d in devs:
-        if d.skills_data:
-            items.append(
-                {
-                    "id": d.id,
-                    "full_name": d.full_name,
-                    "final_grade": d.skills_data.get("final_grade", "—"),
-                    "total_score": d.skills_data.get("total_score_100", 0),
-                    "summary": d.skills_data.get("summary", ""),
-                    "avatar_url": d.avatar_url,
-                    "status": next(
-                        (a.status for a in apps if a.developer_id == d.id), "pending"
-                    ),
-                }
-            )
+    seen = set()
+    for a in apps:
+        d = devs_by_id.get(a.developer_id)
+        if not d or d.id in seen:
+            continue
+        seen.add(d.id)
+        # У кандидата "на проверке" skills_data ещё нет (она появляется
+        # после одобрения админом) — профиль лежит в pending_skills_data.
+        src = d.skills_data or d.pending_skills_data or {}
+        items.append(
+            {
+                "id": d.id,
+                "full_name": d.full_name,
+                "final_grade": src.get("final_grade", "—"),
+                "total_score": src.get("total_score_100", 0),
+                "summary": src.get("summary", ""),
+                "avatar_url": d.avatar_url,
+                "status": a.status,
+            }
+        )
 
     items.sort(key=lambda x: x["total_score"], reverse=True)
     return {"items": items}
