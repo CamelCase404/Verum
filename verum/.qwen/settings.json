@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git *)",
+      "Bash(do *)",
+      "Bash(done)",
+      "Bash(cd *)",
+      "Bash(git status *)",
+      "Bash(git show *)",
+      "Bash(wc *)",
+      "Bash(mkdir *)",
+      "Bash(cp *)",
+      "Bash(diff *)",
+      "Bash(sed *)",
+      "Bash(awk *)",
+      "Bash(npx *)",
+      "Bash(tail *)"
+    ]
+  },
+  "$version": 4
+}
