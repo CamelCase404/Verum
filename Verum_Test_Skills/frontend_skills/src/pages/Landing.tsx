@@ -14,6 +14,7 @@ import {
 import { api, ApiError } from "../api";
 import { getIcon } from "../icons";
 import { motion } from "framer-motion";
+import ProfileExample from "../components/ProfileExample";
 import type {
     CatalogResponse,
     LevelApi,
@@ -179,6 +180,7 @@ export default function Landing({
     } | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [theme, setTheme] = useState(localStorage.getItem("theme") || "dark");
+    const [tab, setTab] = useState<"settings" | "profile">("settings");
 
     const toggleTheme = () => {
         const next = theme === "dark" ? "light" : "dark";
@@ -472,366 +474,416 @@ export default function Landing({
                         Проверка знаний
                     </h1>
                     <p className="mt-1.5 text-base leading-relaxed text-muted">
-                        {jobLoading
-                            ? "Проверяем привязку к вакансии…"
-                            : isJobLocked
-                              ? "Параметры зафиксированы под требования вакансии."
-                              : "Выберите уровень, стек и языки — вопросы соберутся под них."}
+                        {tab === "profile"
+                            ? "Пример того, как выглядит профиль после интервью."
+                            : jobLoading
+                              ? "Проверяем привязку к вакансии…"
+                              : isJobLocked
+                                ? "Параметры зафиксированы под требования вакансии."
+                                : "Выберите уровень, стек и языки — вопросы соберутся под них."}
                     </p>
                 </div>
 
-                <div className="mb-6 flex items-start gap-3 border-l-2 border-accent pl-4 sm:mb-8">
-                    <ShieldAlert
-                        className="mt-0.5 shrink-0 text-accent"
-                        size={19}
-                    />
-                    <div className="min-w-0">
-                        <div className="text-base font-semibold sm:text-base">
-                            Запись анализируется
-                        </div>
-                        <p className="mt-1 text-sm leading-relaxed text-muted sm:text-base">
-                            Аудио и видео с камеры записываются и передаются
-                            ревьюеру. Ответы оценивает ИИ, финальное решение
-                            принимает человек.
-                        </p>
-                    </div>
+                <div
+                    role="tablist"
+                    aria-label="Разделы страницы"
+                    className="mb-6 flex gap-6 border-b border-line sm:mb-8"
+                >
+                    {(
+                        [
+                            ["settings", "Настройка интервью"],
+                            ["profile", "Пример профиля"],
+                        ] as const
+                    ).map(([id, title]) => (
+                        <button
+                            key={id}
+                            role="tab"
+                            aria-selected={tab === id}
+                            onClick={() => setTab(id)}
+                            className={`-mb-px min-h-11 border-b-2 px-1 text-sm font-semibold transition-colors sm:min-h-0 sm:pb-3 sm:text-base ${
+                                tab === id
+                                    ? "border-accent text-accent"
+                                    : "border-transparent text-muted hover:text-ink"
+                            }`}
+                        >
+                            {title}
+                        </button>
+                    ))}
                 </div>
 
-                {activeSession && (
-                    <div className="mb-6 flex flex-col gap-3 border-y border-line py-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex min-w-0 items-start gap-3">
-                            <AlertTriangle
-                                className="mt-0.5 shrink-0 text-warn"
-                                size={18}
+                {tab === "settings" && (
+                    <>
+                        <div className="mb-6 flex items-start gap-3 border-l-2 border-accent pl-4 sm:mb-8">
+                            <ShieldAlert
+                                className="mt-0.5 shrink-0 text-accent"
+                                size={19}
                             />
                             <div className="min-w-0">
                                 <div className="text-base font-semibold sm:text-base">
-                                    Найдено незавершённое интервью
+                                    Запись анализируется
                                 </div>
-                                <div className="text-sm leading-relaxed text-muted sm:text-sm">
-                                    Продолжить нельзя — сессия прервана. Начните
-                                    заново.
-                                </div>
+                                <p className="mt-1 text-sm leading-relaxed text-muted sm:text-base">
+                                    Аудио и видео с камеры записываются и
+                                    передаются ревьюеру. Ответы оценивает ИИ,
+                                    финальное решение принимает человек.
+                                </p>
                             </div>
                         </div>
-                        <button
-                            onClick={onAbandon}
-                            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent hover:text-accent sm:h-9"
-                        >
-                            <RotateCcw size={14} /> Сбросить
-                        </button>
-                    </div>
-                )}
 
-                {catalogError && (
-                    <div className="mb-6 flex flex-col gap-2 border-y border-line py-4 text-sm sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:text-base">
-                        <span className="min-w-0 break-words text-warn">
-                            Ошибка загрузки: {catalogError}
-                        </span>
-                        <button
-                            onClick={load}
-                            className="inline-flex min-h-11 shrink-0 items-center text-left font-semibold text-accent hover:underline sm:min-h-0"
-                        >
-                            Повторить
-                        </button>
-                    </div>
-                )}
+                        {activeSession && (
+                            <div className="mb-6 flex flex-col gap-3 border-y border-line py-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex min-w-0 items-start gap-3">
+                                    <AlertTriangle
+                                        className="mt-0.5 shrink-0 text-warn"
+                                        size={18}
+                                    />
+                                    <div className="min-w-0">
+                                        <div className="text-base font-semibold sm:text-base">
+                                            Найдено незавершённое интервью
+                                        </div>
+                                        <div className="text-sm leading-relaxed text-muted sm:text-sm">
+                                            Продолжить нельзя — сессия прервана.
+                                            Начните заново.
+                                        </div>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={onAbandon}
+                                    className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent hover:text-accent sm:h-9"
+                                >
+                                    <RotateCcw size={14} /> Сбросить
+                                </button>
+                            </div>
+                        )}
 
-                {jobError && (
-                    <div className="mb-6 flex items-start gap-3 border-y border-line py-4 sm:mb-8">
-                        <AlertTriangle
-                            className="mt-0.5 shrink-0 text-warn"
-                            size={18}
-                        />
-                        <p className="min-w-0 break-words text-sm leading-relaxed text-warn sm:text-base">
-                            {jobError}
-                        </p>
-                    </div>
-                )}
-
-                {jobLoading ? (
-                    <div
-                        role="status"
-                        aria-live="polite"
-                        className="flex items-center gap-3 border-y border-line py-6"
-                    >
-                        <Loader2
-                            size={18}
-                            className="animate-spin text-accent"
-                        />
-                        <span className="text-base text-ink-2">
-                            Загружаем параметры вакансии…
-                        </span>
-                    </div>
-                ) : isJobLocked ? (
-                    <div>
-                        <Label
-                            right={
-                                <span className="inline-flex items-center gap-1.5 text-xs text-muted sm:text-sm">
-                                    <Lock size={13} /> зафиксировано
+                        {catalogError && (
+                            <div className="mb-6 flex flex-col gap-2 border-y border-line py-4 text-sm sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:text-base">
+                                <span className="min-w-0 break-words text-warn">
+                                    Ошибка загрузки: {catalogError}
                                 </span>
-                            }
-                        >
-                            Собеседование по вакансии
-                        </Label>
-                        {company && (company.name || company.avatar) && (
-                            <div className="mb-4 flex items-center gap-3">
-                                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded border border-line bg-accent text-white">
-                                    {company.avatar ? (
-                                        <img
-                                            src={company.avatar}
-                                            alt=""
-                                            className="h-full w-full object-cover"
-                                        />
-                                    ) : (
-                                        <Building2 size={18} />
+                                <button
+                                    onClick={load}
+                                    className="inline-flex min-h-11 shrink-0 items-center text-left font-semibold text-accent hover:underline sm:min-h-0"
+                                >
+                                    Повторить
+                                </button>
+                            </div>
+                        )}
+
+                        {jobError && (
+                            <div className="mb-6 flex items-start gap-3 border-y border-line py-4 sm:mb-8">
+                                <AlertTriangle
+                                    className="mt-0.5 shrink-0 text-warn"
+                                    size={18}
+                                />
+                                <p className="min-w-0 break-words text-sm leading-relaxed text-warn sm:text-base">
+                                    {jobError}
+                                </p>
+                            </div>
+                        )}
+
+                        {jobLoading ? (
+                            <div
+                                role="status"
+                                aria-live="polite"
+                                className="flex items-center gap-3 border-y border-line py-6"
+                            >
+                                <Loader2
+                                    size={18}
+                                    className="animate-spin text-accent"
+                                />
+                                <span className="text-base text-ink-2">
+                                    Загружаем параметры вакансии…
+                                </span>
+                            </div>
+                        ) : isJobLocked ? (
+                            <div>
+                                <Label
+                                    right={
+                                        <span className="inline-flex items-center gap-1.5 text-xs text-muted sm:text-sm">
+                                            <Lock size={13} /> зафиксировано
+                                        </span>
+                                    }
+                                >
+                                    Собеседование по вакансии
+                                </Label>
+                                {company &&
+                                    (company.name || company.avatar) && (
+                                        <div className="mb-4 flex items-center gap-3">
+                                            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded border border-line bg-accent text-white">
+                                                {company.avatar ? (
+                                                    <img
+                                                        src={company.avatar}
+                                                        alt=""
+                                                        className="h-full w-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <Building2 size={18} />
+                                                )}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <div className="text-xs uppercase tracking-wide text-muted">
+                                                    Компания
+                                                </div>
+                                                <div className="truncate text-base font-semibold">
+                                                    {company.name || "—"}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                <div className="divide-y divide-line border-y border-line">
+                                    <div className="flex items-baseline justify-between gap-4 py-3.5">
+                                        <span className="shrink-0 text-sm text-muted sm:text-base">
+                                            Уровень
+                                        </span>
+                                        <span className="min-w-0 text-right text-base font-semibold capitalize sm:text-base">
+                                            {levelId}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-baseline justify-between gap-4 py-3.5">
+                                        <span className="shrink-0 text-sm text-muted sm:text-base">
+                                            Стек
+                                        </span>
+                                        <span className="min-w-0 break-words text-right text-base font-semibold sm:text-base">
+                                            {stack?.name || stackId || "—"}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-baseline justify-between gap-4 py-3.5">
+                                        <span className="shrink-0 text-sm text-muted sm:text-base">
+                                            Языки
+                                        </span>
+                                        <span className="min-w-0 break-words text-right text-base font-semibold sm:text-base">
+                                            {languageIds
+                                                .map(
+                                                    (id) =>
+                                                        stack?.languages.find(
+                                                            (l) => l.id === id,
+                                                        )?.name || id,
+                                                )
+                                                .join(", ") || "—"}
+                                        </span>
+                                    </div>
+                                    {libraryId && (
+                                        <div className="flex items-baseline justify-between gap-4 py-3.5">
+                                            <span className="shrink-0 text-sm text-muted sm:text-base">
+                                                Библиотеки
+                                            </span>
+                                            <span className="min-w-0 break-words text-right text-base font-semibold sm:text-base">
+                                                {libraryId
+                                                    .split(",")
+                                                    .filter(Boolean)
+                                                    .map(
+                                                        (id) =>
+                                                            libPool.find(
+                                                                (l) =>
+                                                                    l.id === id,
+                                                            )?.name || id,
+                                                    )
+                                                    .join(", ")}
+                                            </span>
+                                        </div>
                                     )}
                                 </div>
-                                <div className="min-w-0">
-                                    <div className="text-xs uppercase tracking-wide text-muted">
-                                        Компания
+                            </div>
+                        ) : (
+                            <div>
+                                <section>
+                                    <Label>Уровень</Label>
+                                    <div className="grid grid-cols-3 gap-1 rounded border border-line bg-surface p-1">
+                                        {catalog?.levels.map((l) => {
+                                            const on = l.id === levelId;
+                                            return (
+                                                <button
+                                                    key={l.id}
+                                                    onClick={() =>
+                                                        setLevelId(
+                                                            l.id as LevelId,
+                                                        )
+                                                    }
+                                                    className={`min-h-11 rounded-sm px-2 py-2.5 text-sm font-semibold transition-colors sm:min-h-0 sm:px-4 sm:text-base ${on ? "bg-accent text-white" : "text-ink-3 hover:text-ink"}`}
+                                                >
+                                                    {l.name}
+                                                </button>
+                                            );
+                                        })}
                                     </div>
-                                    <div className="truncate text-base font-semibold">
-                                        {company.name || "—"}
+                                    {activeLevel?.description && (
+                                        <p className="mt-2.5 text-sm leading-relaxed text-muted sm:text-base">
+                                            {activeLevel.description}
+                                        </p>
+                                    )}
+                                </section>
+
+                                <section className="mt-7 border-t border-line pt-6 sm:mt-8">
+                                    <Label>Стек</Label>
+                                    <div className="flex flex-wrap gap-2">
+                                        {catalog?.stacks.map((s) => {
+                                            const on = s.id === stackId;
+                                            const Icon = getIcon(s.icon);
+                                            return (
+                                                <button
+                                                    key={s.id}
+                                                    onClick={() => {
+                                                        setStackId(s.id);
+                                                        setLanguageIds([]);
+                                                        setLibraryId("");
+                                                    }}
+                                                    className={`inline-flex min-h-11 items-center gap-2 rounded border px-3 py-2 text-sm font-semibold transition-colors sm:min-h-0 sm:px-4 sm:py-2.5 sm:text-base ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent"}`}
+                                                >
+                                                    <Icon
+                                                        size={16}
+                                                        className="shrink-0"
+                                                    />{" "}
+                                                    <span className="truncate">
+                                                        {s.name}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
-                                </div>
+                                </section>
+
+                                {stack && (
+                                    <motion.section
+                                        initial={{ opacity: 0, y: 8 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{ duration: 0.25 }}
+                                        className="mt-7 border-t border-line pt-6 sm:mt-8"
+                                    >
+                                        <Label
+                                            right={
+                                                <span className="text-xs tabular-nums text-muted sm:text-sm">
+                                                    {languageIds.length} /{" "}
+                                                    {maxLangs}
+                                                </span>
+                                            }
+                                        >
+                                            Языки
+                                        </Label>
+                                        <div className="flex flex-wrap gap-2">
+                                            {stack.languages.map((lang) => {
+                                                const on = languageIds.includes(
+                                                    lang.id,
+                                                );
+                                                const disabled =
+                                                    !on &&
+                                                    maxLangs > 1 &&
+                                                    languageIds.length >=
+                                                        maxLangs;
+                                                const Icon = getIcon(lang.icon);
+                                                return (
+                                                    <button
+                                                        key={lang.id}
+                                                        onClick={() =>
+                                                            toggleLanguage(
+                                                                lang.id,
+                                                            )
+                                                        }
+                                                        disabled={disabled}
+                                                        className={`inline-flex min-h-11 items-center gap-2 rounded border px-3 py-2 text-sm font-semibold transition-colors sm:min-h-0 sm:px-4 sm:py-2.5 sm:text-base ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent"} ${disabled ? "cursor-not-allowed opacity-40" : ""}`}
+                                                    >
+                                                        <Icon
+                                                            size={15}
+                                                            className="shrink-0"
+                                                        />{" "}
+                                                        <span className="truncate">
+                                                            {lang.name}
+                                                        </span>{" "}
+                                                        {on && (
+                                                            <Check
+                                                                size={14}
+                                                                className="shrink-0"
+                                                            />
+                                                        )}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </motion.section>
+                                )}
+
+                                {stack &&
+                                    languageIds.length > 0 &&
+                                    hasLibraries && (
+                                        <motion.section
+                                            initial={{ opacity: 0, y: 8 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ duration: 0.25 }}
+                                            className="mt-7 border-t border-line pt-6 sm:mt-8"
+                                        >
+                                            <Label
+                                                right={
+                                                    <span className="text-xs text-muted sm:text-sm">
+                                                        до 3
+                                                        {!libRequired
+                                                            ? " · необязательно"
+                                                            : ""}
+                                                    </span>
+                                                }
+                                            >
+                                                Библиотека / фреймворк
+                                            </Label>
+                                            <div className="flex flex-wrap gap-2">
+                                                {libPool.map((lib) => {
+                                                    const on = libraryId
+                                                        .split(",")
+                                                        .includes(lib.id);
+                                                    return (
+                                                        <button
+                                                            key={lib.id}
+                                                            onClick={() =>
+                                                                toggleLib(
+                                                                    lib.id,
+                                                                )
+                                                            }
+                                                            className={`inline-flex min-h-11 items-center gap-2 rounded border px-3 py-2 text-sm font-semibold transition-colors sm:min-h-0 sm:px-4 sm:py-2.5 sm:text-base ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent"}`}
+                                                        >
+                                                            <span className="truncate">
+                                                                {lib.name}
+                                                            </span>{" "}
+                                                            {on && (
+                                                                <Check
+                                                                    size={14}
+                                                                    className="shrink-0"
+                                                                />
+                                                            )}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </motion.section>
+                                    )}
                             </div>
                         )}
-                        <div className="divide-y divide-line border-y border-line">
-                            <div className="flex items-baseline justify-between gap-4 py-3.5">
-                                <span className="shrink-0 text-sm text-muted sm:text-base">
-                                    Уровень
-                                </span>
-                                <span className="min-w-0 text-right text-base font-semibold capitalize sm:text-base">
-                                    {levelId}
-                                </span>
-                            </div>
-                            <div className="flex items-baseline justify-between gap-4 py-3.5">
-                                <span className="shrink-0 text-sm text-muted sm:text-base">
-                                    Стек
-                                </span>
-                                <span className="min-w-0 break-words text-right text-base font-semibold sm:text-base">
-                                    {stack?.name || stackId || "—"}
-                                </span>
-                            </div>
-                            <div className="flex items-baseline justify-between gap-4 py-3.5">
-                                <span className="shrink-0 text-sm text-muted sm:text-base">
-                                    Языки
-                                </span>
-                                <span className="min-w-0 break-words text-right text-base font-semibold sm:text-base">
-                                    {languageIds
-                                        .map(
-                                            (id) =>
-                                                stack?.languages.find(
-                                                    (l) => l.id === id,
-                                                )?.name || id,
-                                        )
-                                        .join(", ") || "—"}
-                                </span>
-                            </div>
-                            {libraryId && (
-                                <div className="flex items-baseline justify-between gap-4 py-3.5">
-                                    <span className="shrink-0 text-sm text-muted sm:text-base">
-                                        Библиотеки
-                                    </span>
-                                    <span className="min-w-0 break-words text-right text-base font-semibold sm:text-base">
-                                        {libraryId
-                                            .split(",")
-                                            .filter(Boolean)
-                                            .map(
-                                                (id) =>
-                                                    libPool.find(
-                                                        (l) => l.id === id,
-                                                    )?.name || id,
-                                            )
-                                            .join(", ")}
-                                    </span>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                ) : (
-                    <div>
-                        <section>
-                            <Label>Уровень</Label>
-                            <div className="grid grid-cols-3 gap-1 rounded border border-line bg-surface p-1">
-                                {catalog?.levels.map((l) => {
-                                    const on = l.id === levelId;
-                                    return (
-                                        <button
-                                            key={l.id}
-                                            onClick={() =>
-                                                setLevelId(l.id as LevelId)
-                                            }
-                                            className={`min-h-11 rounded-sm px-2 py-2.5 text-sm font-semibold transition-colors sm:min-h-0 sm:px-4 sm:text-base ${on ? "bg-accent text-white" : "text-ink-3 hover:text-ink"}`}
-                                        >
-                                            {l.name}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                            {activeLevel?.description && (
-                                <p className="mt-2.5 text-sm leading-relaxed text-muted sm:text-base">
-                                    {activeLevel.description}
+
+                        <div className="mt-8 border-t border-line pt-6 sm:mt-10">
+                            <button
+                                disabled={!canStart}
+                                onClick={start}
+                                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded bg-accent px-6 text-lg font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-40 sm:w-auto sm:px-10"
+                            >
+                                {loading ? (
+                                    <>
+                                        <Loader2
+                                            size={18}
+                                            className="animate-spin"
+                                        />{" "}
+                                        Готовим интервью…
+                                    </>
+                                ) : (
+                                    "Начать интервью"
+                                )}
+                            </button>
+                            {error && (
+                                <p className="mt-3 break-words text-sm text-warn sm:text-base">
+                                    {error}
                                 </p>
                             )}
-                        </section>
-
-                        <section className="mt-7 border-t border-line pt-6 sm:mt-8">
-                            <Label>Стек</Label>
-                            <div className="flex flex-wrap gap-2">
-                                {catalog?.stacks.map((s) => {
-                                    const on = s.id === stackId;
-                                    const Icon = getIcon(s.icon);
-                                    return (
-                                        <button
-                                            key={s.id}
-                                            onClick={() => {
-                                                setStackId(s.id);
-                                                setLanguageIds([]);
-                                                setLibraryId("");
-                                            }}
-                                            className={`inline-flex min-h-11 items-center gap-2 rounded border px-3 py-2 text-sm font-semibold transition-colors sm:min-h-0 sm:px-4 sm:py-2.5 sm:text-base ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent"}`}
-                                        >
-                                            <Icon
-                                                size={16}
-                                                className="shrink-0"
-                                            />{" "}
-                                            <span className="truncate">
-                                                {s.name}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </section>
-
-                        {stack && (
-                            <motion.section
-                                initial={{ opacity: 0, y: 8 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.25 }}
-                                className="mt-7 border-t border-line pt-6 sm:mt-8"
-                            >
-                                <Label
-                                    right={
-                                        <span className="text-xs tabular-nums text-muted sm:text-sm">
-                                            {languageIds.length} / {maxLangs}
-                                        </span>
-                                    }
-                                >
-                                    Языки
-                                </Label>
-                                <div className="flex flex-wrap gap-2">
-                                    {stack.languages.map((lang) => {
-                                        const on = languageIds.includes(
-                                            lang.id,
-                                        );
-                                        const disabled =
-                                            !on &&
-                                            maxLangs > 1 &&
-                                            languageIds.length >= maxLangs;
-                                        const Icon = getIcon(lang.icon);
-                                        return (
-                                            <button
-                                                key={lang.id}
-                                                onClick={() =>
-                                                    toggleLanguage(lang.id)
-                                                }
-                                                disabled={disabled}
-                                                className={`inline-flex min-h-11 items-center gap-2 rounded border px-3 py-2 text-sm font-semibold transition-colors sm:min-h-0 sm:px-4 sm:py-2.5 sm:text-base ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent"} ${disabled ? "cursor-not-allowed opacity-40" : ""}`}
-                                            >
-                                                <Icon
-                                                    size={15}
-                                                    className="shrink-0"
-                                                />{" "}
-                                                <span className="truncate">
-                                                    {lang.name}
-                                                </span>{" "}
-                                                {on && (
-                                                    <Check
-                                                        size={14}
-                                                        className="shrink-0"
-                                                    />
-                                                )}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </motion.section>
-                        )}
-
-                        {stack && languageIds.length > 0 && hasLibraries && (
-                            <motion.section
-                                initial={{ opacity: 0, y: 8 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.25 }}
-                                className="mt-7 border-t border-line pt-6 sm:mt-8"
-                            >
-                                <Label
-                                    right={
-                                        <span className="text-xs text-muted sm:text-sm">
-                                            до 3
-                                            {!libRequired
-                                                ? " · необязательно"
-                                                : ""}
-                                        </span>
-                                    }
-                                >
-                                    Библиотека / фреймворк
-                                </Label>
-                                <div className="flex flex-wrap gap-2">
-                                    {libPool.map((lib) => {
-                                        const on = libraryId
-                                            .split(",")
-                                            .includes(lib.id);
-                                        return (
-                                            <button
-                                                key={lib.id}
-                                                onClick={() =>
-                                                    toggleLib(lib.id)
-                                                }
-                                                className={`inline-flex min-h-11 items-center gap-2 rounded border px-3 py-2 text-sm font-semibold transition-colors sm:min-h-0 sm:px-4 sm:py-2.5 sm:text-base ${on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2 hover:border-accent hover:text-accent"}`}
-                                            >
-                                                <span className="truncate">
-                                                    {lib.name}
-                                                </span>{" "}
-                                                {on && (
-                                                    <Check
-                                                        size={14}
-                                                        className="shrink-0"
-                                                    />
-                                                )}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </motion.section>
-                        )}
-                    </div>
+                        </div>
+                    </>
                 )}
 
-                <div className="mt-8 border-t border-line pt-6 sm:mt-10">
-                    <button
-                        disabled={!canStart}
-                        onClick={start}
-                        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded bg-accent px-6 text-lg font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-40 sm:w-auto sm:px-10"
-                    >
-                        {loading ? (
-                            <>
-                                <Loader2 size={18} className="animate-spin" />{" "}
-                                Готовим интервью…
-                            </>
-                        ) : (
-                            "Начать интервью"
-                        )}
-                    </button>
-                    {error && (
-                        <p className="mt-3 break-words text-sm text-warn sm:text-base">
-                            {error}
-                        </p>
-                    )}
-                </div>
+                {tab === "profile" && <ProfileExample />}
             </div>
         </div>
     );
