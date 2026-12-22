@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import type { ReactNode } from "react";
 
 export interface SkillData {
     skill: string;
@@ -14,13 +14,59 @@ export const SKILL_LABELS: Record<string, string> = {
     soft_skills: "Soft Skills",
 };
 
-export function SkillRadar({ skills }: { skills: SkillData[] }) {
+// Иконки осей в режиме labelMode="icon": 24x24, stroke-стиль.
+const SKILL_ICONS: Record<string, ReactNode> = {
+    prompting: (
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    ),
+    code_understanding: (
+        <>
+            <path d="m16 18 6-6-6-6" />
+            <path d="m8 6-6 6 6 6" />
+        </>
+    ),
+    architecture: (
+        <>
+            <path d="M12 2 2 7l10 5 10-5-10-5z" />
+            <path d="m2 17 10 5 10-5" />
+            <path d="m2 12 10 5 10-5" />
+        </>
+    ),
+    adaptability: (
+        <>
+            <circle cx="12" cy="12" r="10" />
+            <path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z" />
+        </>
+    ),
+    soft_skills: (
+        <>
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </>
+    ),
+};
+
+interface SkillRadarProps {
+    skills: SkillData[];
+    /** "text" — подписи словами (отчёт), "icon" — svg-иконки на осях (пример профиля). */
+    labelMode?: "text" | "icon";
+    maxWidth?: number;
+}
+
+export function SkillRadar({
+    skills,
+    labelMode = "text",
+    maxWidth = 360,
+}: SkillRadarProps) {
     if (!skills || skills.length === 0) return null;
 
     const size = 300;
     const center = size / 2;
     const radius = size / 2 - 40; // отступ для подписей
     const count = skills.length;
+    const isIcon = labelMode === "icon";
 
     // Переносим длинную метку на две строки, балансируя длину линий
     const wrapLabel = (label: string): string[] => {
@@ -66,10 +112,10 @@ export function SkillRadar({ skills }: { skills: SkillData[] }) {
 
     return (
         <div className="flex flex-col items-center">
-            {/* viewBox с запасом под подписи осей — на 360px ничего не обрезается */}
             <svg
-                viewBox="-70 -30 440 365"
-                className="h-auto w-full max-w-[360px]"
+                viewBox={isIcon ? "-4 -4 308 308" : "-70 -30 440 365"}
+                className="h-auto w-full"
+                style={{ maxWidth }}
                 role="img"
                 aria-label="Диаграмма навыков"
             >
@@ -105,55 +151,74 @@ export function SkillRadar({ skills }: { skills: SkillData[] }) {
                 ))}
 
                 {/* 3. Заливка (Полигон) */}
-                <motion.polygon
-                    initial={{ opacity: 0, scale: 0.5 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.8, ease: "easeOut" }}
+                <polygon
                     points={points}
                     fill="var(--accent, #10b981)"
                     fillOpacity={0.2}
                     stroke="var(--accent, #10b981)"
                     strokeWidth={2}
-                    style={{ transformOrigin: `${center}px ${center}px` }}
                 />
 
                 {/* 4. Точки на вершинах */}
                 {skills.map((s, i) => {
                     const { x, y } = getPoint(i, s.score);
                     return (
-                        <motion.circle
+                        <circle
                             key={i}
-                            initial={{ r: 0 }}
-                            animate={{ r: 4 }}
-                            transition={{ duration: 0.4, delay: 0.6 + i * 0.1 }}
                             cx={x}
                             cy={y}
+                            r={4}
                             fill="var(--accent, #10b981)"
                         />
                     );
                 })}
 
-                {/* 5. Подписи осей (длинные переносятся на две строки) */}
-                {skills.map((s, i) => {
-                    const { x, y } = getPoint(i, 118); // Чуть дальше 100%
-                    const lines = wrapLabel(SKILL_LABELS[s.skill] || s.skill);
-                    return (
-                        <text
-                            key={i}
-                            x={x}
-                            y={lines.length > 1 ? y - 7 : y}
-                            textAnchor="middle"
-                            dominantBaseline="middle"
-                            className="text-[13px] font-semibold fill-ink-2"
-                        >
-                            {lines.map((line, li) => (
-                                <tspan key={li} x={x} dy={li === 0 ? 0 : 14}>
-                                    {line}
-                                </tspan>
-                            ))}
-                        </text>
-                    );
-                })}
+                {/* 5. Подписи осей */}
+                {isIcon
+                    ? skills.map((s, i) => {
+                          const { x, y } = getPoint(i, 114);
+                          const icon = SKILL_ICONS[s.skill];
+                          if (!icon) return null;
+                          return (
+                              <g
+                                  key={i}
+                                  transform={`translate(${x - 13}, ${y - 13}) scale(1.08)`}
+                                  fill="none"
+                                  stroke="var(--ink-2, #374151)"
+                                  strokeWidth={1.8}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                              >
+                                  {icon}
+                              </g>
+                          );
+                      })
+                    : skills.map((s, i) => {
+                          const { x, y } = getPoint(i, 118); // Чуть дальше 100%
+                          const lines = wrapLabel(
+                              SKILL_LABELS[s.skill] || s.skill,
+                          );
+                          return (
+                              <text
+                                  key={i}
+                                  x={x}
+                                  y={lines.length > 1 ? y - 7 : y}
+                                  textAnchor="middle"
+                                  dominantBaseline="middle"
+                                  className="text-[13px] font-semibold fill-ink-2"
+                              >
+                                  {lines.map((line, li) => (
+                                      <tspan
+                                          key={li}
+                                          x={x}
+                                          dy={li === 0 ? 0 : 14}
+                                      >
+                                          {line}
+                                      </tspan>
+                                  ))}
+                              </text>
+                          );
+                      })}
             </svg>
         </div>
     );

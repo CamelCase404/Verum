@@ -3,7 +3,7 @@ import { CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
 import { SkillRadar, SKILL_LABELS, type SkillData } from "./SkillRadar";
 
 // Иллюстративный профиль: статичный пример того, как будет выглядеть
-// результат после интервью. Строгий стиль отчёта — без неона и анимаций.
+// результат после интервью.
 const EXAMPLE_SKILLS: SkillData[] = [
     { skill: "prompting", score: 78, verdict: "strong" },
     { skill: "code_understanding", score: 71, verdict: "ok" },
@@ -14,31 +14,31 @@ const EXAMPLE_SKILLS: SkillData[] = [
 
 const EXAMPLE_COMMENTS: Record<string, string> = {
     prompting:
-        "ТЗ для ИИ ставит чётко: фиксирует роль, контекст и критерии приёмки, но забывает про ограничения по нагрузке.",
+        "Стаит задачу письменно: роль, контекст, критерии приёмки. Но граничные случаи — пустые данные, большой объём — проверяет не всегда.",
     code_understanding:
-        "Находит гонки и галлюцинации API в ИИ-коде, объясняет сценарий воспроизведения; косметические дефекты пропускает.",
+        "В ревью находит гонки данных и неверные вызовы API, умеет воспроизвести баг. Мелочи вроде мёртвого кода пропускает.",
     architecture:
-        "Предлагает разумные решения с trade-offs, но план миграции описывает поверхностно.",
+        "Решения предлагает с обоснованием, однако план миграции пишет поверхностно: про обратную совместимость и откат забывает.",
     adaptability:
-        "Сначала стабилизирует, потом ищет причину; метрики для гипотез подключает неохотно.",
+        "В аварийной ситуации сначала устраняет симптомы, причину ищет позже. Гипотезы предлагает без опор на метрики.",
     soft_skills:
-        "Объясняет просто и на языке выгод; в стрессовых вопросах теряет структуру ответа.",
+        "Объясняет сложное простыми словами и держит структуру ответа, но в спорных темах уходит в лишние детали.",
 };
 
 const EXAMPLE_STRENGTHS = [
-    "Формулирует точные промпты с критериями приёмки",
-    "Ловит скрытые дефекты в ИИ-коде и обосновывает фиксы",
-    "Объясняет технические решения понятным языком",
+    "Пишет понятные промпты с критериями приёмки",
+    "В ревью ловит гонки и ошибки в работе с API",
+    "Объясняет технические решения простыми словами",
 ];
 
 const EXAMPLE_GAPS = [
-    "Не всегда проверяет гипотезы метриками при инцидентах",
-    "План миграции и обратная совместимость описываются поверхностно",
+    "В инцидентах редко проверяет гипотезы метриками",
+    "План миграции описывает поверхностно, забывает про откат",
 ];
 
 function Label({ children }: { children: ReactNode }) {
     return (
-        <div className="mb-3 text-[13px] font-bold uppercase tracking-[0.12em] text-muted">
+        <div className="mb-3 text-center text-[13px] font-bold uppercase tracking-[0.12em] text-muted">
             {children}
         </div>
     );
@@ -47,34 +47,34 @@ function Label({ children }: { children: ReactNode }) {
 export default function ProfileExample() {
     return (
         <div>
-            <div className="mb-6 flex items-start gap-3 border-l-2 border-accent pl-4">
+            <div className="mx-auto mb-6 flex max-w-[560px] items-start gap-3 border-l-2 border-accent pl-4">
                 <div className="min-w-0">
                     <div className="text-[15px] font-semibold">
                         Пример профиля кандидата
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-muted sm:text-base">
-                        Так будет выглядеть ваш результат после интервью.
-                        Данные иллюстративные.
+                        Так будет выглядеть ваш результат после интервью. Данные
+                        иллюстративные.
                     </p>
                 </div>
             </div>
 
-            <div className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6 sm:gap-8">
-                <div className="min-w-0">
+            <div className="flex flex-col items-center gap-6 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-center sm:gap-12">
+                <div className="min-w-0 text-center sm:text-left">
                     <Label>Итоговый уровень</Label>
                     <div className="text-[38px] font-extrabold leading-none text-accent sm:text-[46px]">
                         Middle
                     </div>
                 </div>
-                <div className="min-w-[200px] flex-1">
+                <div className="w-full max-w-[260px]">
                     <Label>Общий балл</Label>
-                    <div className="text-[26px] font-extrabold leading-none tabular-nums sm:text-[28px]">
+                    <div className="text-center text-[26px] font-extrabold leading-none tabular-nums sm:text-left sm:text-[28px]">
                         70
                         <span className="text-[17px] font-normal text-muted">
                             /100
                         </span>
                     </div>
-                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                    <div className="mx-auto mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface-2 sm:mx-0">
                         <div
                             className="h-full rounded-full bg-accent"
                             style={{ width: "70%" }}
@@ -85,8 +85,12 @@ export default function ProfileExample() {
 
             <section className="mt-7 sm:mt-8">
                 <Label>Профиль навыков</Label>
-                <div className="mx-auto flex w-full max-w-[420px] justify-center">
-                    <SkillRadar skills={EXAMPLE_SKILLS} />
+                <div className="mx-auto flex w-full max-w-[520px] justify-center">
+                    <SkillRadar
+                        skills={EXAMPLE_SKILLS}
+                        labelMode="icon"
+                        maxWidth={500}
+                    />
                 </div>
                 <div className="mt-6 divide-y divide-line border-y border-line">
                     {EXAMPLE_SKILLS.map((sc) => (
@@ -128,12 +132,12 @@ export default function ProfileExample() {
             </section>
 
             <section className="mt-7 grid gap-8 border-t border-line pt-6 sm:mt-8 sm:grid-cols-2 sm:gap-10">
-                <div className="min-w-0">
-                    <div className="mb-3 flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.12em] text-accent">
+                <div className="min-w-0 text-center sm:text-left">
+                    <div className="mb-3 flex items-center justify-center gap-2 text-[13px] font-bold uppercase tracking-[0.12em] text-accent sm:justify-start">
                         <CheckCircle2 size={15} className="shrink-0" /> Что
                         знаете хорошо
                     </div>
-                    <ul className="list-disc space-y-2 pl-5 text-[15px] text-ink-2">
+                    <ul className="list-inside space-y-2 text-[15px] text-ink-2 sm:list-disc sm:pl-5">
                         {EXAMPLE_STRENGTHS.map((s, i) => (
                             <li key={i} className="break-words">
                                 {s}
@@ -141,12 +145,12 @@ export default function ProfileExample() {
                         ))}
                     </ul>
                 </div>
-                <div className="min-w-0">
-                    <div className="mb-3 flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.12em] text-warn">
+                <div className="min-w-0 text-center sm:text-left">
+                    <div className="mb-3 flex items-center justify-center gap-2 text-[13px] font-bold uppercase tracking-[0.12em] text-warn sm:justify-start">
                         <AlertTriangle size={15} className="shrink-0" /> Что
                         подтянуть
                     </div>
-                    <ul className="list-disc space-y-2 pl-5 text-[15px] text-ink-2">
+                    <ul className="list-inside space-y-2 text-[15px] text-ink-2 sm:list-disc sm:pl-5">
                         {EXAMPLE_GAPS.map((s, i) => (
                             <li key={i} className="break-words">
                                 {s}

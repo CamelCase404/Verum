@@ -130,8 +130,8 @@ function Label({
     right?: ReactNode;
 }) {
     return (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-[0.12em] text-muted sm:text-sm">
+        <div className="mb-3 flex flex-col items-center gap-1.5">
+            <span className="text-center text-xs font-bold uppercase tracking-[0.12em] text-muted sm:text-sm">
                 {children}
             </span>
             {right}
@@ -708,7 +708,7 @@ export default function Landing({
                                         })}
                                     </div>
                                     {activeLevel?.description && (
-                                        <p className="mt-2.5 text-sm leading-relaxed text-muted sm:text-base">
+                                        <p className="mt-2.5 text-center text-sm leading-relaxed text-muted sm:text-base">
                                             {activeLevel.description}
                                         </p>
                                     )}
@@ -716,7 +716,7 @@ export default function Landing({
 
                                 <section className="mt-7 border-t border-line pt-6 sm:mt-8">
                                     <Label>Стек</Label>
-                                    <div className="flex flex-wrap gap-2">
+                                    <div className="flex flex-wrap justify-center gap-2">
                                         {catalog?.stacks.map((s) => {
                                             const on = s.id === stackId;
                                             const Icon = getIcon(s.icon);
@@ -760,7 +760,7 @@ export default function Landing({
                                         >
                                             Языки
                                         </Label>
-                                        <div className="flex flex-wrap gap-2">
+                                        <div className="flex flex-wrap justify-center gap-2">
                                             {stack.languages.map((lang) => {
                                                 const on = languageIds.includes(
                                                     lang.id,
@@ -823,7 +823,7 @@ export default function Landing({
                                             >
                                                 Библиотека / фреймворк
                                             </Label>
-                                            <div className="flex flex-wrap gap-2">
+                                            <div className="flex flex-wrap justify-center gap-2">
                                                 {libPool.map((lib) => {
                                                     const on = libraryId
                                                         .split(",")
@@ -856,7 +856,7 @@ export default function Landing({
                             </div>
                         )}
 
-                        <div className="mt-8 border-t border-line pt-6 sm:mt-10">
+                        <div className="mt-8 border-t border-line pt-6 text-center sm:mt-10">
                             <button
                                 disabled={!canStart}
                                 onClick={start}
