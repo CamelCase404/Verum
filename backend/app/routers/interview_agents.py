@@ -1094,11 +1094,14 @@ def _validate_generated_question(
     past_questions: list[str],
     past_codes: list[str] | None = None,
     allowed_topics: list[dict] | None = None,
+    relaxed_topic: bool = False,
 ) -> tuple[dict | None, str]:
     """Строгая валидация без заглушек. Возвращает (нормализованный dict, ошибка).
 
     allowed_topics — выданный модели список тем из topic_catalog; если задан,
     тема обязана входить в список (дедупликация серверная, topic_repeats не нужен).
+    relaxed_topic — на последней попытке допускается ближайшее совпадение темы
+    (тема всё равно пишется каноническим текстом из списка).
     """
     q = sanitize_question(_to_str(parsed.get("question")))
 
@@ -1121,7 +1124,7 @@ def _validate_generated_question(
 
     generic = False
     if allowed_topics is not None:
-        canonical = match_topic(topic, allowed_topics)
+        canonical = match_topic(topic, allowed_topics, relaxed=relaxed_topic)
         if canonical is None:
             return None, (
                 "тема не из разрешённого списка: выбери ровно одну тему из списка "
@@ -1378,6 +1381,10 @@ async def _generate_pure_question(stage: int, it) -> dict:
                 past_questions,
                 past_codes,
                 allowed_topics=batch if batch else None,
+                # С 4-й попытки из 7: тема засчитывается по ближайшему совпадению
+                # (пишется каноническим текстом из списка) — GigaChat Lite часто
+                # парфит формулировку, раньше это гнало 7/7 отказов и 503
+                relaxed_topic=(attempt >= _attempts - 4),
             )
         except Exception as e:
             _last_reason = f"ошибка валидации: {e}"

@@ -945,20 +945,51 @@ def topics_for(
     ]
 
 
-def match_topic(text: str, allowed: list[dict]) -> dict | None:
-    """Сопоставляет тему модели с выданным списком; возвращает каноническую запись."""
+def _topic_tokens(t: str) -> set[str]:
+    return {w for w in re.findall(r"[a-zа-я0-9#+]{3,}", _norm_topic(t))}
+
+
+def match_topic(text: str, allowed: list[dict], relaxed: bool = False) -> dict | None:
+    """Сопоставляет тему модели с выданным списком; возвращает каноническую запись.
+
+    Точное совпадение → нечёткое (SequenceMatcher ≥ 0.8 или пересечение токенов
+    ≥ 0.7). Модель часто парфит формулировку («Состояние Compose: remember,
+    mutableStateOf» вместо «Управление состоянием в Compose: remember и
+    mutableStateOf») — прежний порог 0.8 брактовал такие ответы и гнал 503.
+
+    relaxed=True (последняя попытка генерации): принимается ближайший кандидат
+    с пересечением токенов ≥ 0.35 или SequenceMatcher ≥ 0.5. Тема при этом
+    пишется КАНОНИЧЕСКИ (текст из списка), поэтому дедупликация сохранена.
+    """
     t = _norm_topic(text)
     if not t:
         return None
     for e in allowed or []:
         if _norm_topic(e["topic"]) == t:
             return e
+    toks = _topic_tokens(t)
     best, best_ratio = None, 0.0
+    best_overlap, best_ov_entry = 0.0, None
     for e in allowed or []:
-        r = SequenceMatcher(None, t, _norm_topic(e["topic"])).ratio()
+        cn = _norm_topic(e["topic"])
+        r = SequenceMatcher(None, t, cn).ratio()
         if r > best_ratio:
             best_ratio, best = r, e
-    return best if best_ratio >= 0.8 else None
+        et = _topic_tokens(cn)
+        if toks and et:
+            ov = len(toks & et) / min(len(toks), len(et))
+            if ov > best_overlap:
+                best_overlap, best_ov_entry = ov, e
+    if best_ratio >= 0.8:
+        return best
+    if best_ov_entry is not None and best_overlap >= 0.7:
+        return best_ov_entry
+    if relaxed:
+        if best_ov_entry is not None and best_overlap >= 0.35:
+            return best_ov_entry
+        if best_ratio >= 0.5:
+            return best
+    return None
 
 
 _EXTRA_PATH = os.path.join(

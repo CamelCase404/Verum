@@ -384,7 +384,12 @@ def _code_fingerprint(code: str) -> set[str]:
 
 
 def code_repeats(code: str, past_codes: list[str]) -> bool:
-    """Повтор кода: пересечение ключевых API-вызовов с любым прошлым сниппетом."""
+    """Повтор кода: пересечение ключевых API-вызовов с любым прошлым сниппетом.
+
+    Порог поднят (inter ≥ 8 и ≥ 0.8): разные сниппеты одного стека естественно
+    делят общие API-токены (remember/Button/Text...), а настоящие клоны дают
+    ≥ 0.9 — старый порог 5/0.6 брактовал легитимные вопросы.
+    """
     a = _code_fingerprint(code)
     if len(a) < 5:
         return False
@@ -394,7 +399,7 @@ def code_repeats(code: str, past_codes: list[str]) -> bool:
             continue
         inter = len(a & b)
         smaller = min(len(a), len(b))
-        if inter >= 5 and inter / smaller >= 0.6:
+        if inter >= 8 and inter / smaller >= 0.8:
             return True
     return False
 
@@ -500,7 +505,11 @@ def _question_terms(text: str) -> set[str]:
 
 
 def question_repeats(question: str, past_questions: list[str]) -> bool:
-    """Семантический/формулировочный повтор вопроса относительно прошлых."""
+    """Семантический/формулировочный повтор вопроса относительно прошлых.
+
+    Пороги подняты (0.85 / inter ≥ 8 и ≥ 0.65): вопросы одной стадии в узком
+    стеке естественно делят лексику, брактовать нужно почти дословные клоны.
+    """
     from difflib import SequenceMatcher
 
     q = re.sub(r"\s+", " ", (question or "").lower()).strip()
@@ -511,13 +520,13 @@ def question_repeats(question: str, past_questions: list[str]) -> bool:
         pn = re.sub(r"\s+", " ", (p or "").lower()).strip()
         if len(pn) < 30:
             continue
-        if SequenceMatcher(None, q, pn).ratio() >= 0.78:
+        if SequenceMatcher(None, q, pn).ratio() >= 0.85:
             return True
         pb = _question_terms(pn)
         if qa and pb:
             inter = len(qa & pb)
             smaller = min(len(qa), len(pb))
-            if inter >= 6 and inter / smaller >= 0.55:
+            if inter >= 8 and inter / smaller >= 0.65:
                 return True
     return False
 
