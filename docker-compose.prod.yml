@@ -1,58 +1,68 @@
 services:
-  db:
-    image: postgres:15-alpine
-    container_name: verum_db
-    env_file:
-      - ./backend/.env
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-verum_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-      POSTGRES_DB: ${POSTGRES_DB:-verum_db}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    restart: always
+    db:
+        image: postgres:15-alpine
+        container_name: verum_db
+        env_file:
+            - ./backend/.env
+        environment:
+            POSTGRES_USER: ${POSTGRES_USER:-verum_user}
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+            POSTGRES_DB: ${POSTGRES_DB:-verum_db}
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test:
+                [
+                    "CMD-SHELL",
+                    "pg_isready -U ${POSTGRES_USER:-verum_user} -d ${POSTGRES_DB:-verum_db}",
+                ]
+            interval: 5s
+            timeout: 3s
+            retries: 10
+        restart: always
 
-  backend:
-    build: ./backend
-    container_name: verum_backend
-    env_file:
-      - ./backend/.env
-    environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-verum_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/${POSTGRES_DB:-verum_db}
-      - FRONTEND_URL=https://verumskills.ru
-    volumes:
-      - ./backend/uploads:/app/uploads
-    depends_on:
-      - db
-    ports:
-      - "127.0.0.1:8000:8000"
-    restart: always
+    backend:
+        build: ./backend
+        container_name: verum_backend
+        env_file:
+            - ./backend/.env
+        environment:
+            - DATABASE_URL=postgresql://${POSTGRES_USER:-verum_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/${POSTGRES_DB:-verum_db}
+            - FRONTEND_URL=https://verumskills.ru
+        volumes:
+            - ./backend/uploads:/app/uploads
+        depends_on:
+            db:
+                condition: service_healthy
+        ports:
+            - "127.0.0.1:8000:8000"
+        restart: always
 
-  frontend_main:
-    build:
-      context: ./verum
-      args:
-        VITE_API_URL: https://api.verumskills.ru
-    container_name: verum_frontend_main
-    ports:
-      - "127.0.0.1:5173:80"
-    restart: always
+    frontend_main:
+        build:
+            context: ./verum
+            args:
+                VITE_API_URL: https://api.verumskills.ru
+        container_name: verum_frontend_main
+        ports:
+            - "127.0.0.1:5173:80"
+        restart: always
 
-  frontend_test:
-    build:
-      context: ./Verum_Test_Skills/frontend_skills
-      args:
-        VITE_API_URL: https://api.verumskills.ru
-    container_name: verum_frontend_test
-    ports:
-      - "127.0.0.1:5174:80"
-    restart: always
+    frontend_test:
+        build:
+            context: ./Verum_Test_Skills/frontend_skills
+            args:
+                VITE_API_URL: https://api.verumskills.ru
+        container_name: verum_frontend_test
+        ports:
+            - "127.0.0.1:5174:80"
+        restart: always
 
 volumes:
-  postgres_data:
+    postgres_data:
 
 networks:
-  default:
-    driver: bridge
-    driver_opts:
-      com.docker.network.driver.mtu: 1400
+    default:
+        driver: bridge
+        driver_opts:
+            com.docker.network.driver.mtu: 1400
