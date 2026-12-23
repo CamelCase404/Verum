@@ -539,4 +539,6 @@ def sanitize_question(text: str) -> str:
     ):
         t = t[: m.start()]
     t = re.sub(r'^\s*\{\s*["\']?question["\']?\s*:\s*["\']?', "", t)
+    # Markdown-заголовки модели («###», «## …») — служебный мусор в задании
+    t = re.sub(r"^\s{0,3}#{1,6}\s*", "", t, flags=re.MULTILINE)
     return t.strip().rstrip(",;").strip().strip("\"'{}").strip()

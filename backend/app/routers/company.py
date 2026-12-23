@@ -1,7 +1,7 @@
 import json
 import re
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +16,7 @@ from ..auth import (
 )
 from ..config import settings
 from ..gigachat_client import ask_chat  # Используем единый ask_chat вместо ask_text
+from .auth import limiter
 
 router = APIRouter(prefix="/api/company", tags=["company"])
 
@@ -302,7 +303,10 @@ def _normalize_parse_result(data: dict, description: str = "") -> dict:
 
 
 @router.post("/parse-job")
-async def parse_job(req: ParseJobReq, user: UserDB = Depends(get_current_user)):
+@limiter.limit("10/minute")
+async def parse_job(
+    request: Request, req: ParseJobReq, user: UserDB = Depends(get_current_user)
+):
     if user.role != "company":
         raise HTTPException(status_code=403, detail="Только для компаний")
 
@@ -365,7 +369,9 @@ async def parse_job(req: ParseJobReq, user: UserDB = Depends(get_current_user)):
 
 
 @router.post("/request-verification")
+@limiter.limit("10/minute")
 async def create_verification_request(
+    request: Request,
     req: CreateVerificationReq,
     user: UserDB = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -386,6 +392,10 @@ async def create_verification_request(
 
     if not dev:
         raise HTTPException(404, "Разработчик не найден")
+    # Кандидат должен хотя бы раз пройти тест — иначе запрос на верификацию
+    # бессмысленен (админ-панель получит пустую карточку без данных интервью)
+    if not dev.skills_data and not dev.pending_skills_data:
+        raise HTTPException(400, "Разработчик ещё не проходил тестирование")
 
     # Проверяем, нет ли уже активного запроса на этого кандидата
     existing = await db.execute(

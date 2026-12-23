@@ -46,17 +46,27 @@ from ..schemas import Token, UpdateProfileReq, UserProfile, UserRegister
 
 def _client_key(request: Request) -> str:
     """Реальный IP клиента за nginx/docker: иначе все пользователи получают
-    один IP шлюза и делят общий лимит запросов."""
-    xff = request.headers.get("x-forwarded-for", "")
-    if xff:
-        return xff.split(",")[0].strip()
+    один IP шлюза и делят общий лимит запросов.
+
+    Приоритет — X-Real-IP: nginx выставляет его из $remote_addr, клиент его
+    не подделает. X-Forwarded-For может содержать подставленное клиентом
+    значение (nginx лишь дописывает реальный IP в конец), поэтому используется
+    только как запасной источник.
+    """
     xri = request.headers.get("x-real-ip", "")
     if xri:
         return xri.strip()
+    xff = request.headers.get("x-forwarded-for", "")
+    if xff:
+        return xff.split(",")[0].strip()
     return get_remote_address(request)
 
 
 limiter = Limiter(key_func=_client_key)
+
+# Dummy-хэш для выравнивания времени ответа, когда email не существует
+# (защита от timing-based email-енумерации через /login)
+_DUMMY_HASH = get_password_hash(secrets.token_urlsafe(24))
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -114,7 +124,11 @@ async def register(
 async def login(request: Request, data: LoginReq, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(UserDB).where(UserDB.email == data.email))
     user = result.scalars().first()
-    if not user or not verify_password(data.password, user.hashed_password):
+    if not user:
+        # Проверяем пароль против dummy-хэша — время ответа одинаково
+        verify_password(data.password, _DUMMY_HASH)
+        raise HTTPException(401, "Incorrect email or password")
+    if not verify_password(data.password, user.hashed_password):
         raise HTTPException(401, "Incorrect email or password")
     token = create_access_token({"sub": user.email})
     return {"access_token": token, "token_type": "bearer"}
@@ -619,6 +633,27 @@ async def delete_account(
             await idb.execute(delete(DBInterview).where(DBInterview.id.in_(it_ids)))
         await idb.commit()
 
+    # 3.5. Удаляем загруженные файлы: видео интервью и аватар
+    def _delete_upload(path_url: str | None):
+        if not path_url:
+            return
+        try:
+            uploads_dir = os.path.realpath("uploads")
+            name = os.path.basename(path_url.lstrip("/").replace("uploads/", ""))
+            fp = os.path.realpath(os.path.join(uploads_dir, name))
+            if fp.startswith(uploads_dir + os.sep) and os.path.exists(fp):
+                os.remove(fp)
+        except Exception as e:
+            print(f"  ⚠️ Не удалось удалить файл {path_url}: {e}")
+
+    for _iid in it_ids:
+        for _f in glob.glob(f"uploads/{_iid}_*"):
+            try:
+                os.remove(_f)
+            except Exception as e:
+                print(f"  ⚠️ Не удалось удалить видео {_f}: {e}")
+    _delete_upload(user.avatar_url)
+
     # 4. Удаляем самого пользователя
     await db.delete(user)
     await db.commit()
@@ -896,6 +931,9 @@ async def get_public_profile(
 
     is_owner = current_user is not None and current_user.id == user.id
     is_admin = current_user is not None and current_user.role == "admin"
+    # Внутренние SaaS/античит-поля видны только владельцу и админу —
+    # анонимам и чужим компаниям они не нужны (и не должны утекать).
+    show_internal = is_owner or is_admin
     safe_skills = user.skills_data
     # История чата видна: владельцу, админу, открывшей компании, после approve
     can_see_chat = is_owner or is_admin or is_unlocked
@@ -930,18 +968,18 @@ async def get_public_profile(
         interview_video_url=(
             user.interview_video_url if (is_owner or is_admin) else None
         ),
-        attempts_used=user.attempts_used or 0,
-        blocked_until=user.blocked_until,
+        attempts_used=(user.attempts_used or 0) if show_internal else 0,
+        blocked_until=user.blocked_until if show_internal else None,
         profile_views=user.profile_views or 0,
         top_rank=rank,
         project_rate=user.project_rate,
         expected_salary=user.expected_salary,
         experience_years=user.experience_years or 0,
-        plan=user.plan,
-        verifications_left=user.verifications_left,
-        tokens=user.tokens,
-        subscription_until=user.subscription_until,
-        banned=bool(user.banned),
+        plan=user.plan if show_internal else None,
+        verifications_left=user.verifications_left if show_internal else None,
+        tokens=user.tokens if show_internal else None,
+        subscription_until=user.subscription_until if show_internal else None,
+        banned=bool(user.banned) if show_internal else False,
         is_verified=bool(user.is_verified),
         is_unlocked=is_unlocked,
     )

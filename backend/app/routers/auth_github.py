@@ -1,21 +1,50 @@
 import asyncio
 import os
 import re
+import secrets
+import time
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import UserDB, create_access_token, get_db
 from ..config import settings
+from ..schemas import Token
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
 GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token"
 GITHUB_API_URL = "https://api.github.com"
+
+# Одноразовые коды обмена на JWT (вместо передачи токена в URL redirect).
+# In-memory: при нескольких воркерах uvicorn коды не разделяются — держим 1 воркер.
+_AUTH_CODES: dict[str, tuple[str, float]] = {}
+_AUTH_CODE_TTL = 60.0
+
+
+class ExchangeCodeReq(BaseModel):
+    code: str
+
+
+@router.post("/exchange-code", response_model=Token)
+async def exchange_code(req: ExchangeCodeReq):
+    """Обмен одноразового кода из OAuth-redirect на JWT."""
+    now = time.time()
+    # Ленивая очистка просроченных кодов
+    for k in [k for k, (_, ts) in _AUTH_CODES.items() if now - ts > _AUTH_CODE_TTL]:
+        _AUTH_CODES.pop(k, None)
+    entry = _AUTH_CODES.pop(req.code, None)
+    if not entry:
+        raise HTTPException(400, "Недействительный или истёкший код")
+    jwt_str, ts = entry
+    if now - ts > _AUTH_CODE_TTL:
+        raise HTTPException(400, "Код истёк. Войдите заново.")
+    return Token(access_token=jwt_str, token_type="bearer")
 
 
 @router.get("/github")
@@ -115,21 +144,32 @@ async def github_callback(
             )
         user_data = resp.json()
 
-        email = user_data.get("email")
-        if not email:
+        # ─── Верифицированная почта GitHub ───
+        # Опираемся только на verified-адреса из /user/emails: поле email из
+        # /user может быть не подтверждён, и по нему возможен захват чужого
+        # аккаунта (атакующий ставит primary-email жертвы).
+        email = None
+        email_verified = False
+        try:
             emails_resp = await client.get(
                 f"{GITHUB_API_URL}/user/emails", headers=headers
             )
-            emails = emails_resp.json()
-            if isinstance(emails, list):
-                pick = next(
-                    (e for e in emails if e.get("primary") and e.get("verified")),
-                    None,
-                ) or next((e for e in emails if e.get("verified")), None)
-                if pick:
-                    email = pick.get("email")
-            if not email:
-                email = f"{user_data['login']}@github.local"
+            if emails_resp.status_code == 200:
+                emails = emails_resp.json()
+                if isinstance(emails, list):
+                    pick = next(
+                        (e for e in emails if e.get("primary") and e.get("verified")),
+                        None,
+                    ) or next((e for e in emails if e.get("verified")), None)
+                    if pick:
+                        email = pick.get("email")
+                        email_verified = True
+        except Exception:
+            pass
+        if not email:
+            # Нет verified-почты — служебный адрес, аккаунт НЕ привязывается
+            # к существующему парольному профилю.
+            email = f"{user_data['login']}@github.local"
 
         repos_resp = await client.get(
             f"{GITHUB_API_URL}/users/{user_data['login']}/repos?per_page=100&sort=updated",
@@ -215,13 +255,20 @@ async def github_callback(
         db.add(user)
         await db.commit()
         await db.refresh(user)
+    elif not email_verified and user.hashed_password != "oauth_no_password":
+        # Верифицированной почты нет, а адрес занят паролем аккаунтом —
+        # не логинимся в чужой профиль.
+        print(f"⚠️ github: unverified email для существующего аккаунта id={user.id}")
+        return RedirectResponse(
+            url=f"{settings.FRONTEND_URL}/login?error=unverified_email"
+        )
 
     user.github_username = user_data["login"]
     user.github_stats = stats
     await db.commit()
 
-    # ─── 4. Возвращаем на фронт с токеном ───
+    # ─── 4. Возвращаем на фронт одноразовый код (JWT не передаём в URL) ───
     access_jwt = create_access_token({"sub": user.email})
-    return RedirectResponse(
-        url=f"{settings.FRONTEND_URL}/auth/callback?token={access_jwt}"
-    )
+    code = secrets.token_urlsafe(24)
+    _AUTH_CODES[code] = (access_jwt, time.time())
+    return RedirectResponse(url=f"{settings.FRONTEND_URL}/auth/callback?code={code}")

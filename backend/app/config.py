@@ -8,14 +8,32 @@ load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 class Settings:
     SECRET_KEY: str = os.getenv("SECRET_KEY", "")
     _is_prod = os.getenv("ENV", "").lower() == "production"
+
+    # Известные слабые/дефолтные ключи из репозитория — в продакшене недопустимы:
+    # по ним можно форжить JWT (HS256) от любого пользователя, включая admin.
+    _WEAK_KEYS = {
+        "verum-super-secret-key-change-in-prod-1234567890",
+        "super_secret_key_change_me_in_production",
+        "generate_random_string_here",
+        "secret",
+        "change_me",
+    }
     if not SECRET_KEY:
         if _is_prod:
             raise ValueError("SECRET_KEY обязателен в продакшене (>=32 символа).")
         import secrets
+
         SECRET_KEY = secrets.token_urlsafe(32)
-        print("⚠️ WARNING: SECRET_KEY не задан, сгенерирован временный (только для разработки).")
+        print(
+            "⚠️ WARNING: SECRET_KEY не задан, сгенерирован временный (только для разработки)."
+        )
     if _is_prod and len(SECRET_KEY) < 32:
         raise ValueError("SECRET_KEY должен быть >=32 символов в продакшене.")
+    if _is_prod and SECRET_KEY.lower() in _WEAK_KEYS:
+        raise ValueError(
+            "SECRET_KEY из чёрного списка слабых значений (утёк в репозиторий). "
+            'Сгенерируйте новый: python -c "import secrets; print(secrets.token_urlsafe(48))"'
+        )
 
     GIGACHAT_CREDENTIALS: str = os.getenv("GIGACHAT_CREDENTIALS", "")
     GIGACHAT_SCOPE: str = os.getenv("GIGACHAT_SCOPE", "GIGACHAT_API_PERS")
@@ -36,15 +54,15 @@ class Settings:
     )
 
     # Secure-cookie для OAuth-сессии. В проде за HTTPS → SECURE_COOKIES=true в .env
-    SECURE_COOKIES: bool = (
-        os.getenv("SECURE_COOKIES", "true").lower() == "true"
-    )
+    SECURE_COOKIES: bool = os.getenv("SECURE_COOKIES", "true").lower() == "true"
 
     # SaaS-модель (Q3 = чат с нейросетью)
-    # ENFORCE_LIMITS=false на время миграции: старые компании не отваливаются,
-    # если verifications_left=0. Включать, когда все компании на подписке.
+    # По умолчанию лимиты ВКЛЮЧЕНЫ (иначе /subscribe и /topup эмулируют оплату —
+    # бесплатный Enterprise/токены). Отключение — только явным ENFORCE_LIMITS=false
+    # вне production (dev-режим эмуляции оплаты).
     ENFORCE_LIMITS: bool = (
-        os.getenv("ENFORCE_LIMITS", "false").lower() == "true"
+        os.getenv("ENFORCE_LIMITS", "false" if not _is_prod else "true").lower()
+        == "true"
     )
 
     PLANS: dict = {
@@ -93,7 +111,7 @@ class Settings:
             "CORS_ORIGINS",
             "http://localhost:3000,http://localhost:5173,http://localhost:5174,"
             "http://127.0.0.1:3000,http://127.0.0.1:5173,http://127.0.0.1:5174,"
-        "https://verumskills.ru,https://test.verumskills.ru,https://api.verumskills.ru",
+            "https://verumskills.ru,https://test.verumskills.ru,https://api.verumskills.ru",
         ).split(",")
         if o.strip()
     ]

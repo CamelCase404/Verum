@@ -20,8 +20,13 @@ def _delete_video_file(video_url: str | None):
     if not video_url:
         return
     try:
-        filename = video_url.lstrip("/").replace("uploads/", "")
-        filepath = f"uploads/{filename}"
+        # Защита от path traversal: удаляем только файлы внутри uploads/
+        uploads_dir = os.path.realpath("uploads")
+        filename = os.path.basename(video_url.lstrip("/").replace("uploads/", ""))
+        filepath = os.path.realpath(os.path.join(uploads_dir, filename))
+        if not filepath.startswith(uploads_dir + os.sep):
+            print(f"  ⚠️ Подозрительный путь видео, пропуск: {video_url}")
+            return
         if os.path.exists(filepath):
             os.remove(filepath)
             print(f"  🗑️ Видео удалено: {filepath}")
@@ -99,8 +104,12 @@ async def approve(
     db: AsyncSession = Depends(get_db),
 ):
     """Approve VerificationRequest: списать 1 верификацию, открыть контакты."""
+    # Блокировка строки запроса: параллельные approve/reject сериализуются,
+    # второй увидит status != pending и не спишет кредит повторно.
     r_res = await db.execute(
-        select(VerificationRequest).where(VerificationRequest.id == request_id)
+        select(VerificationRequest)
+        .where(VerificationRequest.id == request_id)
+        .with_for_update()
     )
     req = r_res.scalars().first()
     if not req:
@@ -122,8 +131,14 @@ async def approve(
         and comp.plan != "enterprise"
         and not req.reserved_credit
     )
-    if needs_charge and (comp.verifications_left or 0) <= 0:
-        raise HTTPException(402, "Недостаточно верификаций. Пополните план.")
+    if needs_charge:
+        # Блокировка компании под списанием — защита от конкурентных списаний
+        comp_res = await db.execute(
+            select(UserDB).where(UserDB.id == comp.id).with_for_update()
+        )
+        comp = comp_res.scalars().first()
+        if (comp.verifications_left or 0) <= 0:
+            raise HTTPException(402, "Недостаточно верификаций. Пополните план.")
 
     now = utcnow_naive()
     req.status = "approved"
@@ -235,7 +250,9 @@ async def reject(
 ):
     """Reject: кредит не списывается, кандидат банится."""
     r_res = await db.execute(
-        select(VerificationRequest).where(VerificationRequest.id == request_id)
+        select(VerificationRequest)
+        .where(VerificationRequest.id == request_id)
+        .with_for_update()
     )
     req = r_res.scalars().first()
     if not req:
@@ -261,6 +278,10 @@ async def reject(
             and comp.role == "company"
             and comp.plan != "enterprise"
         ):
+            comp_res = await db.execute(
+                select(UserDB).where(UserDB.id == comp.id).with_for_update()
+            )
+            comp = comp_res.scalars().first()
             comp.verifications_left = (comp.verifications_left or 0) + 1
         req.reserved_credit = False
     if dev:

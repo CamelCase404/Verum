@@ -1,4 +1,5 @@
 """Сбор реальных RSS/Atom, дедуп, свежесть, отбор. ИИ только ранжирует/пересказывает."""
+
 import asyncio
 import html
 import re
@@ -10,9 +11,9 @@ from xml.etree import ElementTree as ET
 import httpx
 from sqlalchemy import select
 
-from .feed_sources import feeds_for, norm_stack, relevant, relevant
-from .feed_store import SessionLocal, StackFeed, ensure_tables
 from . import ai_adapter
+from .feed_sources import feeds_for, norm_stack, relevant
+from .feed_store import SessionLocal, StackFeed, ensure_tables
 
 TTL_HOURS = 72
 MAX_AGE_DAYS = 14
@@ -50,11 +51,13 @@ def _parse_feed(xml_text: str, url: str) -> list[dict]:
     if "feed" in tag:
         entries = root.findall("a:entry", ns) or root.findall("entry")
         for e in entries:
+
             def g(name):
                 el = e.find(f"a:{name}", ns)
                 if el is None:
                     el = e.find(name)
                 return el
+
             link_el = g("link")
             link = ""
             if link_el is not None:
@@ -67,25 +70,42 @@ def _parse_feed(xml_text: str, url: str) -> list[dict]:
             date_el = g("published") if g("published") is not None else g("updated")
             published = _parse_date(date_el.text if date_el is not None else None)
             if title and link:
-                out.append({"title": title, "url": link.strip(), "summary": summary[:400],
-                            "published_at": published.isoformat() if published else None,
-                            "source": urlparse(link).netloc or urlparse(url).netloc})
+                out.append(
+                    {
+                        "title": title,
+                        "url": link.strip(),
+                        "summary": summary[:400],
+                        "published_at": published.isoformat() if published else None,
+                        "source": urlparse(link).netloc or urlparse(url).netloc,
+                    }
+                )
     else:
         for it in root.iter("item"):
             title = _strip(it.findtext("title"))
             link = (it.findtext("link") or "").strip()
             summary = _strip(it.findtext("description"))
-            published = _parse_date(it.findtext("pubDate") or it.findtext("{http://purl.org/dc/elements/1.1/}date"))
+            published = _parse_date(
+                it.findtext("pubDate")
+                or it.findtext("{http://purl.org/dc/elements/1.1/}date")
+            )
             if title and link:
-                out.append({"title": title, "url": link, "summary": summary[:400],
-                            "published_at": published.isoformat() if published else None,
-                            "source": urlparse(link).netloc or urlparse(url).netloc})
+                out.append(
+                    {
+                        "title": title,
+                        "url": link,
+                        "summary": summary[:400],
+                        "published_at": published.isoformat() if published else None,
+                        "source": urlparse(link).netloc or urlparse(url).netloc,
+                    }
+                )
     return out
 
 
 async def _fetch(client: httpx.AsyncClient, url: str):
     try:
-        r = await client.get(url, timeout=12, follow_redirects=True, headers={"User-Agent": UA})
+        r = await client.get(
+            url, timeout=12, follow_redirects=True, headers={"User-Agent": UA}
+        )
         if r.status_code != 200:
             print(f"[feed] {url} -> HTTP {r.status_code}")
             return url, []
@@ -137,14 +157,20 @@ async def collect(stack: str, limit: int = 5) -> tuple[list[dict], list[str]]:
 
 
 async def _ai_pick(stack: str, pool: list[dict], limit: int):
-    listing = "\n".join(f'{i}. {it["title"]} — {it["source"]}' for i, it in enumerate(pool))
+    listing = "\n".join(
+        f'{i}. {it["title"]} — {it["source"]}' for i, it in enumerate(pool)
+    )
     prompt = (
         f"Стек разработчика: {stack}. Ниже реальные заголовки свежих публикаций.\n"
         f"Выбери {limit} самых полезных именно для этого стека и для каждого напиши "
         f"одно короткое предложение по-русски: что нового и зачем читать.\n"
-        f"Верни строго JSON: {{\"items\":[{{\"i\":<номер>,\"summary\":\"...\"}}]}}\n\n{listing}"
+        f'Верни строго JSON: {{"items":[{{"i":<номер>,"summary":"..."}}]}}\n\n{listing}'
     )
-    data = ai_adapter.extract_json(await ai_adapter.ask(prompt, system="Ты технический редактор. Отвечай только JSON."))
+    data = ai_adapter.extract_json(
+        await ai_adapter.ask(
+            prompt, system="Ты технический редактор. Отвечай только JSON."
+        )
+    )
     if not isinstance(data, dict) or not isinstance(data.get("items"), list):
         return None
     out = []
@@ -161,18 +187,26 @@ async def _ai_pick(stack: str, pool: list[dict], limit: int):
     return out or None
 
 
-async def get_stack_feed(stack: str | None, limit: int = 5, force: bool = False) -> dict:
+async def get_stack_feed(
+    stack: str | None, limit: int = 5, force: bool = False
+) -> dict:
     await ensure_tables()
     key = norm_stack(stack) or "general"
     async with SessionLocal() as db:
-        row = (await db.execute(select(StackFeed).where(StackFeed.stack == key))).scalar_one_or_none()
-        fresh = row and (datetime.utcnow() - row.generated_at) < timedelta(hours=TTL_HOURS)
+        row = (
+            await db.execute(select(StackFeed).where(StackFeed.stack == key))
+        ).scalar_one_or_none()
+        fresh = row and (datetime.utcnow() - row.generated_at) < timedelta(
+            hours=TTL_HOURS
+        )
         if row and fresh and not force:
             return _payload(row, key)
 
     items, dead = await collect(key, limit)
     async with SessionLocal() as db:
-        row = (await db.execute(select(StackFeed).where(StackFeed.stack == key))).scalar_one_or_none()
+        row = (
+            await db.execute(select(StackFeed).where(StackFeed.stack == key))
+        ).scalar_one_or_none()
         if row is None:
             row = StackFeed(stack=key)
             db.add(row)
@@ -196,7 +230,11 @@ def _payload(row: StackFeed, key: str) -> dict:
         "stack": key,
         "items": row.items or [],
         "generated_at": row.generated_at.isoformat() if row.generated_at else None,
-        "next_refresh_at": (row.generated_at + timedelta(hours=TTL_HOURS)).isoformat() if row.generated_at else None,
+        "next_refresh_at": (
+            (row.generated_at + timedelta(hours=TTL_HOURS)).isoformat()
+            if row.generated_at
+            else None
+        ),
         "ai_curated": any(i.get("ai_curated") for i in (row.items or [])),
         "dead_sources": row.dead_sources or [],
     }

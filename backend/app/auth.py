@@ -249,7 +249,12 @@ async def get_current_user_optional(
         return None
 
     result = await db.execute(select(UserDB).where(UserDB.email == email))
-    return result.scalars().first()
+    user = result.scalars().first()
+    if user and user.banned:
+        # Забаненный пользователь не считается авторизованным даже в
+        # optional-эндпоинтах (search/search-jobs/публичный профиль)
+        return None
+    return user
 
 
 async def get_current_user(

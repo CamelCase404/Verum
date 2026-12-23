@@ -12,6 +12,7 @@ from fastapi import (
     File,
     HTTPException,
     Query,
+    Request,
     UploadFile,
     WebSocket,
     WebSocketDisconnect,
@@ -33,6 +34,7 @@ from ..auth import (
     get_db,
 )
 from ..config import settings
+from .auth import limiter
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
@@ -168,8 +170,8 @@ async def get_conversations(
 @router.get("/{conv_id}/messages")
 async def get_messages(
     conv_id: int,
-    before_id: int = None,
-    limit: int = 50,
+    before_id: int | None = None,
+    limit: int = Query(50, ge=1, le=200),
     user: UserDB = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -255,7 +257,9 @@ async def upload_chat_image(
 
 
 @router.post("/{conv_id}/messages")
+@limiter.limit("30/minute")
 async def send_message(
+    request: Request,
     conv_id: int,
     req: SendMessageReq,
     user: UserDB = Depends(get_current_user),
@@ -273,6 +277,19 @@ async def send_message(
         raise HTTPException(
             status_code=400, detail="Сообщение слишком длинное (макс 5000 символов)"
         )
+
+    # Произвольный image_url — вектор внешних трекеров/XSS: принимаем только
+    # изображения, загруженные через /api/chat/{id}/upload
+    if req.image_url:
+        _allowed = (
+            "/uploads/chat/",
+            f"{settings.BACKEND_URL}/uploads/chat/",
+        )
+        if not any(req.image_url.startswith(p) for p in _allowed):
+            raise HTTPException(
+                status_code=400,
+                detail="image_url: разрешены только загруженные через /api/chat/{id}/upload",
+            )
 
     msg = Message(
         conversation_id=conv_id,
@@ -319,7 +336,7 @@ async def websocket_endpoint(
     async with SessionLocal() as db:
         result = await db.execute(select(UserDB).where(UserDB.email == email))
         user = result.scalars().first()
-        if not user:
+        if not user or user.banned:
             await websocket.close(code=1008)
             return
 

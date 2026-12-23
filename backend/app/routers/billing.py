@@ -131,6 +131,13 @@ async def topup(
         raise HTTPException(400, "Сумма не может быть отрицательной")
     if settings.ENFORCE_LIMITS:
         raise HTTPException(402, "Оплата временно недоступна. Подключите ЮKassa.")
+    # Dev-режим эмуляции оплаты: малые потолки — если ENFORCE_LIMITS=false
+    # ошибочно окажется в проде, это не превратится в безлимитный бесплатный topup
+    if data.verifications > 10 or data.tokens > 1000:
+        raise HTTPException(
+            400,
+            "Лимит dev-режима: verifications ≤ 10, tokens ≤ 1000 (в проде ENFORCE_LIMITS=true)",
+        )
     if user.plan == "enterprise" and user.verifications_left is None:
         return {"status": "ok", "message": "У вас безлимит"}
 

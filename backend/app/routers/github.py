@@ -1,33 +1,59 @@
-import os
 import asyncio
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+import os
+import re
+import time
+
 import httpx
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
+
+from .auth import limiter
 
 router = APIRouter(prefix="/api/github", tags=["github"])
+
+# Кэш analyze: каждый вызов — до ~31 запросов к GitHub API (квота токена 5000/час)
+_GITHUB_CACHE: dict[str, tuple[float, dict]] = {}
+_GITHUB_CACHE_TTL = 24 * 3600
+
+# GitHub username: 1-39 символов, буквы/цифры/дефис
+_USERNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
+
 
 class GithubRequest(BaseModel):
     username: str
 
+
 def get_headers():
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "User-Agent": "Verum-App"
-    }
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "Verum-App"}
     token = os.getenv("GITHUB_TOKEN", "").strip()
     if token and token.startswith(("ghp_", "github_pat_")):
         headers["Authorization"] = f"Bearer {token}"
     return headers
 
 
-from ..auth import get_current_user, UserDB
 from fastapi import Depends
 
+from ..auth import UserDB, get_current_user
+
+
 @router.post("/analyze")
-async def analyze_github(data: GithubRequest, user: UserDB = Depends(get_current_user)):
+@limiter.limit("5/minute")
+async def analyze_github(
+    request: Request, data: GithubRequest, user: UserDB = Depends(get_current_user)
+):
     username = data.username.strip().replace("https://github.com/", "").strip("/")
-    if not username:
-        raise HTTPException(400, "Username is required")
+    if not username or not _USERNAME_RE.match(username):
+        raise HTTPException(400, "Некорректный GitHub username")
+
+    now = time.time()
+    cached = _GITHUB_CACHE.get(username)
+    if cached and now - cached[0] < _GITHUB_CACHE_TTL:
+        return cached[1]
+    if len(_GITHUB_CACHE) > 2000:
+        for k in [
+            k for k, (ts, _) in _GITHUB_CACHE.items() if now - ts > _GITHUB_CACHE_TTL
+        ]:
+            _GITHUB_CACHE.pop(k, None)
 
     async with httpx.AsyncClient(headers=get_headers(), timeout=30.0) as client:
         user_resp = await client.get(f"https://api.github.com/users/{username}")
@@ -56,7 +82,9 @@ async def analyze_github(data: GithubRequest, user: UserDB = Depends(get_current
             default_branch = repo.get("default_branch", "main")
 
             try:
-                lang_resp = await client.get(f"https://api.github.com/repos/{owner}/{name}/languages")
+                lang_resp = await client.get(
+                    f"https://api.github.com/repos/{owner}/{name}/languages"
+                )
                 languages = lang_resp.json() if lang_resp.status_code == 200 else {}
             except Exception:
                 languages = {}
@@ -79,7 +107,11 @@ async def analyze_github(data: GithubRequest, user: UserDB = Depends(get_current
                         except Exception:
                             commits_count = 1
                     else:
-                        commits_count = len(commits_resp.json()) if isinstance(commits_resp.json(), list) else 0
+                        commits_count = (
+                            len(commits_resp.json())
+                            if isinstance(commits_resp.json(), list)
+                            else 0
+                        )
             except Exception:
                 commits_count = 0
 
@@ -114,7 +146,7 @@ async def analyze_github(data: GithubRequest, user: UserDB = Depends(get_current
         for lang, b in sorted(total_langs.items(), key=lambda x: x[1], reverse=True)
     ]
 
-    return {
+    result = {
         "username": username,
         "avatar_url": user.get("avatar_url"),
         "public_repos": user.get("public_repos", 0),
@@ -123,3 +155,5 @@ async def analyze_github(data: GithubRequest, user: UserDB = Depends(get_current
         "languages": lang_percentages,
         "projects": projects,
     }
+    _GITHUB_CACHE[username] = (time.time(), result)
+    return result

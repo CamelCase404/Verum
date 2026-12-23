@@ -50,6 +50,11 @@ export default function Interview({
     const [busy, setBusy] = useState(false);
     const [finished, setFinished] = useState(false);
     const [failed, setFailed] = useState(false);
+    // Ответ уже сохранён на сервере, но следующий вопрос не сгенерировался (503).
+    // Кнопка «Повторить» отправляет тот же запрос — бэкенд не переоценивает ответ.
+    const [pendingRetry, setPendingRetry] = useState<{
+        isSkip: boolean;
+    } | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [showSkipModal, setShowSkipModal] = useState(false);
     const [totalSeconds, setTotalSeconds] = useState(0);
@@ -367,6 +372,7 @@ export default function Interview({
         if ((!text && !isSkip) || busy || finished || failed) return;
         setBusy(true);
         setError(null);
+        setPendingRetry(null);
         setShowSkipModal(false);
         if (!isSkip) {
             setMsgs((m) => [...m, { role: "user", text }]);
@@ -407,6 +413,7 @@ export default function Interview({
         try {
             const res = await doAnswer();
             setError(null);
+            setPendingRetry(null);
             setCurrentStage(res.stage);
             setCurrentStageName(res.stage_name);
             setAnsweredCount((c) => c + 1);
@@ -566,11 +573,11 @@ export default function Interview({
             // Откатываем оптимистичное сообщение и при пропуске, и при обычном ответе.
             setMsgs((m) => m.slice(0, -1));
             if (!isSkip) setAnswer(text);
-            const savedOnServer =
-                !isSkip && e instanceof ApiError && e.status === 503;
+            const savedOnServer = e instanceof ApiError && e.status === 503;
+            if (savedOnServer) setPendingRetry({ isSkip });
             setError(
                 savedOnServer
-                    ? "Ответ сохранён на сервере. Не удалось загрузить следующий вопрос — нажмите «Отправить» ещё раз, чтобы продолжить."
+                    ? "Ответ сохранён на сервере. Не удалось загрузить следующий вопрос — нажмите «Повторить», чтобы продолжить."
                     : e instanceof ApiError
                       ? e.message
                       : String(e),
@@ -829,6 +836,14 @@ export default function Interview({
                     <div className="mt-4 flex items-start gap-2 border-l-2 border-warn pl-3 text-[14px] text-warn sm:text-[15px]">
                         <AlertTriangle size={15} className="mt-0.5 shrink-0" />{" "}
                         <span className="min-w-0 break-words">{error}</span>
+                        {pendingRetry && !busy && (
+                            <button
+                                onClick={() => void send(pendingRetry.isSkip)}
+                                className="ml-2 shrink-0 rounded-[8px] border border-warn px-3 py-1 text-[14px] font-semibold text-warn transition-colors hover:bg-warn/10"
+                            >
+                                Повторить
+                            </button>
+                        )}
                     </div>
                 )}
 

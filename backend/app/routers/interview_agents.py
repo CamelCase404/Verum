@@ -12,7 +12,6 @@ from app.prompts import (
 )
 from app.routers.interview_constants import STAGE_NAMES
 from app.routers.interview_topics import (
-    area_directive,
     code_repeats,
     modern_block,
     obsolete_hits,
@@ -20,6 +19,7 @@ from app.routers.interview_topics import (
     sanitize_question,
     topic_repeats,
 )
+from app.topic_catalog import match_topic, topics_for
 from fastapi import HTTPException
 
 
@@ -191,6 +191,40 @@ def _decode_first_json_object(text: str) -> dict | None:
     return None
 
 
+_SECTION_RE = re.compile(
+    r"===\s*(question|code|reference_answer|reference|topic|эталон)\s*===",
+    re.IGNORECASE,
+)
+
+
+def _parse_sections(content: str) -> dict:
+    """Разбирает ответ генератора в формате секций ===CODE=== / ===QUESTION=== / ...
+
+    Не зависит от экранирования: код может содержать кавычки и переносы строк.
+    Если модель вернула JSON вместо секций — вернёт {} (вызывающий попробует _parse_json).
+    """
+    text = (content or "").replace("\ufeff", "").strip()
+    fence = re.match(r"^```[a-zA-Z]*\s*\n([\s\S]*?)```\s*$", text)
+    if fence:
+        text = fence.group(1).strip()
+    marks = list(_SECTION_RE.finditer(text))
+    if not marks:
+        return {}
+    out: dict = {}
+    for i, m in enumerate(marks):
+        end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
+        key = m.group(1).lower()
+        if key in ("reference", "эталон"):
+            key = "reference_answer"
+        if key in out:
+            continue
+        out[key] = text[m.end() : end].strip()
+    out.setdefault("code", "")
+    if not (out.get("question") or out.get("topic") or out.get("reference_answer")):
+        return {}
+    return out
+
+
 def _parse_json(content: str) -> dict:
     """Парсит JSON от GigaChat, чинит обрезку, комментарии, trailing comma."""
     if not content:
@@ -324,13 +358,20 @@ def _parse_json(content: str) -> dict:
 
 
 async def _repair_json_with_ai(raw: str, schema_hint: str, label: str) -> str:
-    """Просит модель переформатировать сырой ответ в строгий JSON."""
+    """Просит модель переформатировать сырой ответ в строгий JSON или секции."""
     if not raw or not raw.strip():
         return ""
+    if "===" in schema_hint:
+        fmt = (
+            "четырьмя секциями с маркерами ===CODE===, ===QUESTION===, ===REFERENCE===, "
+            "===TOPIC=== (маркеры ровно в таком виде, содержимое — между маркерами), "
+            "без markdown и текста снаружи"
+        )
+    else:
+        fmt = "ОДИН строго валидный JSON-объект без markdown, без комментариев и без текста снаружи"
     prompt = (
         f"Ниже сырой ответ модели для задачи «{label}». "
-        "Преобразуй его в ОДИН строго валидный JSON-объект без markdown, "
-        "без комментариев и без текста снаружи. Сохрани все смысловые данные.\n\n"
+        f"Преобразуй его в {fmt}. Сохрани все смысловые данные.\n\n"
         f"Требуемая схема / ключи: {schema_hint}\n\n"
         f"Сырой ответ:\n{raw[:14000]}"
     )
@@ -355,8 +396,9 @@ async def _json_from_llm(
     label: str,
     temperature: float = 0.3,
     required_keys: tuple[str, ...] = (),
+    prefer_sections: bool = False,
 ) -> tuple[dict | None, str]:
-    """Один запрос к LLM + парсинг + при необходимости JSON-repair через LLM."""
+    """Один запрос к LLM + парсинг (секции/JSON) + при необходимости repair через LLM."""
     try:
         raw = (
             await ask_chat(system_prompt, history, user_prompt, temperature=temperature)
@@ -371,12 +413,22 @@ async def _json_from_llm(
             k in d and d.get(k) not in (None, "") for k in required_keys
         )
 
-    parsed = _parse_json(raw)
+    def _parse(raw_text: str) -> dict:
+        best: dict = {}
+        if prefer_sections:
+            best = _parse_sections(raw_text)
+        if not best or not _ok(best):
+            j = _parse_json(raw_text)
+            if j and (not best or _ok(j)):
+                best = j
+        return best
+
+    parsed = _parse(raw)
     if parsed and _ok(parsed):
         return parsed, ""
     repaired_raw = await _repair_json_with_ai(raw, schema_hint, label)
     if repaired_raw:
-        repaired = _parse_json(repaired_raw)
+        repaired = _parse(repaired_raw)
         if repaired and _ok(repaired):
             print(f"ℹ️ JSON восстановлен через LLM-repair ({label})")
             return repaired, ""
@@ -841,6 +893,10 @@ def _is_prompting_task(question: str) -> bool:
             "ии-ассистент",
             "копилот",
             "copilot",
+            "ассистент",
+            "нейросет",
+            "chatgpt",
+            "для ии",
         )
     )
 
@@ -984,11 +1040,12 @@ _SENIOR_MARKERS = (
     "масштаб",
     "конкурент",
     "блокировк",
-    "пул соединений",
+    "пул",
     "connection pool",
     "утечк",
     "время жизни",
-    "жизненный цикл",
+    "жизни",
+    "жизнен",
     "деград",
     "отказоустой",
     "кэширован",
@@ -1007,6 +1064,14 @@ _SENIOR_MARKERS = (
     "сериализац",
     "атомарн",
     "архитектур",
+    # мобильный/клиентский домен
+    "рекомпозиц",
+    "recomposition",
+    "рендер",
+    "перерисов",
+    "interop",
+    "диспетчер",
+    "dispatcher",
 )
 
 
@@ -1028,9 +1093,23 @@ def _validate_generated_question(
     covered_areas: list[str],
     past_questions: list[str],
     past_codes: list[str] | None = None,
+    allowed_topics: list[dict] | None = None,
 ) -> tuple[dict | None, str]:
-    """Строгая валидация без заглушек. Возвращает (нормализованный dict, ошибка)."""
+    """Строгая валидация без заглушек. Возвращает (нормализованный dict, ошибка).
+
+    allowed_topics — выданный модели список тем из topic_catalog; если задан,
+    тема обязана входить в список (дедупликация серверная, topic_repeats не нужен).
+    """
     q = sanitize_question(_to_str(parsed.get("question")))
+
+    # Stage 0: если модель не сформулировала задание на промпт — достраиваем
+    # требующее предложение ДО проверок длины (иначе спасаемый вопрос бракается).
+    if stage == 0 and not _is_prompting_task(q):
+        q = (
+            q
+            + "\n\nНапишите промпт для ИИ-ассистента, который реализует описанный механизм."
+        )
+
     if len(q) < 60:
         return None, f"question слишком короткий ({len(q)} симв.)"
     if len(q) > 1200:
@@ -1039,6 +1118,17 @@ def _validate_generated_question(
     code = _strip_hint_comments(_clean_code(_to_str(parsed.get("code"))))
     ref = _to_str(parsed.get("reference_answer"))
     topic = _to_str(parsed.get("topic"))[:120] or " ".join(q.split()[:6])[:120]
+
+    generic = False
+    if allowed_topics is not None:
+        canonical = match_topic(topic, allowed_topics)
+        if canonical is None:
+            return None, (
+                "тема не из разрешённого списка: выбери ровно одну тему из списка "
+                "и скопируй её текст в поле topic"
+            )
+        topic = canonical["topic"]
+        generic = canonical["generic"]
 
     if len(ref) < 60:
         return None, f"reference_answer слишком короткий ({len(ref)} симв.)"
@@ -1063,7 +1153,7 @@ def _validate_generated_question(
     if stage == 2 and not _has_ai_advice(q):
         return None, "stage 2 не содержит совета ИИ-ассистента"
 
-    if lib_cur:
+    if lib_cur and not generic:
         if stage == 0 and not _code_uses_lib(f"{q} {ref}", lib_cur):
             return None, f"вопрос/эталон не опираются на API {lib_cur}"
         if stage == 1 and not _code_uses_lib(code, lib_cur):
@@ -1076,7 +1166,7 @@ def _validate_generated_question(
     if legacy:
         return None, f"устаревший API: {', '.join(legacy[:3])}"
 
-    if topic_repeats(topic, covered_areas):
+    if allowed_topics is None and topic_repeats(topic, covered_areas):
         return None, f"повтор темы: {topic}"
     if question_repeats(q, past_questions):
         return None, "повтор формулировки/смысла предыдущего вопроса"
@@ -1152,7 +1242,11 @@ async def _generate_pure_question(stage: int, it) -> dict:
         if t.role == "assistant"
     ]
     _covered_areas = [c for c in _covered_areas if c]
-    _area = area_directive(_covered_areas)
+    # Кластер тем: нераскрытые механизмы под язык/библиотеку/уровень/стадию.
+    # Дедупликация тем серверная — модель выбирает только из выданного списка.
+    _pool = topics_for(
+        it.language_id, _lib_cur, it.level, _covered_areas, limit=28, stage=stage
+    )
     _modern = modern_block(it.language_id, getattr(it, "library_id", "") or "")
     sys_prompt = SYSTEM_GENERATOR.format(
         level=it.level,
@@ -1161,7 +1255,6 @@ async def _generate_pure_question(stage: int, it) -> dict:
         libs=_lib_cur or "стандартная библиотека",
         stage_desc=stage_desc,
         modern=_modern,
-        area=_area,
     )
 
     # История БЕЗ used_domains — просто вопросы и оценки
@@ -1202,13 +1295,12 @@ async def _generate_pure_question(stage: int, it) -> dict:
         f"КРИТИЧЕСКОЕ ТРЕБОВАНИЕ: {stage_hints}\n\n"
         f"УЖЕ ПРОВЕРЕНО, повторять запрещено: {covered_text}\n\n"
         f"ПРЕДЫДУЩИЕ ВОПРОСЫ (не повторяй темы!):\n- {past_q_text}\n\n"
-        f"ВАЖНО: Придумай принципиально новую ситуацию. Верни ТОЛЬКО валидный JSON.\n"
-        f"ЛЮБАЯ перекрёстная формулировка уже заданной темы или того же механизма "
-        f"под другой предметной областью ЗАПРЕЩЕНА — нужна новая ситуация и новый механизм.\n"
-        f"ПОРЯДОК ПОЛЕЙ: сначала code, затем question, затем topic и reference_answer.\n"
+        f"ВАЖНО: Придумай принципиально новую ситуацию строго под выбранную тему. "
+        f"Верни ТОЛЬКО секции ===CODE===, ===QUESTION===, ===REFERENCE===, ===TOPIC===.\n"
+        f"ПОРЯДОК СЕКЦИЙ: ===CODE===, ===QUESTION===, ===REFERENCE===, ===TOPIC===.\n"
         f"ЛИМИТЫ: code 20-40 строк, question до 1200 символов, reference_answer до 600 символов.\n"
-        f"Для стадии 1 и 2 поле code ОБЯЗАТЕЛЬНО и НЕ может быть пустым. "
-        f"Переносы строк внутри строк JSON экранируй как \\n, не вставляй реальные переносы в значения.\n"
+        f"Для стадии 1 и 2 секция ===CODE=== ОБЯЗАТЕЛЬНА и не может быть пустой. "
+        f"Внутри секций — реальные переносы строк, ничего не экранируй.\n"
         f"СТРОГО СООТВЕТСТВУЙ УРОВНЮ {it.level} и используй актуальные API без устаревших конструкций.\n"
         + (
             f"Библиотека {_lib_cur}: вопрос/код/эталон ОБЯЗАТЕЛЬНО должны опираться на её реальный API.\n"
@@ -1233,17 +1325,34 @@ async def _generate_pure_question(stage: int, it) -> dict:
     )
 
     _schema_hint = (
-        '{"question":"текст задания","code":"код или логи (пусто для stage 0)",'
-        '"reference_answer":"эталонный ответ","topic":"короткая тема"}'
+        "Секции: ===CODE===, ===QUESTION===, ===REFERENCE===, ===TOPIC===; "
+        "topic — точный текст темы из разрешённого списка."
     )
     _attempts = 7
     _last_reason = ""
     for attempt in range(_attempts):
-        attempt_prompt = prompt + (
-            f"\n\nПРЕДЫДУЩАЯ ПОПЫТКА ОТКЛОНЕНА: {_last_reason}. "
-            "Исправь проблему и верни другой корректный JSON."
-            if _last_reason
+        # Ротация батча тем между попытками: при отказах модель видит другой срез списка
+        batch = _pool
+        if _pool:
+            start = (attempt * 7) % len(_pool)
+            batch = [
+                _pool[(start + i) % len(_pool)] for i in range(min(12, len(_pool)))
+            ]
+        topics_block = (
+            "СПИСОК РАЗРЕШЁННЫХ ТЕМ (выбери ровно одну; поле topic = точный текст темы):\n- "
+            + "\n- ".join(t["topic"] for t in batch)
+            if batch
             else ""
+        )
+        attempt_prompt = (
+            prompt
+            + (f"\n\n{topics_block}" if topics_block else "")
+            + (
+                f"\n\nПРЕДЫДУЩАЯ ПОПЫТКА ОТКЛОНЕНА: {_last_reason}. "
+                "Исправь проблему и верни другой корректный ответ в секциях."
+                if _last_reason
+                else ""
+            )
         )
         parsed, err = await _json_from_llm(
             sys_prompt,
@@ -1253,6 +1362,7 @@ async def _generate_pure_question(stage: int, it) -> dict:
             f"вопрос stage {stage}",
             temperature=0.9,
             required_keys=("question", "reference_answer", "topic"),
+            prefer_sections=True,
         )
         if parsed is None:
             _last_reason = err or "JSON не распознан"
@@ -1267,6 +1377,7 @@ async def _generate_pure_question(stage: int, it) -> dict:
                 _covered_areas,
                 past_questions,
                 past_codes,
+                allowed_topics=batch if batch else None,
             )
         except Exception as e:
             _last_reason = f"ошибка валидации: {e}"
